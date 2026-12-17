@@ -1,0 +1,16 @@
+{
+  "_doc": "Copy to sfcp.config.json (git-ignored) and edit. Every key can also be set as an environment variable (name in brackets). Empty = auto-detect.",
+  "blender": "",
+  "_blender_env": "[SFCP_BLENDER] path to blender(.exe). Auto: blender on PATH, else the newest C:\\Program Files\\Blender Foundation\\Blender *\\blender.exe",
+  "python": "",
+  "_python_env": "[SFCP_PYTHON] Python for the non-Blender tools (OpenCV/NumPy). Auto: Blender's bundled Python, so every OS user (e.g. an agent account) can run it",
+  "pylib": "pylib",
+  "_pylib_env": "[SFCP_PYLIB] extra site-packages for that Python (pip install --target pylib opencv-python-headless numpy scipy)",
+  "colab_cli": "colab",
+  "_colab_cli_env": "[COLAB_CLI] Google Colab CLI (pip install google-colab-cli). Linux/macOS only -> on Windows it runs inside WSL",
+  "colab_session": "cgi",
+  "_colab_session_env": "[COLAB_SESSION]",
+  "colab_gpu": "L4",
+  "aistudio_drive_dir": "",
+  "_aistudio_drive_dir_env": "[AISTUDIO_DRIVE_DIR] local folder where Google Drive for desktop syncs 'My Drive/Google AI Studio'"
+}

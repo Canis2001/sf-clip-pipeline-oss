@@ -18,3 +18,4 @@ __pycache__/
 *secret*
 *token*
 *.log
+sfcp.config.json

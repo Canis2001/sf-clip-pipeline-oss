@@ -1,11 +1,13 @@
 ﻿# Full prototype run. usage:
 #   powershell -ExecutionPolicy Bypass -File run_all.ps1 -Synth            (synthetic test clip with ground truth)
 #   powershell -ExecutionPolicy Bypass -File run_all.ps1 -Src clip.mp4 -Tags tags.json -Out runs\myclip
-param([switch]$Synth, [string]$Src, [string]$Tags, [string]$Out = "runs\synth")
+param([switch]$Synth, [string]$Src, [string]$Tags, [string]$Out = "..\..\runs\synth")
 $ErrorActionPreference = "Continue"; $env:PYTHONUTF8 = "1"; $env:PYTHONIOENCODING = "utf-8"; $env:PYTHONDONTWRITEBYTECODE = "1"
 $here = $PSScriptRoot; Set-Location $here
-$blender = "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"
-$py = "C:\Program Files\Blender Foundation\Blender 5.3\5.3\python\bin\python.exe"; $env:PYTHONPATH = Join-Path $here "pylib"
+# tool paths come from pipeline.ps1 (sfcp.config.json / env). Standalone: set SFCP_BLENDER and SFCP_PYTHON first.
+$blender = if ($env:SFCP_BLENDER) { $env:SFCP_BLENDER } else { "blender" }
+$py = if ($env:SFCP_PYTHON) { $env:SFCP_PYTHON } else { "python" }
+if (-not $env:PYTHONPATH) { $env:PYTHONPATH = Join-Path $here "..\..\pylib" }
 New-Item -ItemType Directory -Force $Out | Out-Null; $Out = (Resolve-Path $Out).Path
 $gt = @()
 if ($Synth) {
