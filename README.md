@@ -40,7 +40,7 @@ flowchart LR
   E --> OUT[Clip]
 ```
 
-Details, data contracts and where each stage runs: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Details, data contracts and where each stage runs: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The design for high-detail models at low cost (image-to-3D, part library, texture-driven detail, state variants) is in [docs/DESIGN.ja.md](docs/DESIGN.ja.md) (Japanese).
 
 | # | Stage | Script | Runs on |
 |---|---|---|---|

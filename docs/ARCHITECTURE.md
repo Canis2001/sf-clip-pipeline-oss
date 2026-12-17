@@ -54,6 +54,12 @@ use Blender's bundled Python (readable by every user) with the extra libraries i
 
 ## Roadmap
 
+The detailed plan (Japanese) is in [DESIGN.ja.md](DESIGN.ja.md).
+
+- [ ] Image-to-3D hulls (TRELLIS.2, MIT) on a Colab L4/A100, cleaned and symmetrised in Blender.
+- [ ] Part library with sockets + ship blueprints (JSON) assembled by Geometry Nodes.
+- [ ] Texture-driven surface detail from CC0 materials (ambientCG, Poly Haven) plus one generated tile per pattern.
+
 - [ ] Cast-agnostic stages 3–4: map actors → hero assets via `registry.json` (`proxy` field) instead of the fixed `yellow`/`blue` names.
 - [ ] State variants in the ledger (intact / damaged / wreck) switched by shot-list events.
 - [ ] Optional image layers from the ledger (background panorama, planet albedo, explosion sprites) wired into merge/effects.
