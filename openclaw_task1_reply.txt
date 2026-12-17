@@ -1,0 +1,65 @@
+﻿**Last 5 lines printed by step 1:**
+```
+ "camera_rot_err_deg": {
+  "mean": 0.101,
+  "max": 0.214
+ },
+ "all_match": true
+}
+```
+
+**Full `report.json`:**
+```json
+{
+ "criteria": {
+  "center_px": 12.8,
+  "size_rel": 0.2
+ },
+ "objects": {
+  "螳・ｮ呵飴1": {
+   "center_err_mean_px": 4.13,
+   "center_err_max_px": 6.67,
+   "size_err_mean": 0.107,
+   "tracked_frames": 120,
+   "total_frames": 120,
+   "match": true,
+   "gt_3d_rel_err_mean": 0.069,
+   "gt_3d_rel_err_max": 0.165,
+   "tracker_vs_gt_center_px": 0.75,
+   "match_gt": true
+  },
+  "螳・ｮ呵飴2": {
+   "center_err_mean_px": 2.57,
+   "center_err_max_px": 3.72,
+   "size_err_mean": 0.12,
+   "tracked_frames": 120,
+   "total_frames": 120,
+   "match": true,
+   "gt_3d_rel_err_mean": 0.097,
+   "gt_3d_rel_err_max": 0.137,
+   "tracker_vs_gt_center_px": 0.62,
+   "match_gt": true
+  },
+  "諠第弌1": {
+   "center_err_mean_px": 0.38,
+   "center_err_max_px": 0.57,
+   "size_err_mean": 0.009,
+   "tracked_frames": 120,
+   "total_frames": 120,
+   "match": true,
+   "gt_3d_rel_err_mean": 0.004,
+   "gt_3d_rel_err_max": 0.008,
+   "tracker_vs_gt_center_px": 0.49,
+   "match_gt": true
+  }
+ },
+ "camera_rot_err_deg": {
+  "mean": 0.101,
+  "max": 0.214
+ },
+ "all_match": true
+}
+```
+
+**`"all_match"`:** `true`
+

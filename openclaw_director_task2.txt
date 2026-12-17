@@ -1,0 +1,15 @@
+﻿あなたはこの宇宙艦の追撃シーンの監督です。前回あなたが作った C:\Users\Public\cgi_recon\runs\director\shotlist_v2.json（結果は runs\director\v2）を出発点に、演出を仕上げてください。ファイルは C:\Users\Public\cgi_recon\runs\director の中だけに作り、それ以外は変更しないこと。書式は C:\Users\Public\cgi_recon\stage1_motion\README_shotlist.md。
+
+シーン：黄色い大型艦が旋回しながら主砲を撃ち、前を逃げる青い艦を追う、10秒。アニメの見せ場として成立させる。
+
+今回の目標（framing_report で確認）：
+- どのカットでも両艦が on_screen 0.8 以上。
+- 青艦が小さすぎる（v2 では size_avg 0.06 前後）。各カットで青艦は size_avg 0.10 以上、どこか1カットでは 0.25 以上の見せ場を作る。
+- 黄色艦の旋回（螺旋）と砲撃がはっきり分かるカットを1つ以上。砲撃のビームが画面内に入るタイミングにする。
+- カットは3〜5個。同じ種類のカメラが続かないようにする。
+
+手順：
+1. v2 をもとに shotlist_v3.json を作り、実行：powershell -ExecutionPolicy Bypass -File C:\Users\Public\cgi_recon\pipeline.ps1 blocking -Shotlist C:\Users\Public\cgi_recon\runs\director\shotlist_v3.json -Out C:\Users\Public\cgi_recon\runs\director\v3
+2. FRAMING 行を読み、目標未達なら v4, v5 と最大3回まで直す。
+3. 最終版について、C:\Users\Public\cgi_recon\runs\director\director_notes.md を書く：各カットの狙い（何を見せるか）、カメラ、秒数、砲撃のタイミング、次の段階（本番の艦モデルに差し替える時）への注文。
+4. 最後に日本語で短く報告：各版の変更点、最終版の FRAMING 行そのまま、最終版のフォルダ名。

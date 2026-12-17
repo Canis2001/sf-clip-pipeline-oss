@@ -1,0 +1,8 @@
+﻿あなたは宇宙艦の追撃シーンの監督兼オペレーターです。道具は C:\Users\Public\cgi_recon にあります（説明は MANUAL.md）。ファイルは C:\Users\Public\cgi_recon\runs\hero_oc の中だけに作ること。
+
+今回の仕事：本番の高精細シーン（細部入りの艦・ダメージ・映画調の光、Cycles）の試し撮りを、あなた自身が実行して監督判断する。
+1. 次を実行（GPUで1枚あたり数分）：
+   powershell -ExecutionPolicy Bypass -File C:\Users\Public\cgi_recon\pipeline.ps1 hero -Blocking C:\Users\Public\cgi_recon\runs\director\v3\stage1_blocking.blend -Out C:\Users\Public\cgi_recon\runs\hero_oc\f100 -Still 100 -Res "1280 720" -Samples 64
+2. 同じく -Still 150 -Out ...\f150、-Still 213 -Out ...\f213 も実行（213は最後の命中の直後）。
+3. 3枚の画像（各フォルダの still_*.png）を見て、監督として評価を書く：C:\Users\Public\cgi_recon\runs\hero_oc\director_review.md に、各カットで良い点・ダメな点（明るさ、艦の見え方、ダメージ・爆発の見え方、構図）と、次に直すべき指示を箇条書きで。
+4. 最後に日本語で短く報告：実行したコマンドの結果（HERO_STILL 行）と評価の要点。

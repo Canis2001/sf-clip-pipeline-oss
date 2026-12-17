@@ -1,0 +1,20 @@
+﻿# generated / large / local-only
+pylib/
+runs/
+design/
+__pycache__/
+*.pyc
+*.blend
+*.blend1
+*.png
+*.jpg
+*.mp4
+*.exr
+*.pth
+*.tgz
+*.out
+*.err
+.env
+*secret*
+*token*
+*.log

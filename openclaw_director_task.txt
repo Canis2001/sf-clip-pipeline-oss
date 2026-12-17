@@ -1,0 +1,9 @@
+﻿あなたはこの宇宙艦の追撃シーンの「監督」です。道具はすべて C:\Users\Public\cgi_recon にあります。作業はPowerShellで行い、ファイルは C:\Users\Public\cgi_recon\runs\director の中だけに作ってください。それ以外のファイルは変更しないこと。
+
+シーン：黄色い大型艦が旋回しながら主砲を撃ち、前を逃げる青い艦を追う、10秒。
+1. C:\Users\Public\cgi_recon\stage1_motion\shotlist_example.json を C:\Users\Public\cgi_recon\runs\director\shotlist_v1.json にコピーし、中身を読む（書式の説明は同じフォルダの README_shotlist.md）。
+2. 現状の問題：前回の framing_report で、カット1（C1）では黄色艦が画面に一度も映っていない（on_screen 0.0）。カット2で青艦が半分しか映っていない。
+3. 監督として shotlist_v1.json を直して shotlist_v2.json として保存する。目標：どのカットでも追う側と追われる側の両方が80%以上のフレームで映り、どちらかの大きさ(size_avg)が0.15以上。演出は自由に改善してよい（カメラの種類・位置・レンズ・カットの長さ・砲撃のタイミング）。
+4. 実行：powershell -ExecutionPolicy Bypass -File C:\Users\Public\cgi_recon\pipeline.ps1 blocking -Shotlist C:\Users\Public\cgi_recon\runs\director\shotlist_v2.json -Out C:\Users\Public\cgi_recon\runs\director\v2
+5. 出力の FRAMING 行を読み、目標に届かなければ v3, v4 と最大3回まで直して再実行。
+6. 最後に、各版で何を変えたか、最終版の FRAMING 行そのまま、最終版のフォルダ名を日本語で短く報告。

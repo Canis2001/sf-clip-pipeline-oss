@@ -1,0 +1,39 @@
+# Pull generated images out of AI Studio chats that Google Drive for Desktop has synced to G:.
+# AI Studio saves every chat as a JSON file in "My Drive/Google AI Studio"; images are embedded as base64.
+# NOTE: AI Studio stops saving a chat to Drive once it grows past ~15 MB (about 2 images at 2K),
+#       so make ONE design per chat.
+# usage: python -X utf8 aistudio_extract.py "<chat title>" <out_dir> [prefix]
+#        python -X utf8 aistudio_extract.py --since "2026-12-17 20:40" <out_dir> [prefix]   (every chat modified since then)
+import json, base64, os, sys, glob, datetime
+
+DRIVE_DIR = r"G:\マイドライブ\Google AI Studio"
+args = sys.argv[1:]
+if args[0] == "--since":
+    since = datetime.datetime.strptime(args[1], "%Y-%m-%d %H:%M").timestamp()
+    files = sorted((f for f in glob.glob(os.path.join(DRIVE_DIR, "*")) if os.path.getmtime(f) >= since), key=os.path.getmtime)
+    out = args[2]; prefix = args[3] if len(args) > 3 else "sheet"
+else:
+    files = [os.path.join(DRIVE_DIR, args[0])]; out = args[1]; prefix = args[2] if len(args) > 2 else "sheet"
+os.makedirs(out, exist_ok=True)
+n, seen = 0, set()
+for path in files:
+    try:
+        d = json.load(open(path, encoding="utf-8"))
+    except Exception as e:
+        print("SKIP", os.path.basename(path), e); continue
+    prompt = ""
+    for c in d.get("chunkedPrompt", {}).get("chunks", []):
+        if c.get("role") == "user" and c.get("text"):
+            prompt = c["text"]
+        for part in [c] + c.get("parts", []):
+            inl = part.get("inlineImage") or part.get("inlineData")
+            if not (inl and inl.get("data")) or inl["data"][:200] in seen:
+                continue
+            seen.add(inl["data"][:200]); n += 1
+            ext = "png" if "png" in inl.get("mimeType", "") else "jpg"
+            fn = os.path.join(out, f"{prefix}_{n:02d}.{ext}")
+            open(fn, "wb").write(base64.b64decode(inl["data"]))
+            open(os.path.join(out, f"{prefix}_{n:02d}_prompt.txt"), "w", encoding="utf-8").write(
+                "chat: " + os.path.basename(path) + "\n\n" + prompt)
+            print(fn, os.path.getsize(fn), os.path.basename(path), "|", prompt[:60].replace("\n", " "))
+print("EXTRACTED", n)

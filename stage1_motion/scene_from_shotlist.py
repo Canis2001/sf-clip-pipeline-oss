@@ -1,0 +1,178 @@
+# Stage 1: build the chase scene in Blender from the director's shot list (shotlist.json) and render a grey preview.
+# usage: blender -b -P scene_from_shotlist.py -- <shotlist.json> <out_dir> [--no-render] [--scale 0.5]
+import bpy, sys, os, json, math, random
+from mathutils import Vector, Matrix, Quaternion
+from bpy_extras.object_utils import world_to_camera_view
+
+argv = sys.argv[sys.argv.index("--") + 1:]
+SL = json.load(open(argv[0], encoding="utf-8")); OUT = os.path.abspath(argv[1])
+DO_RENDER = "--no-render" not in argv
+SCALE = float(argv[argv.index("--scale") + 1]) if "--scale" in argv else 0.5
+FPS = SL.get("fps", 24); N = int(round(SL["duration_s"] * FPS)); RW, RH = SL.get("resolution", [1280, 720])
+os.makedirs(os.path.join(OUT, "preview"), exist_ok=True)
+
+# ---------- motion maths ----------
+def catmull(keys, t):
+    """keys = [[t, [x,y,z]], ...] sorted; Catmull-Rom through the points, clamped at the ends."""
+    ts = [k[0] for k in keys]; ps = [Vector(k[1]) for k in keys]
+    if t <= ts[0]: return ps[0].copy()
+    if t >= ts[-1]: return ps[-1].copy()
+    i = max(j for j in range(len(ts) - 1) if ts[j] <= t)
+    p0, p1, p2, p3 = ps[max(i - 1, 0)], ps[i], ps[i + 1], ps[min(i + 2, len(ps) - 1)]
+    u = (t - ts[i]) / (ts[i + 1] - ts[i]); u2, u3 = u * u, u * u * u
+    return 0.5 * ((2 * p1) + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u2 + (-p0 + 3 * p1 - 3 * p2 + p3) * u3)
+
+cache = {}
+def pos(name, t):
+    key = (name, round(t, 4))
+    if key in cache: return cache[key]
+    a = SL["actors"][name]; path = SL.get("paths", {}).get(name)
+    if path is None: p = Vector(a.get("pos", (0, 0, 0)))
+    elif path["type"] == "keys": p = catmull(path["keys"], t)
+    elif path["type"] == "pursuit":  # chase a target: follow its past position + offset, spiralling around the chase axis
+        tgt = path["target"]; lag = path.get("lag_s", 1.0)
+        base = pos(tgt, t - lag) + Vector(path.get("offset", (0, 0, 0)))
+        fwd = (pos(tgt, t - lag + 0.05) - pos(tgt, t - lag - 0.05)); fwd = fwd.normalized() if fwd.length > 1e-6 else Vector((0, 1, 0))
+        side = fwd.cross(Vector((0, 0, 1))); side = side.normalized() if side.length > 1e-6 else Vector((1, 0, 0))
+        up = side.cross(fwd).normalized()
+        orb = path.get("orbit")
+        if orb:
+            ang = 2 * math.pi * t / orb["period_s"] + math.radians(orb.get("phase_deg", 0))
+            base += (side * math.cos(ang) + up * math.sin(ang)) * orb["radius"]
+        p = base
+    else: raise ValueError("unknown path type " + path["type"])
+    cache[key] = p; return p
+
+def vel(name, t, h=1 / 48): return (pos(name, t + h) - pos(name, t - h)) / (2 * h)
+
+def orient(name, t):
+    """Point the ship's nose (+Y of the proxy) along its velocity and bank into turns."""
+    v = vel(name, t)
+    if v.length < 1e-6: return Quaternion()
+    q = v.to_track_quat("Y", "Z")
+    a = (vel(name, t + 1 / 48) - vel(name, t - 1 / 48)) * 24
+    lat = a - v.normalized() * a.dot(v.normalized())
+    right = q @ Vector((1, 0, 0))
+    bank = max(-1.2, min(1.2, -lat.dot(right) / 40.0 * SL["actors"][name].get("bank", 1.0)))
+    return q @ Quaternion(Vector((0, 1, 0)), bank)
+
+# ---------- scene ----------
+bpy.ops.wm.read_factory_settings(use_empty=True)
+sc = bpy.context.scene
+sc.render.engine = "BLENDER_WORKBENCH"
+sc.display.shading.light = "STUDIO"; sc.display.shading.color_type = "OBJECT"
+sc.render.resolution_x, sc.render.resolution_y = RW, RH; sc.render.resolution_percentage = int(SCALE * 100)
+sc.render.fps = FPS; sc.frame_start, sc.frame_end = 1, N
+sc.render.image_settings.file_format = "PNG"
+w = bpy.data.worlds.new("space"); w.color = (0.005, 0.005, 0.015); sc.world = w
+
+random.seed(3)
+bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=1)
+star = bpy.context.object; star.color = (1, 1, 1, 1); star.hide_render = True; star.hide_viewport = True
+for i in range(500):
+    d = Vector((random.gauss(0, 1), random.gauss(0, 1), random.gauss(0, 1))).normalized() * 6000
+    s = star.copy(); s.location = d; s.scale = [random.uniform(4, 9)] * 3; s.hide_render = False; s.hide_viewport = False
+    sc.collection.objects.link(s)
+
+obs = {}
+for name, a in SL["actors"].items():
+    size = a["size"]; col = tuple(a.get("color", (0.7, 0.7, 0.7))) + (1,)
+    if a["shape"] == "planet":
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=size / 2, segments=64, ring_count=32)
+    else:  # grey-box ship: hull + bridge block, nose along +Y
+        bpy.ops.mesh.primitive_cube_add(size=1); hull = bpy.context.object
+        hull.scale = (size * 0.22, size * 0.5, size * 0.12)
+        bpy.ops.mesh.primitive_cone_add(radius1=size * 0.16, depth=size * 0.3, location=(0, size * 0.4, 0), rotation=(-math.pi / 2, 0, 0))
+        nose = bpy.context.object
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(0, -size * 0.05, size * 0.12)); br = bpy.context.object
+        br.scale = (size * 0.08, size * 0.12, size * 0.1)
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in (hull, nose, br): o.select_set(True)
+        bpy.context.view_layer.objects.active = hull
+        bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+        bpy.ops.object.join()
+    ob = bpy.context.object; ob.name = name; ob.color = col; ob.rotation_mode = "QUATERNION"; obs[name] = ob
+
+beams = []
+for k, f in enumerate(SL.get("fire", [])):
+    bpy.ops.mesh.primitive_cylinder_add(radius=f.get("width", 0.6), depth=1, vertices=12)
+    b = bpy.context.object; b.name = f"beam_{k}"; b.color = tuple(f.get("color", (1, 0.95, 0.4))) + (1,)
+    b.rotation_mode = "QUATERNION"; beams.append((b, f))
+
+cd = bpy.data.cameras.new("cam"); cd.sensor_width = 36; cd.clip_end = 20000
+cam = bpy.data.objects.new("CAM", cd); sc.collection.objects.link(cam); sc.camera = cam
+
+def resolve(p, t):
+    return pos(p, t) if isinstance(p, str) else Vector(p)
+
+def camera_at(t):
+    shot = next((s for s in SL["shots"] if s["start"] <= t < s["end"]), SL["shots"][-1])
+    c = shot["camera"]; lens = c.get("lens", 35); typ = c["type"]; ts = t - shot["start"]
+    if typ == "fixed":
+        cp = Vector(c["pos"])
+    elif typ == "chase":  # rides behind/above a ship in the ship's own frame
+        tg = c["target"]; v = vel(tg, t).normalized(); side = v.cross(Vector((0, 0, 1))).normalized(); up = side.cross(v)
+        o = c.get("offset", (0, -60, 15)); cp = pos(tg, t) + side * o[0] + v * o[1] + up * o[2]
+    elif typ == "orbit":
+        ang = math.radians(c.get("start_deg", 0) + c.get("deg_per_s", 20) * ts)
+        cp = resolve(c["target"], t) + Vector((math.cos(ang) * c["radius"], math.sin(ang) * c["radius"], c.get("height", 0)))
+    elif typ == "dolly":
+        u = ts / max(shot["end"] - shot["start"], 1e-6); cp = Vector(c["from"]).lerp(Vector(c["to"]), u * u * (3 - 2 * u))
+    else: raise ValueError("unknown camera type " + typ)
+    look = c.get("look_at", c.get("target"))
+    la = resolve(look, t) if not (isinstance(look, list) and isinstance(look[0], str)) else sum((pos(n, t) for n in look), Vector()) / len(look)
+    if "shake" in c: cp += Vector((math.sin(t * 37), math.sin(t * 29 + 1), math.sin(t * 41 + 2))) * c["shake"]
+    q = (la - cp).to_track_quat("-Z", "Y")
+    return cp, q, lens, shot
+
+log = []
+for fi in range(N):
+    t = fi / FPS; fr = fi + 1
+    for n, ob in obs.items():
+        ob.location = pos(n, t); ob.keyframe_insert("location", frame=fr)
+        if SL["actors"][n]["shape"] != "planet":
+            ob.rotation_quaternion = orient(n, t); ob.keyframe_insert("rotation_quaternion", frame=fr)
+    for b, f in beams:  # a beam is a stretched cylinder from the shooter's bow to the (aim point + miss)
+        on = f["t"] <= t < f["t"] + f.get("dur", 0.35)
+        src = pos(f["from"], t) + vel(f["from"], t).normalized() * SL["actors"][f["from"]]["size"] * 0.75
+        dst = pos(f["to"], t) + Vector(f.get("miss", (0, 0, 0)))
+        d = dst - src
+        b.location = src + d / 2; b.rotation_quaternion = d.to_track_quat("Z", "Y")
+        b.scale = (1, 1, d.length if on else 0.001); b.hide_render = not on
+        for path in ("location", "rotation_quaternion", "scale", "hide_render"): b.keyframe_insert(path, frame=fr)
+    cp, q, lens, shot = camera_at(t)
+    cam.location = cp; cam.rotation_mode = "QUATERNION"; cam.rotation_quaternion = q; cd.lens = lens
+    cam.keyframe_insert("location", frame=fr); cam.keyframe_insert("rotation_quaternion", frame=fr); cd.keyframe_insert("lens", frame=fr)
+    sc.frame_set(fr); bpy.context.view_layer.update()
+    scr = {}
+    for n, ob in obs.items():  # where is each actor on screen (0..1) and how big (fraction of frame height)
+        pts = [world_to_camera_view(sc, cam, ob.matrix_world @ Vector(c)) for c in ob.bound_box]
+        xs = [p.x for p in pts]; ys = [p.y for p in pts]; zs = [p.z for p in pts]
+        vis = max(zs) > 0 and max(xs) > 0 and min(xs) < 1 and max(ys) > 0 and min(ys) < 1
+        scr[n] = dict(visible=bool(vis), cx=round((min(xs) + max(xs)) / 2, 3), cy=round((min(ys) + max(ys)) / 2, 3),
+                      h=round(max(ys) - min(ys), 3))
+    log.append(dict(frame=fr, t=round(t, 3), shot=shot.get("name", ""), cam=list(cp), screen=scr,
+                    **{n: list(pos(n, t)) for n in obs}))
+
+for a in bpy.data.actions:  # cuts must be hard cuts, not smooth blends
+    for fc in getattr(a, "fcurves", []):
+        for kp in fc.keyframe_points: kp.interpolation = "LINEAR"
+
+json.dump(log, open(os.path.join(OUT, "motion_log.json"), "w", encoding="utf-8"), ensure_ascii=False)
+rep = []
+for s in SL["shots"]:  # framing report the director reads before looking at stills
+    fr_s = [r for r in log if r["shot"] == s.get("name", "")]
+    line = {"shot": s.get("name", ""), "frames": len(fr_s)}
+    for n in obs:
+        if SL["actors"][n]["shape"] == "planet": continue
+        v = [r["screen"][n] for r in fr_s if r["screen"][n]["visible"]]
+        line[n] = dict(on_screen=round(len(v) / max(len(fr_s), 1), 2),
+                       size_avg=round(sum(x["h"] for x in v) / len(v), 3) if v else 0)
+    rep.append(line)
+json.dump(rep, open(os.path.join(OUT, "framing_report.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+print("FRAMING", json.dumps(rep, ensure_ascii=False))
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "stage1_blocking.blend"))
+if DO_RENDER:
+    sc.render.filepath = os.path.join(OUT, "preview", "")
+    bpy.ops.render.render(animation=True)
+print("STAGE1_DONE frames=%d out=%s" % (N, OUT))

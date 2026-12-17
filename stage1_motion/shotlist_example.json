@@ -1,0 +1,29 @@
+{
+  "title": "黄色艦が旋回しながら砲撃して青艦を追う",
+  "fps": 24,
+  "duration_s": 10,
+  "resolution": [1280, 720],
+  "actors": {
+    "blue":    {"shape": "ship",   "size": 30,  "color": [0.2, 0.45, 1.0], "bank": 1.5},
+    "yellow":  {"shape": "ship",   "size": 70,  "color": [1.0, 0.8, 0.15], "bank": 0.6},
+    "planet1": {"shape": "planet", "size": 1800, "color": [0.35, 0.55, 0.9], "pos": [900, 2600, -500]}
+  },
+  "paths": {
+    "blue": {"type": "keys", "keys": [
+      [-3, [0, -900, 0]], [0, [0, -600, 0]], [2, [60, -200, 30]], [4, [-40, 200, -20]],
+      [6, [80, 600, 40]], [8, [0, 1000, 0]], [10, [-60, 1400, 30]], [13, [0, 2000, 0]]]},
+    "yellow": {"type": "pursuit", "target": "blue", "lag_s": 1.6, "offset": [0, 0, 25],
+               "orbit": {"radius": 45, "period_s": 5, "phase_deg": 0}}
+  },
+  "fire": [
+    {"t": 2.2, "from": "yellow", "to": "blue", "miss": [18, 0, 8]},
+    {"t": 3.4, "from": "yellow", "to": "blue", "miss": [-12, 0, -10]},
+    {"t": 6.8, "from": "yellow", "to": "blue", "miss": [6, 0, 14], "width": 1.0},
+    {"t": 8.6, "from": "yellow", "to": "blue", "miss": [3, 0, 2], "width": 1.2}
+  ],
+  "shots": [
+    {"name": "C1 青艦の背後から追う", "start": 0,  "end": 3.5, "camera": {"type": "chase", "target": "blue", "offset": [20, -70, 18], "look_at": "blue", "lens": 35}},
+    {"name": "C2 黄色艦の旋回と砲撃", "start": 3.5, "end": 6.5, "camera": {"type": "orbit", "target": "yellow", "radius": 160, "height": 40, "start_deg": 200, "deg_per_s": 18, "lens": 30}},
+    {"name": "C3 青艦正面から迫る黄色艦", "start": 6.5, "end": 10, "camera": {"type": "chase", "target": "blue", "offset": [-10, 120, 10], "look_at": ["blue", "yellow"], "lens": 45, "shake": 0.6}}
+  ]
+}

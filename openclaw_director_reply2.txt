@@ -1,0 +1,21 @@
+﻿すべての目標を1回目（`v3`）で達成したため、`v3` を最終版とし、`director_notes.md` を作成しました。
+
+### 各版の変更点
+- **v2 → v3**（`shotlist_v3.json`）:
+  - **追尾距離・旋回調整**: 黄色艦の `lag_s` を `1.6` → `1.0` に詰めて両艦の距離感を凝縮し、青艦を全カットで `size_avg >= 0.10` に引き上げ。黄色艦の螺旋周期も `period_s: 4.5`、`bank: 0.7` に調整。
+  - **4カット構成・カメラ種類の連続回避**（`dolly` → `orbit` → `chase` → `fixed`）:
+    - **C1（0〜2.5s / `dolly`）**: 並走気味のドリーで導入から両艦を大きく対角配置。
+    - **C2（2.5〜5.5s / `orbit`）**: 黄色艦の後方斜め左から回り込み、螺旋旋回と主砲2連射（`t=3.2, 4.5`）を見せるカット。
+    - **C3（5.5〜8.0s / `chase`）**: 青艦正面斜め上の至近距離に寄せ、青艦の見せ場（`size_avg: 0.344`）を演出。
+    - **C4（8.0〜10.0s / `fixed`）**: 前方定点カメラで飛び込んでくる両艦と最後の一撃（`t=8.8`）を捉えて締め。
+  - **砲撃タイミング**: 全4カットの見せ場に合わせて `t=1.4, 3.2, 4.5, 6.4, 7.3, 8.8`（`dur: 0.4〜0.45`, `width: 1.1〜1.4`）に配置。
+
+### 最終版の FRAMING 行
+```
+FRAMING [{"shot": "C1 追撃の幕開け（ドリー）", "frames": 60, "blue": {"on_screen": 1.0, "size_avg": 0.225}, "yellow": {"on_screen": 1.0, "size_avg": 0.278}}, {"shot": "C2 黄色艦の螺旋旋回と主砲発射", "frames": 72, "blue": {"on_screen": 1.0, "size_avg": 0.106}, "yellow": {"on_screen": 1.0, "size_avg": 0.658}}, {"shot": "C3 青艦の回避機動（至近チェイス）", "frames": 60, "blue": {"on_screen": 1.0, "size_avg": 0.344}, "yellow": {"on_screen": 1.0, "size_avg": 0.268}}, {"shot": "C4 惑星を背に駆け抜ける両艦", "frames": 48, "blue": {"on_screen": 1.0, "size_avg": 0.119}, "yellow": {"on_screen": 1.0, "size_avg": 0.199}}]
+```
+
+### 最終版のフォルダ名
+`C:\Users\Public\cgi_recon\runs\director\v3`（フォルダ名：`v3`）
+（※演出メモは `C:\Users\Public\cgi_recon\runs\director\director_notes.md` に保存済み）
+
