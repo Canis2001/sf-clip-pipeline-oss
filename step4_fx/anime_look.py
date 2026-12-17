@@ -77,6 +77,30 @@ for name, col, st in (("beam_core", (1.0, 1.0, 0.85), 6), ("engine", srgb((120, 
         for n in m.node_tree.nodes:
             if n.type == "EMISSION": n.inputs["Color"].default_value = (*col[:3], 1); n.inputs["Strength"].default_value = st
 
+# anime explosion + smoke: lumpy surfaces with flat cel colours instead of physical volumes
+def cel_emit(name, stops):
+    """stops = [(pos, (r,g,b) sRGB 0..255)] by facing: centre (facing camera) -> rim."""
+    m, nt = H.mat(name); N = nt.nodes; o = N.new("ShaderNodeOutputMaterial")
+    lw = N.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.4
+    cr = N.new("ShaderNodeValToRGB"); cr.color_ramp.interpolation = "CONSTANT"; E = cr.color_ramp.elements
+    E[0].position, E[0].color = stops[0][0], (*srgb(stops[0][1]), 1); E[1].position, E[1].color = stops[1][0], (*srgb(stops[1][1]), 1)
+    for p, c in stops[2:]: e = E.new(p); e.color = (*srgb(c), 1)
+    link(nt, lw.outputs["Facing"], cr.inputs["Fac"])
+    em = N.new("ShaderNodeEmission"); link(nt, cr.outputs["Color"], em.inputs["Color"]); link(nt, em.outputs["Emission"], o.inputs["Surface"])
+    return m
+fire_m = cel_emit("cel_fire", [(0.0, (255, 250, 210)), (0.35, (255, 205, 70)), (0.6, (255, 120, 30)), (0.85, (190, 50, 25))])
+smoke_m = toon("cel_smoke", srgb((92, 86, 98)), 0.7, 0.5, rim=0.0)
+tex = bpy.data.textures.new("lumps", "CLOUDS"); tex.noise_scale = 0.35; tex.noise_depth = 1
+for ob in list(sc.objects):
+    if ob.type == "MESH" and (ob.name.startswith("smoke") or ob.name == "fireball"):
+        ob.data.materials.clear(); ob.data.materials.append(fire_m if ob.name in ("fireball", "smoke0") else smoke_m)
+        if not ob.modifiers.get("lumps"):
+            sd = ob.modifiers.new("sub", "SUBSURF"); sd.levels = sd.render_levels = 2
+            dp = ob.modifiers.new("lumps", "DISPLACE"); dp.texture = tex; dp.strength = 0.35; dp.mid_level = 0.5
+        for p in ob.data.polygons: p.use_smooth = True
+        hs = bpy.data.collections.get("HERO_SHIPS")
+        if hs and ob.name not in hs.objects: hs.objects.link(ob)
+
 # ink lines on hulls only (not on beams, smoke, shield, stars)
 ink = bpy.data.collections.get("HERO_SHIPS") or bpy.data.collections.new("HERO_SHIPS")
 sc.render.use_freestyle = True; sc.render.line_thickness_mode = "ABSOLUTE"

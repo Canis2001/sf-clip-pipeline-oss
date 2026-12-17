@@ -140,14 +140,26 @@ if shield_fx:
         on = [int(k.co[0]) for k in fc[0].keyframe_points if k.co[1] < 0.5] if fc else []
         if on: hit_frames.append(on[0] + 1)
     hit_frames = sorted(hit_frames)
+    # damage appears only once the shield has let a hit through: smoke/breach k after the 2nd, 4th, last hit
+    appear = [hit_frames[min(1, len(hit_frames) - 1)], hit_frames[min(3, len(hit_frames) - 1)], (f0 or hit_frames[-1])] if hit_frames else []
+    for k, fa in enumerate(appear):
+        for nm in (f"smoke{k}", f"breach_hole{k}", f"breach_glow{k}"):
+            ob = sc.objects.get(nm)
+            if not ob: continue
+            ob.hide_render = True; ob.keyframe_insert("hide_render", frame=sc.frame_start)
+            ob.hide_render = False; ob.keyframe_insert("hide_render", frame=fa)
+            if nm.startswith("smoke"):
+                s1 = tuple(ob.scale); ob.scale = (s1[0] * 0.05, s1[1] * 0.05, s1[2] * 0.05); ob.keyframe_insert("scale", frame=fa)
+                ob.scale = s1; ob.keyframe_insert("scale", frame=fa + 12)
+    print("FX_DAMAGE_APPEARS", appear)
     def key_flash(f, v):
         amt.outputs[0].default_value = v; amt.outputs[0].keyframe_insert("default_value", frame=f)
-    key_flash(sc.frame_start, 0.05)
+    key_flash(sc.frame_start, 0.0)   # invisible until hit
     for i, hf in enumerate(hit_frames[:-1] if f0 else hit_frames):
         peak = 0.7 + 0.5 * i / max(len(hit_frames) - 1, 1)
-        key_flash(hf - 1, 0.05); key_flash(hf, peak); key_flash(hf + 8, 0.08)
+        key_flash(hf - 1, 0.0); key_flash(hf, peak); key_flash(hf + 10, 0.0)
     if f0:  # final hit: overload flash, then the shell is gone and its shards fly out and fade
-        key_flash(f0 - 2, 0.1); key_flash(f0 - 1, 1.3)
+        key_flash(f0 - 2, 0.0); key_flash(f0 - 1, 1.3)
         sh.hide_render = False; sh.keyframe_insert("hide_render", frame=f0 - 1)
         sh.hide_render = True; sh.keyframe_insert("hide_render", frame=f0)
         shard_m = sm_.copy(); shard_m.name = "shield_shard"; shard_m.node_tree.animation_data_clear()   # a copy shares the action; give the shards their own

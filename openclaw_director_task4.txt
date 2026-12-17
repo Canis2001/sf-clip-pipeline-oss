@@ -1,0 +1,12 @@
+監督へ: アニメ調で14秒の通し映像ができました。
+代表コマ: C:\Users\Public\cgi_recon\runs\anime_v4\render\contact.jpg （各コマのPNGは同じフォルダの frames\ ）
+最後のC5「破片を散らしながら逃げる」(9.5〜14秒)で、青艦が小さく(画面の1割未満)、11秒付近で手前の黄色艦に隠れます。
+
+やること:
+1. C:\Users\Public\cgi_recon\runs\director\shotlist_v4.json をコピーして runs\director\shotlist_v5.json を作り、C5だけを直す。
+   - 青艦を画面の 25〜35% の大きさで、画面中央より少し左に。破片と煙が青艦の後ろから手前へ流れてくる構図。
+   - 黄色艦は奥で小さく追ってくる(青艦と重ならない)。
+   - lens と offset を調整。必要なら C5 を 2 つに分けてもよい(寄りの逃走 → 引きで黄色艦が追う)。
+2. 確認: powershell -ExecutionPolicy Bypass -File C:\Users\Public\cgi_recon\pipeline.ps1 blocking -Shotlist C:\Users\Public\cgi_recon\runs\director\shotlist_v5.json -Out C:\Users\Public\cgi_recon\runs\director\v5
+   FRAMING で C5 の blue size_avg 0.25 以上、on_screen 0.95 以上になるまで直す(最大4回)。他のカットは変えない。
+3. runs\director\v5\director_notes.md に変更点と数値を書き、FRAMING の行を返答する。

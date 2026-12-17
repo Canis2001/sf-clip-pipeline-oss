@@ -1,4 +1,4 @@
-#!/bin/bash
+﻿#!/bin/bash
 # Colab CLI controller for the external-GPU render. Run from Windows as:
 #   wsl bash /mnt/c/Users/Public/cgi_recon/tools/colab_cgi.sh <cmd> ...
 # cmds:
@@ -8,6 +8,7 @@
 #                             e.g. start "1920 1080" 128 "" 2     or a test: start "1280 720" 32 "1 48" 2
 #   status                    last lines of /content/w/job.log
 #   get <remote> <local>      download one file (e.g. out/up_preview_720p.mp4)
+#   upvideo <mp4> [SCALE]     upload a rendered clip (e.g. local EEVEE anime render) and AI-upscale it -> /content/w/vup/upscaled.mp4
 #   stop                      end the session (stops GPU billing)
 set -u
 C=/home/USER/.local/bin/colab; S=${COLAB_SESSION:-cgi}; R=/mnt/c/Users/Public/cgi_recon
@@ -28,6 +29,10 @@ start) ex "import subprocess,os
 env=dict(os.environ, RES='''${2:-1920 1080}''', SAMPLES='${3:-128}', FRAMES='''${4:-}''', SCALE='${5:-2}')
 subprocess.Popen(['bash','-c','nohup bash /content/w/job.sh > /dev/null 2>&1 &'], env=env, cwd='/content/w')
 print('JOB_LAUNCHED')" ;;
+upvideo) up "$2" || exit 1; ex "import subprocess
+cmd = \"cd /content/w && rm -rf vin vup && mkdir -p vin && ffmpeg -loglevel error -i $(basename "$2") vin/%04d.png && pip -q install spandrel && python step5_upscale/upscale.py vin vup --scale ${3:-2} >> job.log 2>&1 && echo VIDEO_UP_DONE >> job.log\"
+subprocess.Popen([\"bash\", \"-c\", \"nohup bash -c \x27\" + cmd + \"\x27 >> /content/w/job.log 2>&1 &\"])
+print(\"UPVIDEO_LAUNCHED\")" ;;
 status) ex "import subprocess; print(subprocess.run('tail -n ${2:-25} /content/w/job.log; ls /content/w/out/fx/frames 2>/dev/null | wc -l', shell=True, capture_output=True, text=True).stdout)" ;;
 get) for i in 1 2 3; do $C download -s $S "/content/w/$2" "$3" 2>&1 | grep -q Downloaded && { echo "DL_OK $2 -> $3"; exit 0; }; echo "dl retry $i"; sleep 5; done; echo DL_FAIL ;;
 stop) $C stop -s $S 2>&1 | tail -3 ;;
