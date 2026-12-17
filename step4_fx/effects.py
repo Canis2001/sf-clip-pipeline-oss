@@ -107,6 +107,80 @@ if f0:
         nz.use_restricted_range = True; nz.frame_start = f0; nz.frame_end = f0 + 24; nz.blend_in = 1; nz.blend_out = 16
     print("FX_FINAL_HIT", f0, "shake on", cam.name)
 
+# ---- shield: a hex-cell energy shell around the blue ship. Flashes where beams hit, then shatters at the final hit;
+#      after that the ship flees trailing debris and sparks that stay behind in world space.
+shield_fx = "--no-shield" not in argv
+if shield_fx:
+    sm_, snt = H.mat("shield"); S = snt.nodes
+    so = S.new("ShaderNodeOutputMaterial"); tc = S.new("ShaderNodeTexCoord")
+    vo = S.new("ShaderNodeTexVoronoi"); vo.feature = "DISTANCE_TO_EDGE"; vo.inputs["Scale"].default_value = 14
+    link(snt, tc.outputs["Object"], vo.inputs["Vector"])
+    edge = S.new("ShaderNodeMapRange"); edge.inputs["From Min"].default_value = 0.06; edge.inputs["From Max"].default_value = 0.0
+    link(snt, vo.outputs["Distance"], edge.inputs["Value"])
+    fr = S.new("ShaderNodeLayerWeight"); fr.inputs["Blend"].default_value = 0.35
+    rim = S.new("ShaderNodeMath"); rim.operation = "MULTIPLY_ADD"; rim.inputs[2].default_value = 0.15
+    link(snt, edge.outputs["Result"], rim.inputs[0]); link(snt, fr.outputs["Facing"], rim.inputs[1])
+    amt = S.new("ShaderNodeValue"); amt.name = "flash"; amt.outputs[0].default_value = 0.0     # keyed below
+    tot = S.new("ShaderNodeMath"); tot.operation = "MULTIPLY"; link(snt, rim.outputs[0], tot.inputs[0]); link(snt, amt.outputs[0], tot.inputs[1])
+    se = S.new("ShaderNodeEmission"); se.inputs["Color"].default_value = (0.35, 0.75, 1.0, 1)
+    sstr = S.new("ShaderNodeMath"); sstr.operation = "MULTIPLY"; sstr.inputs[1].default_value = 25; link(snt, tot.outputs[0], sstr.inputs[0])
+    link(snt, sstr.outputs[0], se.inputs["Strength"])
+    st_ = S.new("ShaderNodeBsdfTransparent"); mx_ = S.new("ShaderNodeMixShader"); cl = S.new("ShaderNodeClamp")
+    link(snt, tot.outputs[0], cl.inputs["Value"]); link(snt, cl.outputs[0], mx_.inputs["Fac"])
+    link(snt, st_.outputs["BSDF"], mx_.inputs[1]); link(snt, se.outputs["Emission"], mx_.inputs[2]); link(snt, mx_.outputs["Shader"], so.inputs["Surface"])
+    R = Vector((0.62, 0.72, 0.26))                                  # ellipsoid radii in the unit ship model
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4, radius=1); sh = bpy.context.object; sh.name = "shield"
+    sh.parent = blu; sh.matrix_parent_inverse = Matrix.Identity(4); sh.location = (0, 0, 0); sh.scale = R
+    for p in sh.data.polygons: p.use_smooth = True
+    sh.data.materials.append(sm_); sh.visible_shadow = False
+    # flash at every beam that reaches the blue ship (beam on-frames), stronger as the shield weakens
+    hit_frames = []
+    for b in beams:
+        fc = [f for f in H.fcurves_of(b) if f.data_path == "hide_render"]
+        on = [int(k.co[0]) for k in fc[0].keyframe_points if k.co[1] < 0.5] if fc else []
+        if on: hit_frames.append(on[0] + 1)
+    hit_frames = sorted(hit_frames)
+    def key_flash(f, v):
+        amt.outputs[0].default_value = v; amt.outputs[0].keyframe_insert("default_value", frame=f)
+    key_flash(sc.frame_start, 0.05)
+    for i, hf in enumerate(hit_frames[:-1] if f0 else hit_frames):
+        peak = 0.7 + 0.5 * i / max(len(hit_frames) - 1, 1)
+        key_flash(hf - 1, 0.05); key_flash(hf, peak); key_flash(hf + 8, 0.08)
+    if f0:  # final hit: overload flash, then the shell is gone and its shards fly out and fade
+        key_flash(f0 - 2, 0.1); key_flash(f0 - 1, 1.3)
+        sh.hide_render = False; sh.keyframe_insert("hide_render", frame=f0 - 1)
+        sh.hide_render = True; sh.keyframe_insert("hide_render", frame=f0)
+        shard_m = sm_.copy(); shard_m.name = "shield_shard"; shard_m.node_tree.animation_data_clear()   # a copy shares the action; give the shards their own
+        sv = shard_m.node_tree.nodes["flash"].outputs[0]
+        for f, v in [(f0 - 1, 0.0), (f0, 2.0), (f0 + 10, 0.6), (f0 + 26, 0.0)]:
+            sv.default_value = v; sv.keyframe_insert("default_value", frame=f)
+        for k in range(90):
+            d = Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, 1))).normalized()
+            p = Vector((d.x * R.x, d.y * R.y, d.z * R.z)); s = rnd.uniform(0.03, 0.07)
+            bm = bmesh.new(); vs = [bm.verts.new((s * math.cos(a + rnd.uniform(-0.3, 0.3)), s * math.sin(a), 0)) for a in (0, 2.1, 4.2)]
+            bm.faces.new(vs); shard = H.new_obj(f"shield_shard{k}", bm); shard.data.materials.append(shard_m)
+            shard.parent = blu; shard.matrix_parent_inverse = Matrix.Identity(4); shard.visible_shadow = False
+            shard.rotation_euler = d.to_track_quat("Z", "Y").to_euler()
+            shard.location = p; shard.scale = (0, 0, 0)
+            for path in ("location", "scale", "rotation_euler"): shard.keyframe_insert(path, frame=f0 - 1)
+            shard.scale = (1, 1, 1); shard.keyframe_insert("scale", frame=f0)
+            shard.location = p + d * rnd.uniform(0.4, 1.1); shard.rotation_euler = (rnd.uniform(0, 9), rnd.uniform(0, 9), rnd.uniform(0, 9))
+            shard.keyframe_insert("location", frame=f0 + 26); shard.keyframe_insert("rotation_euler", frame=f0 + 26)
+        # trailing debris + sparks while fleeing: emitted at the wound, left behind in world space
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.03); em_ = bpy.context.object; em_.name = "wound_emitter"
+        em_.parent = blu; em_.matrix_parent_inverse = Matrix.Identity(4); em_.location = hits[2].location; em_.show_instancer_for_render = False
+        sz = max(sc.objects["blue"].dimensions)
+        bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.012 * sz)
+        for v in bm.verts: v.co *= 1 + rnd.uniform(-0.45, 0.45)
+        tpl = H.new_obj("debris_tpl", bm); tpl.data.materials.append(dark); tpl.location = (0, 0, -99999)
+        for name, inst, count, speed, life, size in (("trail_debris", tpl, 250, 0.35, 72, 1.0), ("trail_sparks", spark, 600, 1.0, 14, 0.6 * sz)):
+            ps = em_.modifiers.new(name, "PARTICLE_SYSTEM").particle_system; st = ps.settings
+            st.count = count; st.frame_start = f0; st.frame_end = sc.frame_end; st.lifetime = life; st.lifetime_random = 0.5
+            st.normal_factor = speed * sz; st.factor_random = speed * sz
+            st.effector_weights.gravity = 0.0; st.render_type = "OBJECT"; st.instance_object = inst
+            st.particle_size = size; st.size_random = 0.7; st.use_rotations = True; st.angular_velocity_mode = "RAND"; st.angular_velocity_factor = 3
+    print("FX_SHIELD hits", hit_frames, "break", f0)
+
 # ---- compositor: Fog Glow on everything above a threshold (beams, engines, embers, fireball)
 try:
     ng = bpy.data.node_groups.new("fx_comp", "CompositorNodeTree")
