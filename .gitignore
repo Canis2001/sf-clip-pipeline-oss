@@ -1,7 +1,9 @@
-﻿# generated / large / local-only
+# generated / large / local-only
 pylib/
 runs/
-design/
+design/*
+!design/specs/
+!design/gemini_ship_design_prompt.txt
 __pycache__/
 *.pyc
 *.blend
