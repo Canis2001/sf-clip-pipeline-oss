@@ -1,0 +1,10 @@
+﻿{
+  "_doc": "アセット台帳。形のあるものは決定論的生成(スクリプト+シード)で毎回同じ形を作り直す。画像(Nano Banana)はファイルとして固定し使い回す。シーンは shotlist の actors から必要な物だけ呼んでマージする。",
+  "assets": [
+    {"id": "yellow_hero", "kind": "procedural", "generator": "lib/hero_lib.py:build_battleship", "seed": 5, "params": {"greebles": 600, "paint": [0.85, 0.58, 0.08]}, "proxy": "yellow"},
+    {"id": "blue_hero",   "kind": "procedural", "generator": "lib/hero_lib.py:build_cruiser",    "seed": 9, "params": {"greebles": 350, "paint": [0.08, 0.22, 0.6]},  "proxy": "blue"},
+    {"id": "bg_nebula_pano", "kind": "image", "source": "Nano Banana (AI Studio Web)", "file": "assets/images/bg_nebula_equirect.png", "status": "todo", "use": "world background, 4K layer"},
+    {"id": "planet1_surface", "kind": "image", "source": "Nano Banana (AI Studio Web)", "file": "assets/images/planet1_albedo.png", "status": "todo", "use": "planet1 texture"},
+    {"id": "fx_explosion_stages", "kind": "image", "source": "Nano Banana (AI Studio Web)", "file": "assets/images/fx_explosion_*.png", "status": "todo", "use": "additive overlay in compositing"}
+  ]
+}
