@@ -11,6 +11,7 @@ def opt(argv, name, n=1, default=None):
         i = argv.index(name); v = argv[i + 1:i + 1 + n]; return v if n > 1 else v[0]
     return default
 def scene(): return bpy.context.scene
+GREEBLE_SCALE = 1.0   # anime look uses far fewer surface blocks (set by build_models --greebles)
 
 # ---------------------------------------------------------------- materials
 def mat(name):
@@ -222,7 +223,7 @@ def build_battleship(mats):
     for s in (-1, 1): tur += turret(f"Y_tp{s}", (s * 0.21, 0.02, 0.04), 0.7, 2, mats=mats)
     eng, glow = engines("Y", [(x, -0.5, z) for x in (-0.06, 0.06) for z in (-0.025, 0.025)] + [(s * 0.21, -0.42, 0) for s in (-1, 1)], 0.024, mats)
     base = join([hull] + pods + br + spinal + eng, "Y_body")
-    gr = greeble(base, 600, mats, seed=5)
+    gr = greeble(base, max(int(600 * GREEBLE_SCALE), 1), mats, seed=5)
     ship = join([base] + tur + gr + [win], "yellow_hero")
     glow_ob = join(glow, "yellow_engine_glow")
     return ship, glow_ob
@@ -244,7 +245,7 @@ def build_cruiser(mats):
     tur = turret("B_t1", (0, -0.3, 0.055), 0.7, 2, facing=math.pi, mats=mats)
     eng, glow = engines("B", [(0, -0.5, 0.02), (-0.045, -0.5, -0.02), (0.045, -0.5, -0.02)], 0.035, mats, depth=0.1)
     base = join([hull] + wings + eng, "B_body")
-    gr = greeble(base, 350, mats, seed=9)
+    gr = greeble(base, max(int(350 * GREEBLE_SCALE), 1), mats, seed=9)
     ship = join([base] + tur + gr + [can], "blue_hero")
     glow_ob = join(glow, "blue_engine_glow")
     return ship, glow_ob

@@ -9,6 +9,7 @@ argv = H.args(); OUT = os.path.abspath(argv[0]); os.makedirs(OUT, exist_ok=True)
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
 sc = H.scene()
 
+H.GREEBLE_SCALE = float(H.opt(argv, "--greebles", 1, "1.0"))
 M = H.base_materials()
 My = dict(M); My["paint"] = M["paint_yellow"]
 Mb = dict(M); Mb["paint"] = Mb["paint_b"] = M["paint_blue"]
