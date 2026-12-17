@@ -1,4 +1,4 @@
-﻿# 工程③ マージ: 工程②の動き(stage1_blocking.blend)に、工程①のモデル(models.blend)を載せ、惑星・宇宙・ライトを本番化する。
+# 工程③ マージ: 工程②の動き(stage1_blocking.blend)に、工程①のモデル(models.blend)を載せ、惑星・宇宙・ライトを本番化する。
 # エフェクト(損傷・煙・ビーム発光・爆発)はまだ付けない = 工程④。
 # usage: blender -b <stage1_blocking.blend> -P merge.py -- <models.blend> <out_dir> [--still F] [--res W H] [--samples N] [--device OPTIX]
 import bpy, sys, os, math
@@ -14,15 +14,16 @@ for o in list(sc.objects):  # blocking star balls -> stars come from the world s
 
 # ---- append the hero ships
 with bpy.data.libraries.load(MODELS, link=False) as (src, dst):
-    dst.objects = [n for n in src.objects if n in ("yellow_hero", "yellow_engine_glow", "blue_hero", "blue_engine_glow")]
+    # each ship plus its state variants (<ship>_damaged / _wreck / _wd_<part>) from build_from_spec.py
+    dst.objects = [n for n in src.objects if n in ("yellow_engine_glow", "blue_engine_glow") or n.startswith(("yellow_hero", "blue_hero"))]
 col = bpy.data.collections.new("HERO_SHIPS"); sc.collection.children.link(col)
 for ob in dst.objects: col.objects.link(ob)
 ships = {o.name: o for o in dst.objects}
 blue_proxy, yellow_proxy = sc.objects["blue"], sc.objects["yellow"]
-for names, proxy in ((("yellow_hero", "yellow_engine_glow"), yellow_proxy), (("blue_hero", "blue_engine_glow"), blue_proxy)):
+for pre, proxy in (("yellow", yellow_proxy), ("blue", blue_proxy)):
     s = max(proxy.dimensions)
-    for n in names:
-        ob = ships[n]; ob.location = (0, 0, 0); ob.parent = proxy; ob.matrix_parent_inverse = Matrix.Identity(4); ob.scale = (s, s, s)
+    for n in [n for n in ships if n.startswith(pre + "_")]:
+        ob = ships[n]; ob.location = tuple(v * s for v in ob.get("rest", (0, 0, 0))); ob.parent = proxy; ob.matrix_parent_inverse = Matrix.Identity(4); ob.scale = (s, s, s)
     proxy.hide_render = True; proxy.display_type = "WIRE"
     proxy["hero_size"] = s
 print("MERGED", {n: tuple(round(v, 1) for v in o.matrix_world.translation) for n, o in ships.items()})

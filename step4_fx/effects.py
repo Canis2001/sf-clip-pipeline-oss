@@ -82,7 +82,7 @@ if f0:
     bpy.ops.mesh.primitive_uv_sphere_add(radius=1, segments=32, ring_count=16); fb = bpy.context.object; fb.name = "fireball"
     fb.parent = blu; fb.matrix_parent_inverse = Matrix.Identity(4); fb.location = hits[2].location
     fb.data.materials.append(H.smoke_mat("fireball_mat", density=5.0, fire=20.0))
-    for f, s in [(f0 - 1, 0.001), (f0, 0.05), (f0 + 6, 0.14), (f0 + 20, 0.22)]:
+    for f, s in [(f0 - 1, 0.001), (f0, 0.05), (f0 + 6, 0.14), (f0 + 20, 0.2), (f0 + 44, 0.07), (f0 + 90, 0.05)]:   # blast, then a small fire keeps burning
         fb.scale = (s, s, s); fb.keyframe_insert("scale", frame=f)
     fl = bpy.data.lights.new("impact_flash", "POINT"); fl.color = (1.0, 0.6, 0.25); fl.shadow_soft_size = 0.5
     flo = bpy.data.objects.new("impact_flash", fl); sc.collection.objects.link(flo); flo.parent = blu; flo.matrix_parent_inverse = Matrix.Identity(4)
@@ -152,6 +152,28 @@ if shield_fx:
                 s1 = tuple(ob.scale); ob.scale = (s1[0] * 0.05, s1[1] * 0.05, s1[2] * 0.05); ob.keyframe_insert("scale", frame=fa)
                 ob.scale = s1; ob.keyframe_insert("scale", frame=fa + 12)
     print("FX_DAMAGE_APPEARS", appear)
+    # state assets (build_from_spec.py): intact -> damaged at the 2nd hit -> wreck at the final hit, cut on the flash frame.
+    # No destruction is simulated; the swap is hidden by the hit flash, and the same assets serve every scene.
+    st_d, st_w = sc.objects.get("blue_hero_damaged"), sc.objects.get("blue_hero_wreck")
+    if st_d and st_w and appear:
+        for o in (st_d, st_w):
+            for slot in o.material_slots:
+                if slot.material and slot.material.name.startswith("paint_blue"): slot.material = scorched
+        plan = [(blu, sc.frame_start, appear[0]), (st_d, appear[0], f0 or 10**6), (st_w, f0 or 10**6, None)]
+        for o, a, b in plan:
+            o.hide_render = a != sc.frame_start; o.keyframe_insert("hide_render", frame=sc.frame_start)
+            if a != sc.frame_start: o.hide_render = False; o.keyframe_insert("hide_render", frame=a)
+            if b: o.hide_render = True; o.keyframe_insert("hide_render", frame=b)
+        # detached parts: hidden until the final hit, then spin away from the wreck
+        for k, d in enumerate([o for o in sc.objects if o.name.startswith("blue_hero_wd_")]):
+            if not f0: d.hide_render = True; continue
+            d.hide_render = True; d.keyframe_insert("hide_render", frame=sc.frame_start)
+            d.hide_render = False; d.keyframe_insert("hide_render", frame=f0)
+            p0 = Vector(d.location); out_dir = (p0.normalized() if p0.length > 1e-6 else Vector((1, 0, 0))) + Vector((0, -0.4, 0.3))
+            d.keyframe_insert("location", frame=f0); d.keyframe_insert("rotation_euler", frame=f0)
+            d.location = p0 + out_dir * max(sc.objects["blue"].dimensions) * 1.6
+            d.rotation_euler = (rnd.uniform(3, 7), rnd.uniform(2, 5), rnd.uniform(4, 8)); d.keyframe_insert("location", frame=f0 + 60); d.keyframe_insert("rotation_euler", frame=f0 + 60)
+        print("FX_STATE_SWAP", {o.name: (a, b) for o, a, b in plan})
     def key_flash(f, v):
         amt.outputs[0].default_value = v; amt.outputs[0].keyframe_insert("default_value", frame=f)
     key_flash(sc.frame_start, 0.0)   # invisible until hit

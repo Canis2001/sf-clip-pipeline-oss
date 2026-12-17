@@ -44,11 +44,12 @@ Details, data contracts and where each stage runs: [docs/ARCHITECTURE.md](docs/A
 
 | # | Stage | Script | Runs on |
 |---|---|---|---|
-| 1 | Assets: procedural ships + turnaround sheets; still images (background, planet, explosion sprites) | `step1_models/build_models.py`, `tools/aistudio_extract.py` | local (seconds) / AI Studio web |
+| 1 | Assets: ships built from a Gemini-written spec (`step1_models/build_from_spec.py`, format in [`SHIP_SPEC.md`](step1_models/SHIP_SPEC.md)) with intact / damaged / wreck states, or procedural ships + turnaround sheets; still images (background, planet, explosion sprites) | `step1_models/build_models.py`, `tools/aistudio_extract.py` | local (seconds) / AI Studio web |
 | 2 | Motion: director's shot list → grey blocking + framing report | `stage1_motion/scene_from_shotlist.py` | local |
 | 3 | Merge: hero models onto the motion, planet, world, lights | `step3_merge/merge.py` | local or Colab GPU |
 | 4 | Effects (damage, smoke, sparks, beams, fireball, shake, glare) and toon look | `step4_fx/effects.py`, `step4_fx/anime_look.py` | local (EEVEE) or Colab GPU |
 | 5 | AI upscale | `step5_upscale/upscale.py` | Colab GPU |
+| — | Per-cut parallel render: heaviest cuts first across local GPU jobs and one Colab GPU (Colab allows one GPU at a time) | `tools/render_cuts_parallel.ps1` | local + Colab |
 | 6 | Edit, colour, insert AI-video shots, export | any free NLE (e.g. [FilmCraft](https://github.com/storytold/filmcraft)) | local |
 
 ## Quick start

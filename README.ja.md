@@ -23,6 +23,20 @@ AI生成は「静止画の背景を一度だけ」と「人物・見せ場の数
    最後にどうつなぐかを場面ごとに計画し、好みではなく数値（構図レポート）で確認する。
 5. **オリジナルのデザインだけ。** 特徴は言葉で書き、既存作品の名前やデザインは使わない。
 
+## 全体の流れ
+
+**prompt → Gemini で緻密に設計 → OpenClaw 監督が場面ごとに設計・最適化 → アセット用意 → カットごとに並列レンダ → AIアップスケール → 結合**
+
+1. **prompt**: 人が「何が起きる映像か」を書く。
+2. **艦の設計（Gemini、AI Studio Web）**: 寸法・全部位・三面図が成り立つレベルの仕様書を JSON で出させる（`design/specs/<ship>.json`、形式は [`step1_models/SHIP_SPEC.md`](step1_models/SHIP_SPEC.md)）。デザインは独自のもの。
+3. **組み立て**: `step1_models/build_from_spec.py` が仕様書から Blender で艦を作る（決定論的。同じ仕様書なら同じ艦）。
+4. **監督（OpenClaw）**: ショットリストを書き、場面ごとに最適化計画（scene_plan）を考える（[`stage1_motion/DIRECTOR_GUIDE.md`](stage1_motion/DIRECTOR_GUIDE.md)、[`director/`](director/README.md)）。
+   どのアセットを使い回すか、どの状態に差し替えるか（無傷→破損→残骸を被弾の閃光で切り替え）、物理計算を避けられる所はどこか。足りないアセットは台帳に書き、用意してからレンダへ回す。
+5. **状態別アセット**: 艦は `intact / damaged / wreck` の3状態を持ち、`effects.py` が被弾フレームで差し替える（確認は `step1_models/preview_states.py`）。
+6. **並列レンダ**: `tools/render_cuts_parallel.ps1` がカットを重い順に PC の GPU と Colab（同時1台まで）へ配り、最後に1本へつなぐ。アニメ調（EEVEE）は PC の方が速い。
+7. **AIアップスケール**: Real-ESRGAN（Colab GPU）。
+8. **結合・仕上げ**: FilmCraft で色・音・Flow 差し込み・書き出し。
+
 ## 工程
 
 全体図とデータの受け渡しは [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。高精細モデルを安く作る総合設計（Geminiが書くBlenderのモデル生成コード、部品ライブラリ、テクスチャで細部、状態差分）は [docs/DESIGN.ja.md](docs/DESIGN.ja.md)。
