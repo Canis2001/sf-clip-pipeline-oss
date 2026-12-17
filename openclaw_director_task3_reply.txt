@@ -1,0 +1,14 @@
+`runs\director\shotlist_v4.json` を作成し、`pipeline.ps1 blocking` を4回目で基準達成（全カット両艦 `on_screen >= 0.9`、C4・C5 の `blue` `size_avg >= 0.15`）まで調整した上で、`runs\director\v4\director_notes.md` を書き出しました。
+
+### FRAMING の結果（4回目・最終）
+```text
+FRAMING [{"shot": "C1 追撃の幕開け（ドリー）", "frames": 60, "blue": {"on_screen": 1.0, "size_avg": 0.225}, "yellow": {"on_screen": 1.0, "size_avg": 0.278}}, {"shot": "C2 黄色艦の螺旋旋回と主砲発射", "frames": 72, "blue": {"on_screen": 1.0, "size_avg": 0.1}, "yellow": {"on_screen": 1.0, "size_avg": 0.553}}, {"shot": "C3 青艦の回避機動（至近チェイス）", "frames": 60, "blue": {"on_screen": 1.0, "size_avg": 0.344}, "yellow": {"on_screen": 1.0, "size_avg": 0.265}}, {"shot": "C4 惑星を背に直撃を受ける青艦", "frames": 36, "blue": {"on_screen": 1.0, "size_avg": 0.183}, "yellow": {"on_screen": 1.0, "size_avg": 0.279}}, {"shot": "C5 破片を散らしながら逃げる", "frames": 108, "blue": {"on_screen": 1.0, "size_avg": 0.157}, "yellow": {"on_screen": 1.0, "size_avg": 0.738}}]
+```
+
+### `runs\director\v4\director_notes.md` の要点
+- **全体構成（14秒 / 336フレーム）**: `t=9.0s` に黄色艦の最後の砲撃（`miss: [0, 0, 0]`）が青艦へ直撃し、被弾後（9〜14秒）は青艦が緩やかに蛇行・ロールしながら加速（`200/s` → `240/s` 相当）して逃げ、追う黄色艦との距離が開いていく流れに変更しました（両艦ともオリジナルデザイン前提）。
+- **C1（0〜2.5秒 / `dolly`）**: `blue` `0.225` / `yellow` `0.278`（両艦 `on_screen: 1.0`）。並走気味のドリーで追撃戦の導入を提示。問題なし。
+- **C2（2.5〜5.5秒 / `orbit`）**: 前回レビューを反映し `radius` を `130` → `150` に拡大（`yellow` `size_avg: 0.658` → `0.553`）。`3s`・`4s` 付近で黄色艦の船尾が右端に接するため、本番モデル差し替え時は `radius: 160` 前後への微調整や、背景惑星に対する青艦のリムライト強化が課題。
+- **C3（5.5〜8.0秒 / `chase`）**: `blue` `0.344` / `yellow` `0.265`（両艦 `on_screen: 1.0`）。至近チェイスで回避ロールと迫る砲撃を強調。問題なし。
+- **C4（8.0〜9.5秒 / `fixed`）**: `lens: 64`・位置寄せ（`[-125, 1420, 45]`）で `blue` `size_avg: 0.183` を確保。`9s` の直撃ビームが明瞭に視認でき、工程④のシールド破壊・爆発エフェクトを乗せる構成。
+- **C5（9.5〜14.0秒 / `chase`）**: 青艦の斜め後ろ（`offset: [-75, -510, 55]`, `lens: 110`, `shake: 0.35`）から追従し、破片が手前へ流れてくる構図（`blue` `0.157` / `yellow` `0.738`、両艦 `on_screen: 1.0`）。`11s` 付近で手前の黄色艦と奥の青艦の視線が重なり青艦が一時隠れる点と、`10〜12s` で背景惑星が大きく映る点が残った課題（工程③・④での発光・煙・破片の視認性確保、または `offset` X 成分の微調整で対応）。
