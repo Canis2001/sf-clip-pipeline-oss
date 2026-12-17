@@ -1,4 +1,4 @@
-# カットごとに分けて並列レンダし、最後に1本へつなぐ。
+﻿# カットごとに分けて並列レンダし、最後に1本へつなぐ。
 # Colab の GPU は同時1台まで（2026-12-17 実測: 2台目以降は "Allocation refused"）。そこで作業者を
 #   pc    : この PC の GPU（EEVEE アニメ調は 1コマ約2.3秒、Colab T4 の約35倍速い）
 #   colab : Colab GPU 1台（Cycles 写実調や AI 拡大向き）
@@ -31,7 +31,8 @@ $running = @()
 foreach ($c in $cuts) {
   while (@($running | Where-Object { -not $_.HasExited }).Count -ge $PcJobs) { Start-Sleep 2 }
   $d = Join-Path $Out $c.name
-  $p = Start-Process -WindowStyle Hidden -PassThru $B -ArgumentList @('-b', $Fx, '-P', "$R\step4_fx\anime_look.py", '--', $d, '--frames', $c.a, $c.b, '--res') + $Res.Split(' ') `
+  $al = @('-b', $Fx, '-P', "$R\step4_fx\anime_look.py", '--', $d, '--frames', "$($c.a)", "$($c.b)", '--res') + $Res.Split(' ')
+  $p = Start-Process -WindowStyle Hidden -PassThru $B -ArgumentList $al `
          -RedirectStandardOutput "$d.log" -RedirectStandardError "$d.err"
   $p.PriorityClass = 'BelowNormal'; $running += $p; "PC " + $c.name
 }

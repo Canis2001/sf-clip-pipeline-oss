@@ -35,6 +35,6 @@ subprocess.Popen([\"bash\", \"-c\", \"nohup bash -c \x27\" + cmd + \"\x27 >> /co
 print(\"UPVIDEO_LAUNCHED\")" ;;
 status) ex "import subprocess; print(subprocess.run('tail -n ${2:-25} /content/w/job.log; ls /content/w/out/fx/frames 2>/dev/null | wc -l', shell=True, capture_output=True, text=True).stdout)" ;;
 get) for i in 1 2 3; do $C download -s $S "/content/w/$2" "$3" 2>&1 | grep -q Downloaded && { echo "DL_OK $2 -> $3"; exit 0; }; echo "dl retry $i"; sleep 5; done; echo DL_FAIL ;;
-stop) $C ls 2>&1 | grep -qw "$S" && $C stop -s $S 2>&1 | tail -3 || echo "no session $S (not stopping anything)" ;;
+stop) $C sessions 2>&1 | grep -qw "$S" && $C stop -s $S 2>&1 | tail -3 || echo "no session $S (not stopping anything)" ;;
 *) sed -n 2,13p "$0" ;;
 esac
