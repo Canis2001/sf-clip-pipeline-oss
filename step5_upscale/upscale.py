@@ -1,4 +1,4 @@
-# 工程⑤ AIアップスケーリング: レンダ済みフレーム(PNG)を Real-ESRGAN で拡大し、mp4 にまとめる。
+﻿# 工程⑤ AIアップスケーリング: レンダ済みフレーム(PNG)を Real-ESRGAN で拡大し、mp4 にまとめる。
 # 主に Colab GPU 上で動かす(torch がある環境)。モデルは spandrel で読む(basicsr 不要)。
 # usage: python upscale.py <in_frames_dir> <out_dir> [--scale 2|4] [--target 3840x2160] [--fps 24] [--tile 512] [--weights DIR]
 #   --scale 2 : RealESRGAN_x2plus (1080p -> 4K) / --scale 4 : RealESRGAN_x4plus
@@ -70,7 +70,7 @@ print("UPSCALE_FRAMES_DONE", len(frames), flush=True)
 
 mp4 = os.path.join(OUT, "upscaled.mp4"); first = os.path.basename(frames[0]); digits = len(os.path.splitext(first)[0])
 cmd = ["ffmpeg", "-y", "-framerate", FPS, "-start_number", str(int(os.path.splitext(first)[0])), "-i", os.path.join(OUT, f"%0{digits}d.png"),
-       "-c:v", "libx264", "-preset", "slow", "-crf", "16", "-pix_fmt", "yuv420p", mp4]
+       "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-pix_fmt", "yuv420p", mp4]
 try:
     subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); print("UPSCALE_MP4", mp4)
 except Exception as ex:

@@ -1,0 +1,1 @@
+Request failed after repeated internal retries. Please try again, or use /new to start a fresh session.
