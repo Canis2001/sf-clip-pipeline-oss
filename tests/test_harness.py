@@ -263,7 +263,7 @@ class Explore(unittest.TestCase):
         try:
             def post(path, body):
                 return json.load(urlopen(Request(base + path, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})))
-            self.assertIn("ラフを選ぶ", urlopen(base + "/").read().decode())
+            self.assertIn("<title>ラフ選択</title>", urlopen(base + "/").read().decode())
             st = post("/api/start", {"prompt": "p", "answers": {}})
             self.assertEqual(len(st["nodes"]), 4)
             self.assertIn(b"<svg", urlopen(base + "/svg/n2.svg?123").read())
