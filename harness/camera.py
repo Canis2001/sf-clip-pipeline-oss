@@ -253,11 +253,13 @@ def auto_cut(sl, attacker=None, target=None, long_s=3.0, short_s=1.2, fps=None):
 # every frame, so the picture breathes); the camera keeps a distance of several ship lengths (v10: tight on the
 # attacker's shoulder, the target a dot). The classic preset writes plain chase / orbit / dolly / fixed shots in that
 # spirit, sized from the ships, with the lens chosen once per shot so both ships fit inside `fit` of the frame.
+# Every classic shot MOVES the camera (dolly, orbit, chase, pacing alongside): a parked camera was the other half of
+# what made later cuts feel dead.
 CLASSIC = [  # (type, parameters in multiples of the ship sizes) in v4's order; offsets are [side, along travel, up]
     ("dolly", {"from": [5.0, -16.0, 2.0], "to": [5.5, -4.0, 1.6]}),          # approach from behind and to the side
     ("orbit", {"radius": 2.1, "height": 0.5, "deg_per_s": 15}),              # slow turn around the attacker
     ("chase", {"offset": [-1.2, 3.5, 0.6], "shake": 0.5}),                   # ahead of the target, looking back at both
-    ("fixed", {"ahead": 1.0, "side": 4.0, "up": 1.5}),                       # wide, still, the ships pass through
+    ("chase", {"offset": [4.5, 0.8, 1.4], "shake": 0.25}),                  # pace alongside: the camera travels with them
     ("chase", {"offset": [-2.5, -17.0, 1.8], "shake": 0.35}),                # long lens from far behind
 ]
 
