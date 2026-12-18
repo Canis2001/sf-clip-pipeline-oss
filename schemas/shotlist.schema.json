@@ -44,21 +44,28 @@
                 "properties": {"t": {"type": "number"}, "from": {"type": "string"}, "to": {"type": "string"},
                                "miss": {"$ref": "#/$defs/vec3"}, "dur": {"type": "number"}, "width": {"type": "number"}, "color": {"$ref": "#/$defs/rgb"}}}
     },
+    "cameras": {
+      "description": "the camera rig: camera1..N, each with its own path x(t) over its start..end; shots switch between them",
+      "type": "object", "additionalProperties": {"$ref": "#/$defs/camera"}
+    },
     "shots": {
       "type": "array", "minItems": 1,
       "items": {"type": "object", "required": ["start", "end", "camera"],
                 "properties": {"name": {"type": "string"}, "start": {"type": "number"}, "end": {"type": "number"},
-                               "camera": {"type": "object", "required": ["type"],
-                                          "properties": {"type": {"enum": ["chase", "orbit", "fixed", "dolly", "track", "over_shoulder", "follow", "baked"]},
+                               "camera": {"description": "a camera of the rig by name (\"camera2\"), or an inline camera", "oneOf": [{"type": "string"}, {"$ref": "#/$defs/camera"}]}}}
+    }
+  },
+  "$defs": {
+    "camera": {"type": "object", "required": ["type"],
+                                          "properties": {"type": {"enum": ["chase", "orbit", "fixed", "dolly", "track", "over_shoulder", "follow", "baked", "keys"]},
                                                          "target": {"type": "string"}, "offset": {"$ref": "#/$defs/vec3"},
                                                          "radius": {"type": "number"}, "height": {"type": "number"},
                                                          "start_deg": {"type": "number"}, "deg_per_s": {"type": "number"},
                                                          "pos": {"$ref": "#/$defs/vec3"}, "from": {"$ref": "#/$defs/vec3"}, "to": {"$ref": "#/$defs/vec3"},
                                                          "look_at": {"description": "actor name, list of actor names (midpoint) or [x,y,z]"},
-                                                         "lens": {"description": "mm, or \"auto\" (harness/camera.py)"}, "shake": {"type": "number", "minimum": 0}}}}}
-    }
-  },
-  "$defs": {
+                                                         "lens": {"description": "mm, or \"auto\" (harness/camera.py)"}, "shake": {"type": "number", "minimum": 0},
+                                                         "start": {"type": "number"}, "end": {"type": "number"},
+                                                         "keys": {"type": "array", "items": {"type": "object", "required": ["t", "pos"]}}}},
     "vec3": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
     "rgb": {"type": "array", "items": {"type": "number", "minimum": 0, "maximum": 1}, "minItems": 3, "maxItems": 3}
   }

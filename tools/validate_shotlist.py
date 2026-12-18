@@ -5,7 +5,7 @@
 import json, sys
 
 NEED = {"chase": ["target"], "orbit": ["target", "radius"], "fixed": ["pos"], "dolly": ["from", "to"], "track": ["target"],
-        "over_shoulder": ["attacker", "target"], "follow": ["target"], "baked": ["frames"]}  # smart types: harness/camera.py
+        "over_shoulder": ["attacker", "target"], "follow": ["target"], "baked": ["frames"], "keys": ["keys"]}  # smart types: harness/camera.py
 
 def vec3(v): return isinstance(v, list) and len(v) == 3 and all(isinstance(x, (int, float)) for x in v)
 
@@ -35,20 +35,33 @@ def check(sl):
     for i, f in enumerate(sl.get("fire", [])):
         known(f.get("from"), f"fire[{i}].from"); known(f.get("to"), f"fire[{i}].to")
         if not 0 <= f.get("t", -1) < dur: err.append(f"fire[{i}]: t={f.get('t')} outside 0..{dur}")
+    def check_cam(c, where):
+        t = c.get("type")
+        if t not in NEED: err.append(f"{where}: camera.type must be one of {sorted(NEED)}"); return
+        for k in NEED[t]:
+            if k not in c: err.append(f"{where}: {t} camera needs '{k}'")
+        known(c.get("target"), f"{where}.target"); known(c.get("attacker"), f"{where}.attacker")
+        for w in c.get("with", []) if isinstance(c.get("with"), list) else []: known(w, f"{where}.with")
+        la = c.get("look_at")
+        if isinstance(la, str): known(la, f"{where}.look_at")
+        elif isinstance(la, list) and la and isinstance(la[0], str): [known(x, f"{where}.look_at") for x in la]
+        if t == "keys":
+            ts = [k.get("t") for k in c.get("keys", [])]
+            if not ts or ts != sorted(ts) or any(not vec3(k.get("pos")) for k in c.get("keys", [])):
+                err.append(f"{where}: keys need increasing t and pos [x,y,z]")
+    cams = sl.get("cameras", {})
+    for n, c in cams.items():  # the rig: camera1..N, each with its own path x(t)
+        check_cam(c, f"cameras.{n}")
     shots = sorted(sl["shots"], key=lambda s: s.get("start", 0)); prev_end = 0.0
     for s in shots:
-        nm = s.get("name", f"@{s.get('start')}"); c = s.get("camera", {}); t = c.get("type")
+        nm = s.get("name", f"@{s.get('start')}"); c = s.get("camera", {})
         if s.get("end", 0) <= s.get("start", 0): err.append(f"shot {nm}: end must be after start")
         if abs(s.get("start", 0) - prev_end) > 1e-6: err.append(f"shot {nm}: starts at {s.get('start')} but previous ends at {prev_end} (gap/overlap)")
         prev_end = s.get("end", prev_end)
-        if t not in NEED: err.append(f"shot {nm}: camera.type must be one of {sorted(NEED)}"); continue
-        for k in NEED[t]:
-            if k not in c: err.append(f"shot {nm}: {t} camera needs '{k}'")
-        known(c.get("target"), f"shot {nm}.target"); known(c.get("attacker"), f"shot {nm}.attacker")
-        for w in c.get("with", []) if isinstance(c.get("with"), list) else []: known(w, f"shot {nm}.with")
-        la = c.get("look_at")
-        if isinstance(la, str): known(la, f"shot {nm}.look_at")
-        elif isinstance(la, list) and la and isinstance(la[0], str): [known(x, f"shot {nm}.look_at") for x in la]
+        if isinstance(c, str):  # a switch to a named camera of the rig
+            if c not in cams: err.append(f"shot {nm}: no camera named '{c}' in cameras")
+            continue
+        check_cam(c, f"shot {nm}")
     if abs(prev_end - dur) > 1e-6: err.append(f"last shot ends at {prev_end}, clip is {dur} s")
     return err
 

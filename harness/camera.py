@@ -14,6 +14,11 @@ Shot camera types added on top of chase / orbit / fixed / dolly (shot list `came
                  frame so every subject (`subjects`, default target + attacker/with) fits inside the central `fit`
                  (0.8) of the frame; it zooms out at once and in slowly.
 
+Camera rig (shot list `cameras`): camera1 ... cameraN, each with its own path x(t) (any camera above, or "keys" =
+position / look-at / lens keyed in time), living over its own `start`..`end` (default the whole scene). `shots` is then
+the switch table: {"start", "end", "camera": "camera2"} shows camera2's picture for that span; the cameras keep moving
+whether they are on screen or not. Shots may still carry an inline camera dict (older shot lists).
+
 `solve(sl)` bakes every frame (pos, look_at, lens) once; harness.sketch and Blender (camera type "baked") read the
 same numbers, so the rough and the render frame alike. `report(sl)` measures, per shot and subject, the share of
 frames inside the central box. `auto_cut(sl)` writes shots whose length follows the tension (fire, closing distance).
@@ -165,13 +170,34 @@ class Solver:
 def solve(sl, fps=None):
     """{shot index: [per-frame camera]} for every smart shot."""
     s = Solver(sl, fps)
-    return {i: s.shot_frames(sh) for i, sh in enumerate(sl["shots"]) if sh["camera"]["type"] in SMART}
+    return {i: s.shot_frames(sh) for i, sh in enumerate(sl["shots"])
+            if isinstance(sh["camera"], dict) and sh["camera"]["type"] in SMART}
+
+
+def rig_frames(sl, name, n0, n1, fps=None):
+    """Per-frame numbers of the named camera over frames n0..n1-1 (its own clock)."""
+    fps = fps or sl.get("fps", 24)
+    m = Motion(sl)
+    shot = {"start": n0 / fps, "end": n1 / fps, "camera": name}
+    out = []
+    for fr in range(n0, max(n1, n0 + 1)):
+        cp, la, lens = m.camera(shot, fr / fps)
+        out.append({"f": fr, "pos": [round(v, 3) for v in cp], "look_at": [round(v, 3) for v in la], "lens": round(float(lens), 2)})
+    return out
 
 
 def bake(sl, fps=None):
-    """Shot list with smart shots replaced by camera type "baked" (per-frame numbers inline) for Blender."""
+    """Shot list with smart shots and rig cameras replaced by camera type "baked" (per-frame numbers inline)."""
     import copy
     out = copy.deepcopy(sl)
+    fps = fps or sl.get("fps", 24)
+    for sh in out["shots"]:  # the switch table: each span gets the picked camera's numbers for those frames
+        if isinstance(sh["camera"], str):
+            name = sh["camera"]
+            c = sl["cameras"][name]
+            sh["camera"] = {"type": "baked", "from": name, "rig": name,
+                            "frames": rig_frames(sl, name, int(round(sh["start"] * fps)), int(round(sh["end"] * fps)), fps),
+                            **({"shake": c["shake"]} if "shake" in c else {})}
     for i, frames in solve(sl, fps).items():
         c = out["shots"][i]["camera"]
         out["shots"][i]["camera"] = {"type": "baked", "frames": frames, "from": c["type"],
@@ -205,7 +231,8 @@ def report(sl, fit=0.8, fps=None, w=1920, h=1080):
                 if q:
                     stats[a][1] += float(sl["actors"][a].get("size", 20)) * q[3] / q[2] / w
         n = len(frames)
-        out.append({"shot": sh.get("name", ""), "camera": sh["camera"]["type"], "frames": n,
+        out.append({"shot": sh.get("name", ""), "camera": (f'{sh["camera"]} ({sl["cameras"][sh["camera"]]["type"]})' if isinstance(sh["camera"], str)
+                                                     else sh["camera"].get("rig") or sh["camera"]["type"]), "frames": n,
                     "inside": {a: round(v[0] / n, 3) for a, v in stats.items()},
                     "size": {a: round(v[1] / n, 3) for a, v in stats.items()}})
     return out
@@ -324,4 +351,20 @@ def classic_cut(sl, attacker=None, target=None, min_s=2.5, max_s=4.5, fit=0.85, 
     return shots
 
 
-PRESETS = {"classic": classic_cut, "tension": auto_cut}  # "classic" is the default (harness.plan / cine pass)
+def classic_rig(sl, **kw):
+    """The classic cut as a camera rig: camera1..N each keep their own moving path (dolly, orbit, chase from ahead,
+    pacing alongside, long lens from behind), the shots switch between them."""
+    cams, shots = {}, []
+    for k, sh in enumerate(classic_cut(sl, **kw)):
+        name = f"camera{k + 1}"
+        c = dict(sh["camera"])
+        if c["type"] in ("dolly", "fixed"):  # a dolly's move is defined over its own shot
+            c["start"], c["end"] = sh["start"], sh["end"]
+        elif c["type"] == "orbit":  # keep the angle it had at the cut, whatever its clock
+            c["start_deg"] = c.get("start_deg", 0) - c.get("deg_per_s", 20) * sh["start"]
+        cams[name] = c
+        shots.append({"name": sh["name"], "start": sh["start"], "end": sh["end"], "camera": name})
+    return {"cameras": cams, "shots": shots}
+
+
+PRESETS = {"classic": classic_rig, "tension": auto_cut}  # "classic" is the default (harness.plan / cine pass)

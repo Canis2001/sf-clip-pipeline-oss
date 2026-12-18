@@ -111,7 +111,8 @@ def to_clip(features, run, fps=24, res=(1920, 1080)):
             else:  # follow / side / front: the follow camera at one of camera.ANGLES
                 angle = {"side": "side_low", "front": "front_quarter"}.get(cam_kind, c.get("angle", "behind"))
                 cam = {"type": "follow", "target": tgt, "with": [a for a in (att, *others) if a], "angle": angle}
-        sl["shots"] = [{"name": c.get("summary", f"cut {c['cut']}")[:40], "start": 0, "end": dur, "camera": cam}]
+        sl["cameras"] = {"camera1": cam}  # one moving camera per reference cut; the switch table picks it
+        sl["shots"] = [{"name": c.get("summary", f"cut {c['cut']}")[:40], "start": 0, "end": dur, "camera": "camera1"}]
         roles = {a: acts.get(a, {}).get("role", "hero" if a == tgt else "support") for a in used}
         scenes.append({"id": f"S{c['cut']}", "summary": c.get("summary", ""), "shotlist": sl, "roles": roles,
                        "states": {a: s for a, s in c.get("state", {}).items() if a in sl["actors"]},

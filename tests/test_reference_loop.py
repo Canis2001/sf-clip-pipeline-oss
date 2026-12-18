@@ -121,7 +121,7 @@ class TrackAndMatch(ReferenceLoop):
             "cuts": [{"cut": 1, "start": c["start"], "end": c["end"], "tracks": tr["tracks"], "camera": "match",
                       "target": "blue", "attacker": "yellow"}]})
         shots = out["framing"]["S1"]
-        self.assertEqual(shots[0]["camera"], "baked")
+        self.assertEqual(shots[0]["camera"], "camera1")  # the reference camera, as camera1 of the rig
         self.assertGreaterEqual(min(shots[0]["inside"].values()), 0.9, shots)  # the reference framing comes back
 
 

@@ -42,10 +42,16 @@ sc.render.film_transparent = True
 sc.render.image_settings.file_format = "PNG"; sc.render.image_settings.color_mode = "RGBA"
 sc.render.resolution_x = sc.render.resolution_y = TILE; sc.render.resolution_percentage = 100
 sc.view_settings.view_transform = "Standard"
-if not any(o.type == "LIGHT" for o in sc.objects):
-    for nm, rot, e in (("imp_key", (50, 0, 30), 4.0), ("imp_fill", (60, 0, 210), 1.2)):
-        ld = bpy.data.lights.new(nm, "SUN"); ld.energy = e
-        ob = bpy.data.objects.new(nm, ld); sc.collection.objects.link(ob); ob.rotation_euler = [math.radians(x) for x in rot]
+# Light from every side: the card is seen from below as well (the views at -30 and -60 degrees came out black when only
+# the scene's top lights were on). A key and fill from above, a bounce from below, and a soft grey sky for ambient.
+for o in [o for o in sc.objects if o.type == "LIGHT"]: o.hide_render = True
+for nm, rot, e in (("imp_key", (50, 0, 30), 4.0), ("imp_fill", (60, 0, 210), 1.2),
+                   ("imp_under", (-130, 0, 120), 1.6), ("imp_rim", (90, 0, 300), 0.8)):
+    ld = bpy.data.lights.new(nm, "SUN"); ld.energy = e
+    ob = bpy.data.objects.new(nm, ld); sc.collection.objects.link(ob); ob.rotation_euler = [math.radians(x) for x in rot]
+wo = bpy.data.worlds.new("imp_sky"); wo.use_nodes = True; sc.world = wo
+bgn = wo.node_tree.nodes.get("Background")
+if bgn: bgn.inputs["Color"].default_value = (0.45, 0.47, 0.5, 1); bgn.inputs["Strength"].default_value = 0.6
 cd = bpy.data.cameras.new("imp_cam"); cd.type = "ORTHO"
 cam = bpy.data.objects.new("imp_cam", cd); sc.collection.objects.link(cam); sc.camera = cam
 
@@ -65,7 +71,9 @@ for st in states:
             d = Vector((math.cos(math.radians(el)) * math.cos(math.radians(az)),
                         math.cos(math.radians(el)) * math.sin(math.radians(az)), math.sin(math.radians(el))))
             cam.location = c + d * (6 * r)
-            cam.rotation_euler = (c - cam.location).to_track_quat("-Z", "Z" if abs(el) < 89 else "Y").to_euler()
+            # the camera looks down its -Z with its Y as up ("-Z" with "Z" names one axis twice: Blender then
+            # ignores the up axis and every azimuth of the top row came out the same)
+            cam.rotation_euler = (c - cam.location).to_track_quat("-Z", "Y").to_euler()
             p = os.path.join(OUT, f"_{st}_{j}_{i}.png"); sc.render.filepath = p
             bpy.ops.render.render(write_still=True); tiles.append(p)
     # one atlas per state with Blender's own image API (no OpenCV inside Blender)

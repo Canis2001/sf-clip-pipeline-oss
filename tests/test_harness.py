@@ -2,6 +2,7 @@
 import copy
 import http.server
 import json
+import math
 import os
 import shutil
 import sys
@@ -651,6 +652,37 @@ class CameraAndTracks(unittest.TestCase):
             must = [c["target"]] + ([] if c["type"] == "over_shoulder" else c.get("with", []))
             for a in must:  # the ship the shot is about never leaves the central 80 %
                 self.assertEqual(r["inside"][a], 1.0, (sh, r))
+
+    def test_camera_rig(self):
+        """camera1..N each move on their own clock; the shots only switch which one is shown."""
+        import importlib.util
+        from harness import camera
+        sl = self.sl()
+        sl.update(camera.classic_rig(sl))
+        self.assertTrue(set(sl["cameras"]) >= {"camera1", "camera2"})
+        self.assertTrue(all(isinstance(s["camera"], str) and s["camera"] in sl["cameras"] for s in sl["shots"]))
+        spec = importlib.util.spec_from_file_location("vs", os.path.join(REPO, "tools", "validate_shotlist.py"))
+        vs = importlib.util.module_from_spec(spec); spec.loader.exec_module(vs)
+        self.assertEqual(vs.check(sl), [])
+        baked = camera.bake(sl)
+        for sh in baked["shots"]:
+            fr = sh["camera"]["frames"]
+            self.assertEqual(sh["camera"]["type"], "baked")
+            moved = math.dist(fr[0]["pos"], fr[-1]["pos"])
+            self.assertGreater(moved, 1.0, sh["name"])  # every camera of the classic rig actually moves
+        for r in camera.report(baked):  # and both ships stay in the frame
+            self.assertGreaterEqual(min(r["inside"].values()), 0.6, r)
+        # a camera keyed in time (x(t)), switched to twice: it keeps moving while off screen
+        sl["cameras"]["camera9"] = {"type": "keys", "look_at": "blue", "keys": [
+            {"t": 0, "pos": [0, -800, 100], "look_at": "blue", "lens": 35},
+            {"t": sl["duration_s"], "pos": [400, 0, 300], "look_at": "blue", "lens": 50}]}
+        d = sl["duration_s"]
+        sl["shots"] = [{"start": 0, "end": d / 3, "camera": "camera9"}, {"start": d / 3, "end": 2 * d / 3, "camera": "camera1"},
+                       {"start": 2 * d / 3, "end": d, "camera": "camera9"}]
+        self.assertEqual(vs.check(sl), [])
+        b = camera.bake(sl)
+        a_end, c_start = b["shots"][0]["camera"]["frames"][-1]["pos"], b["shots"][2]["camera"]["frames"][0]["pos"]
+        self.assertGreater(math.dist(a_end, c_start), 50)  # it went on moving during camera1's shot
 
     def test_follow_never_lags(self):
         from harness import camera

@@ -66,11 +66,17 @@ class Motion:
 
     def camera(self, shot, t):
         c = shot["camera"]
+        if isinstance(c, str):  # a named camera of the rig: it runs on its own clock, the shot only picks it
+            cam = self.sl["cameras"][c]
+            shot = {"start": cam.get("start", 0.0), "end": cam.get("end", self.sl["duration_s"]), "camera": cam, "_rig": c}
+            c = cam
         typ, ts = c["type"], t - shot["start"]
+        if typ == "keys":  # x(t): position, look-at and lens keyed in time, eased between keys
+            return keyed_camera(c["keys"], t, self)
         if typ in ("over_shoulder", "follow", "baked"):  # solved per frame by harness.camera
             from . import camera as K
             if typ != "baked":
-                key = ("cam", id(shot))
+                key = ("cam", shot.get("_rig") or id(shot))
                 if key not in self.cache:
                     self.cache[key] = {"type": "baked", "frames": K.Solver(self.sl).shot_frames(shot)}
                 c = self.cache[key]
@@ -100,6 +106,30 @@ class Motion:
         else:
             la = self.resolve(look, t)
         return cp, la, c.get("lens", 35)
+
+
+def keyed_camera(keys, t, m=None):
+    """keys: [{"t", "pos": [x,y,z], "look_at": [x,y,z] | actor | [actors], "lens"}], sorted by t; smoothstep between."""
+    def la_of(k):
+        la = k.get("look_at", [0, 0, 0])
+        if isinstance(la, str):
+            return m.pos(la, t)
+        if isinstance(la, list) and la and isinstance(la[0], str):
+            ps = [m.pos(n, t) for n in la]
+            return mul([sum(p[i] for p in ps) for i in range(3)], 1 / len(ps))
+        return list(la)
+    if t <= keys[0]["t"]:
+        a = b = keys[0]; u = 0.0
+    elif t >= keys[-1]["t"]:
+        a = b = keys[-1]; u = 0.0
+    else:
+        j = next(i for i in range(1, len(keys)) if keys[i]["t"] >= t)
+        a, b = keys[j - 1], keys[j]
+        u = (t - a["t"]) / max(b["t"] - a["t"], 1e-6)
+        u = u * u * (3 - 2 * u)
+    cp = add(mul(a["pos"], 1 - u), mul(b["pos"], u))
+    la = add(mul(la_of(a), 1 - u), mul(la_of(b), u))
+    return cp, la, a.get("lens", 35) * (1 - u) + b.get("lens", a.get("lens", 35)) * u
 
 
 def project(cp, la, lens, p, w, h):

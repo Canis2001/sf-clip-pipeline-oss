@@ -267,6 +267,35 @@ target, follow the attacker. `rough.trajectory` writes `framing.json` next to th
 `python -m harness camera report <run>` prints, per cut, the share of frames each ship's centre is inside the central
 80 % and its mean size.
 
+### The camera rig: camera1 … cameraN and a switch table
+
+A scene's cameras are named and each one moves on its own path over time, x(t) = position, look-at and lens; the cuts
+only say which camera's picture is shown when. The cameras keep moving whether they are on screen or not, so cutting
+back to a camera shows it further along its move.
+
+```json
+"cameras": {"camera1": {"type": "dolly", "from": [..], "to": [..], "look_at": ["yellow", "blue"], "lens": 45, "start": 0, "end": 3.5},
+            "camera2": {"type": "orbit", "target": "yellow", "radius": 150, "deg_per_s": 15, "look_at": ["yellow", "blue"]},
+            "camera3": {"type": "keys", "keys": [{"t": 0, "pos": [..], "look_at": "blue", "lens": 35},
+                                                 {"t": 6, "pos": [..], "look_at": "blue", "lens": 50}]}},
+"shots": [{"start": 0, "end": 3.5, "camera": "camera1"}, {"start": 3.5, "end": 7, "camera": "camera2"}, ...]
+```
+
+Any camera type works as a rig camera, plus `keys` (x(t) keyed in time, eased between keys). `start`/`end` is the
+camera's own life (default the whole scene; a dolly's move happens over it). Shots may still carry an inline camera.
+
+**Default camera: `classic`.** Unless a scene says otherwise (`cutting`, or `look.camera` for the whole clip), every
+scene is re-cut with the classic rig. It is modelled on the first cut, which read better than the later automatic
+camera. The classic rig makes:
+
+- long shots of 2.5–4.5 s;
+- both ships in every frame;
+- one lens per shot;
+- every camera moving: a dolly from behind, a slow orbit, a chase from ahead, pacing alongside, and a long lens from far behind.
+
+The other presets are `tension` (the automatic cutting above) and `manual` (keep the planner's shots). A scene that
+already has `cameras` keeps them. So does a camera matched from a reference video.
+
 ## Many objects at once: tracks
 
 `harness/tracks.py` keeps every object's path in one format, `sfcp.tracks/1`, which is a superset of the reference

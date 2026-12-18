@@ -138,11 +138,17 @@ def decompose(run, clip, cfg_h):
         if sl.get("shots") == "auto" and preset == "manual":
             preset = "classic"
         # a camera taken from a reference video (match / baked) is the point of that scene: never re-cut it
+        if sl.get("cameras") and not sc.get("cutting"):  # the planner already wrote a rig: keep it
+            preset = "manual"
         if isinstance(sl.get("shots"), list) and not sc.get("cutting") and any(
-                s.get("camera", {}).get("type") not in PLAIN_CAMERAS for s in sl["shots"]):
+                isinstance(s.get("camera"), dict) and s["camera"].get("type") not in PLAIN_CAMERAS for s in sl["shots"]):
             preset = "manual"
         if preset in K.PRESETS:
-            sl["shots"] = K.PRESETS[preset](sl, **sc.get("cutting_opts", {}))
+            cut = K.PRESETS[preset](sl, **sc.get("cutting_opts", {}))
+            if isinstance(cut, dict):  # a camera rig: cameras + switch table
+                sl.update(cut)
+            else:
+                sl["shots"] = cut
         sl = K.bake(sl)  # over_shoulder / follow / auto lens -> per-frame numbers, same for sketch and Blender
         sl_path = os.path.join(run, "scenes", sid, "shotlist.json")
         save_json(sl_path, sl)
