@@ -1,0 +1,18 @@
+sf-clip-pipeline
+Copyright (c) the sf-clip-pipeline contributors. Licensed under GPL-3.0-or-later (see LICENSE).
+
+This project uses, but does not include or modify, the following software. Each keeps its own licence.
+
+NullClaw - https://github.com/nullclaw/nullclaw - MIT License
+  Suggested agent runtime. The harness is registered in NullClaw's config as an MCP server
+  (harness/nullclaw.py) and run as a separate program. Size and memory figures quoted in the
+  docs are the NullClaw project's own claims.
+
+Model Context Protocol and MCP Apps (SEP-1865) - https://modelcontextprotocol.io/ ,
+  https://github.com/modelcontextprotocol/ext-apps - specifications, Apache-2.0 / MIT (see upstream).
+  harness/mcp_server.py and harness/viewer_app.html are written from the specifications.
+
+Google Antigravity plugin format - https://antigravity.google/docs/build-plugins - Google's terms.
+
+Blender, FFmpeg, OpenTimelineIO, Real-ESRGAN, spandrel, Google Colab CLI and the other tools
+listed in docs/CREDITS.md are used as external programs or downloads under their own licences.

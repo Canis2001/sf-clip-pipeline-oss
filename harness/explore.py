@@ -192,6 +192,18 @@ def start(run, prompt, answers=None):
     for v in QUESTIONS[2]["options"]:
         sl = template({**answers, "view": v})
         _add(st, root, v, f"最初のカットを「{v}」にした案", sl, "template")
+    # reuse: the person's own earlier scene that fits best joins as a fourth candidate
+    from . import workspace
+    q = " ".join([answers.get("beat", ""), answers.get("cast", ""), prompt])
+    for it in workspace.search(q, kind="shotlist", limit=5) or workspace.search("", kind="shotlist", limit=1):
+        try:
+            sl = load_json(workspace.path_of(it))
+        except (OSError, ValueError, IndexError):
+            continue
+        if valid(sl):
+            _add(st, root, f"以前の「{it['name'][:16]}」", "自分のライブラリにある場面を土台にした案", sl, "library")
+            st["nodes"][f"n{len(st['nodes'])}"]["asset"] = it["id"]
+            break
     return _save(run, st)
 
 
@@ -208,14 +220,21 @@ def pick(run, nid, k=3, seed=None):
     rng = random.Random(seed if seed is not None else f"{nid}:{len(st['nodes'])}")
     used = {n["label"] for n in children(st, nid)}  # picking the same node again gives new kinds of change
     added = 0
-    for m in rng.sample(MUTATIONS, len(MUTATIONS)):
+    from . import workspace
+    fav = workspace.profile().get("picked_kinds", {})
+    order = rng.sample(MUTATIONS, len(MUTATIONS))
+    labels = {m: m(copy.deepcopy(st["nodes"][nid]["shotlist"]))[0] for m in MUTATIONS}
+    liked = sorted([m for m in order if fav.get(labels[m])], key=lambda m: -fav[labels[m]])[:2]  # this person's usual picks first
+    for m in liked + [m for m in order if m not in liked]:
         if added >= k:
             break
         sl = copy.deepcopy(st["nodes"][nid]["shotlist"])
         label, why = m(sl)
         if label in used or sl == st["nodes"][nid]["shotlist"] or not valid(sl):
             continue
-        _add(st, nid, label, why, sl, "auto")
+        new = _add(st, nid, label, why, sl, "auto")
+        if m in liked:
+            st["nodes"][new]["why"] += "（よく選ぶ方向）"
         used.add(label)
         added += 1
     return _save(run, st)
@@ -246,8 +265,14 @@ with chase|orbit|fixed|dolly cameras). Make the three clearly different from eac
 def ai_request(run, nid, note=""):
     st = load(run)
     n = st["nodes"][nid]
+    from . import feedback
+    if note:  # every instruction is also a remark about this candidate
+        feedback.record(note, target=f"node:{nid}", context={"label": n["label"], "run": os.path.basename(os.path.abspath(run))})
     text = AI_REQUEST.format(prompt=st["prompt"], note=note or "(none)", label=n["label"],
                              shotlist=json.dumps(n["shotlist"], ensure_ascii=False, indent=1))
+    brief = feedback.director_brief()
+    if brief:
+        text += "\n" + brief + "\n"
     with open(os.path.join(run, f"explore_request_{nid}.md"), "w", encoding="utf-8") as f:
         f.write(text)
     return text

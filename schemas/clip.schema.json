@@ -82,6 +82,11 @@
             ]
           },
           "description": "which layer makes each effect: render (Blender, with the ships), edit (stock clip over the finished picture), auto (default rule in harness/decompose.py)"
+        },
+        "style_pack": {
+          "type": "string",
+          "default": "cel",
+          "description": "swappable look (python -m harness style list): cel, cel_bold, real, mixed, painted, or one of your own. The rough (trajectory) does not depend on it."
         }
       }
     },

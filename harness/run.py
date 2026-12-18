@@ -8,11 +8,41 @@ import threading
 import time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
+import hashlib
+import json
+
 from .core import load_json, save_json
 from .executors import EXECUTORS, outputs_exist
 
 
-def run_jobs(run, cfg_h, tools, dry=False, only=None, executor=None, log=print):
+def fingerprints(run, jobs):
+    """Per job: hash of its own settings, the files it reads (shot list, ship spec) and the fingerprints of what it
+    needs. Edit one scene's trajectory or a planet's position and only that scene's chain (and the final edit) gets a
+    new fingerprint; change only the style pack and only style jobs do. Everything else is reused as it is."""
+    fp = {}
+
+    def one(i, seen=()):
+        if i in fp:
+            return fp[i]
+        j = jobs[i]
+        h = hashlib.sha256(json.dumps([j["kind"], j.get("args", {}), j["outputs"]], sort_keys=True).encode())
+        for key in ("shotlist", "spec"):
+            f = j.get("args", {}).get(key)
+            for c in ([os.path.join(run, f)] if f else []):
+                if os.path.isfile(c):
+                    with open(c, "rb") as fh:
+                        h.update(fh.read())
+        for n in j["needs"]:
+            if n in jobs and n not in seen:
+                h.update(one(n, seen + (i,)).encode())
+        fp[i] = h.hexdigest()[:16]
+        return fp[i]
+    for i in jobs:
+        one(i)
+    return fp
+
+
+def run_jobs(run, cfg_h, tools, dry=False, only=None, executor=None, log=print, phase=None):
     bundle = load_json(os.path.join(run, "jobs.json"))
     jobs = {j["id"]: j for j in bundle["jobs"]}
     sp = os.path.join(run, "run_state.json")
@@ -37,7 +67,31 @@ def run_jobs(run, cfg_h, tools, dry=False, only=None, executor=None, log=print):
     if only:  # a kind prefix ("render") or a job id; dependencies that are already done are fine
         selected = {i for i, j in jobs.items() if i == only or j["kind"].startswith(only)}
 
-    done = {i for i, j in jobs.items() if state["jobs"].get(i, {}).get("status") == "done" and outputs_exist(run, j)}
+    if phase:
+        selected &= {i for i, j in jobs.items() if j.get("phase", "style") == phase}
+    waiting = set()
+    if cfg_h.get("rough_gate", True) and not dry:
+        from .styles import check_lock
+        why = check_lock(run)
+        if why:  # rough first: the look waits until a person has locked the trajectory and rough
+            waiting = {i for i in selected if jobs[i].get("phase", "style") != "rough"}
+            selected -= waiting
+            if waiting:
+                log(f"[gate] {len(waiting)} style jobs wait: {why}")
+            for i in waiting:
+                if state["jobs"].get(i, {}).get("status") != "done":
+                    put(i, status="waiting", note="rough not locked")
+    only = only or phase or waiting
+
+    fp = fingerprints(run, jobs)
+
+    def fresh(i):  # done, outputs on disk, and nothing it depends on changed since (older states have no fp: trust them)
+        s_ = state["jobs"].get(i, {})
+        return s_.get("status") == "done" and outputs_exist(run, jobs[i]) and s_.get("fp", fp[i]) == fp[i]
+    done = {i for i in jobs if fresh(i)}
+    stale = [i for i in jobs if state["jobs"].get(i, {}).get("status") == "done" and i not in done]
+    if stale:
+        log(f"[changed] recompute {len(stale)} jobs whose inputs changed: {', '.join(stale)}")
     done |= set(jobs) - selected if only else set()
     failed = set()
     pending = [i for i in jobs if i not in done]
@@ -61,7 +115,8 @@ def run_jobs(run, cfg_h, tools, dry=False, only=None, executor=None, log=print):
                 r = ex.execute(j)
             except Exception as e:  # an executor bug must not stop the other scenes
                 r = {"status": "failed", "note": f"{type(e).__name__}: {e}", "log": ""}
-            put(jid, status=r["status"], note=r.get("note", ""), log=r.get("log", ""), ended=time.strftime("%Y-%m-%dT%H:%M:%S"))
+            put(jid, status=r["status"], note=r.get("note", ""), log=r.get("log", ""), ended=time.strftime("%Y-%m-%dT%H:%M:%S"),
+                fp=fp[jid])
             log(f"[{name}] {jid}: {r['status']} {r.get('note', '')}".rstrip())
             return jid, r["status"]
 
@@ -95,6 +150,6 @@ def run_jobs(run, cfg_h, tools, dry=False, only=None, executor=None, log=print):
         pool.shutdown(wait=True)
         for ex in insts.values():
             ex.close()  # e.g. stop the Colab session so the GPU stops billing
-    summary = {"done": len(done), "failed": sorted(failed), "total": len(jobs)}
+    summary = {"done": len(done - waiting), "failed": sorted(failed), "total": len(jobs), "waiting": len(waiting)}
     log(f"run: {summary['done']}/{summary['total']} {'checked (dry run)' if dry else 'done'}, failed/blocked: {summary['failed'] or 'none'}")
     return state, summary

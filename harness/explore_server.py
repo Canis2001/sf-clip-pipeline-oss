@@ -27,7 +27,9 @@ def make_handler(run, cfg_h):
             if self.path in ("/", "/index.html"):
                 return self._send(200, open(UI, "rb").read(), "text/html; charset=utf-8")
             if self.path == "/api/state":
-                return self._send(200, explore.load(run) or {"questions": explore.QUESTIONS, "nodes": {}})
+                from . import workspace
+                st = explore.load(run) or {"questions": explore.QUESTIONS, "nodes": {}}
+                return self._send(200, {**st, "usual": workspace.preferred_answers()})
             if self.path.startswith(("/frame/", "/map/")):
                 from .sketch import frame_doc, map_doc
                 parts = self.path.removesuffix(".svg").split("/")[1:]
@@ -63,12 +65,12 @@ def make_handler(run, cfg_h):
                 return explore.pick(run, b["node"])
             if p == "/api/ai_request":
                 text = explore.ai_request(run, b["node"], b.get("note", ""))
-                if cfg_h.get("planner") == "openclaw":  # the director answers directly
-                    from .executors import OpenClawClient
-                    reply = OpenClawClient(cfg_h["openclaw"]).chat(text, agent=cfg_h["openclaw"].get("director_agent"),
-                                                                   session=f"sfcp:{os.path.basename(os.path.abspath(run))}:explore")
+                from .providers import pick
+                prov = pick(cfg_h, "plan", cfg_h.get("planner"))
+                reply = prov.complete(text, session=f"sfcp:{os.path.basename(os.path.abspath(run))}:explore") if prov else None
+                if reply is not None:  # Gemini API or the OpenClaw director answered directly
                     added, bad = explore.ai_ingest(run, b["node"], reply)
-                    return {"mode": "openclaw", "added": added, "bad": bad, "state": explore.load(run)}
+                    return {"mode": prov.kind, "added": added, "bad": bad, "state": explore.load(run)}
                 return {"mode": "manual", "request": text}
             if p == "/api/ai_reply":
                 added, bad = explore.ai_ingest(run, b["node"], b["reply"])
@@ -78,8 +80,17 @@ def make_handler(run, cfg_h):
             if p == "/api/refs":
                 res, errors = refs.search(b["query"])
                 return {"results": res, "errors": errors}
+            if p == "/api/feedback":
+                from . import feedback
+                rec = feedback.record(b["text"], target=b.get("target", "ui:explore"), context=b.get("context"))
+                return {"record": rec, "wiki": feedback.update_wiki(None)}
+            if p == "/api/profile":
+                from . import workspace
+                return workspace.summary()
             if p == "/api/finalize":
                 clip, req = explore.finalize(run, b["node"])
+                from . import workspace
+                workspace.harvest(run)  # keep the decided shot list, likes and storyboard for next time
                 return {"clip": os.path.join(run, "clip.json"), "render_request": req, "next": f"python -m harness decompose {run}"}
             raise KeyError(p)
     return H

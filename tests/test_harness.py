@@ -10,6 +10,8 @@ import threading
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+os.environ["SFCP_HOME"] = tempfile.mkdtemp(prefix="sfcp_home_")  # never touch the real ~/.sfcp in tests
+os.environ.pop("GEMINI_API_KEY", None)
 from harness import core, decompose, executors, explore, plan, refs, run  # noqa: E402
 
 REPO = core.REPO
@@ -20,6 +22,7 @@ HAVE_FFMPEG = shutil.which("ffmpeg") is not None
 def cfg(**over):
     tools, h = core.load_config(os.path.join(tempfile.gettempdir(), "no-such-config.json"))
     h = copy.deepcopy(h)
+    h["rough_gate"] = False  # most tests run straight through; RoughThenStyle checks the gate
     h.update(over)
     return tools, h
 
@@ -163,6 +166,7 @@ FAKE = os.path.join(REPO, "tests", "fake_job.py")
 FAKE_COMMANDS = {
     "asset.base": ["{python}", FAKE, "{work}/models.blend"],
     "asset.impostor": ["{python}", FAKE, "{work}/meta.json"],
+    "asset.build": ["{python}", FAKE, "{work}/models.blend"],
     "motion.block": ["{python}", FAKE, "{work}/stage1_blocking.blend"],
     "scene.merge": ["{python}", FAKE, "{work}/merged.blend"],
     "scene.fx": ["{python}", FAKE, "{work}/fx.blend"],
@@ -327,6 +331,236 @@ class FxStage(unittest.TestCase):
         self.assertEqual(s["failed"], [], "\n".join(logs))
         self.assertTrue(os.path.exists(os.path.join(d, "assets/fx/explosion.mp4")))  # procedural stand-in was made
         self.assertTrue(any("edit-layer effects" in line and "comp:S1" in line and "+ 0 " not in line for line in logs), logs)
+
+
+class AgentHarness(unittest.TestCase):
+    def setUp(self):
+        self._home = os.environ["SFCP_HOME"]
+        os.environ["SFCP_HOME"] = tempfile.mkdtemp(prefix="sfcp_home_")
+
+    def tearDown(self):
+        os.environ["SFCP_HOME"] = self._home
+
+    def test_library_reuse_and_taste(self):
+        from harness import workspace
+        d = tempfile.mkdtemp()
+        st = explore.start(d, "a chase", {"beat": "撃ち合い"})
+        self.assertFalse(any(n["source"] == "library" for n in st["nodes"].values()))
+        st = explore.pick(d, "n3")
+        kid = explore.children(st, "n3")[0]
+        explore.pick(d, kid["id"])
+        explore.like(d, kid["id"], "blue", "long hull")
+        explore.finalize(d, kid["id"])
+        harvested = workspace.harvest(d)
+        self.assertTrue(any(i["kind"] == "shotlist" for i in harvested))
+        self.assertTrue(any(i["kind"] == "reference" for i in harvested))
+        self.assertEqual(workspace.profile()["picked_kinds"].get(kid["label"]), 1)
+        self.assertEqual(workspace.preferred_answers()["beat"], "撃ち合い")
+        # next clip: the earlier scene comes back as a candidate, and the usual kind of change comes first
+        d2 = tempfile.mkdtemp()
+        st2 = explore.start(d2, "another", {"beat": "撃ち合い"})
+        self.assertTrue(any(n["source"] == "library" for n in st2["nodes"].values()))
+        st2 = explore.pick(d2, "n2")
+        self.assertEqual(explore.children(st2, "n2")[0]["label"], kid["label"])
+
+    def test_ship_spec_reuse_in_decompose(self):
+        from harness import workspace
+        spec = os.path.join(REPO, "design", "specs")
+        specs = [f for f in os.listdir(spec) if f.endswith(".json")] if os.path.isdir(spec) else []
+        if not specs:
+            self.skipTest("no ship spec in the repo")
+        workspace.add("ship_spec", "blue", files=[os.path.join(spec, specs[0])], tags=["ship", "blue"])
+        _, h = cfg()
+        p, bundle, _ = decompose.decompose(tempfile.mkdtemp(), core.load_json(DEMO), h)
+        self.assertEqual(p["reused_assets"], {"blue": "ship_spec:blue"})
+        self.assertIn("asset.build:blue", [j["id"] for j in bundle["jobs"]])
+
+    def test_feedback_wiki_and_brief(self):
+        from harness import feedback
+        r = feedback.record("ダーク背景ゴミ", "ui:explore")
+        self.assertEqual(r["polarity"], "negative")
+        self.assertIn("theme", r["aspects"])
+        self.assertIn("camera", feedback.record("カメラが遠すぎる", "node:n3")["aspects"])
+        feedback.teach("おｋ", "承認。そのまま進めてよい")
+        self.assertEqual(feedback.record("おｋ")["meaning"], {"おｋ": "承認。そのまま進めてよい"})
+        w = feedback.update_wiki(None)
+        self.assertIn("theme", w["pages"])
+        d = tempfile.mkdtemp()
+        explore.start(d, "x", {})
+        req = explore.ai_request(d, "n2", "主役をもっと小さく")
+        self.assertIn("ダーク背景ゴミ", req)  # the director sees past complaints
+        self.assertIn("おｋ", req)
+        self.assertEqual(feedback.records()[-1]["target"], "node:n2")
+
+    def test_llm_wiki_through_a_mount(self):
+        from harness import feedback, providers
+        os.environ["GEMINI_API_KEY"] = "k"
+        try:
+            feedback.record("背景が暗い、嫌", "ui")
+            seen = {}
+
+            def fetch(url, body, headers):
+                seen.update(url=url, headers=headers)
+                text = '```json\n{"pages": {"theme": "# 背景\\n明るい背景にする。"}}\n```'
+                return {"candidates": [{"content": {"parts": [{"text": text}]}}]}
+            _, h = cfg(mounts=[{"name": "g", "provider": "gemini_api", "model": "test-model"}], planner="g")
+            self.assertEqual(providers.table(h)[0]["status"], "ready")
+            w = feedback.update_wiki(h, fetch=fetch)
+            self.assertEqual(w["by"], "g")
+            self.assertIn("test-model:generateContent", seen["url"])
+            self.assertEqual(seen["headers"]["x-goog-api-key"], "k")
+            with open(os.path.join(os.environ["SFCP_HOME"], "wiki", "theme.md"), encoding="utf-8") as f:
+                self.assertIn("明るい背景にする", f.read())
+        finally:
+            os.environ.pop("GEMINI_API_KEY", None)
+
+    def test_mounts_and_keys(self):
+        from harness import keys, providers
+        _, h = cfg(mounts=[{"name": "g", "provider": "gemini_api"}, {"name": "r", "provider": "refs"}])
+        t = {m["name"]: m for m in providers.table(h)}
+        self.assertIn("needs key", t["g"]["status"])
+        self.assertEqual(t["r"]["can"], ["search"])
+        self.assertEqual(keys.status()["gemini"], "missing")
+        self.assertIsNone(providers.pick(h, "image"))
+
+    def test_mcp_server(self):
+        import io
+        from harness import mcp_server
+        d = tempfile.mkdtemp()
+        lines = [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}},
+                 {"jsonrpc": "2.0", "method": "notifications/initialized"},
+                 {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+                 {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "explore_start", "arguments": {"run": d, "prompt": "p"}}},
+                 {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "explore_pick", "arguments": {"run": d, "node": "nope"}}}]
+        out = io.StringIO()
+        mcp_server.serve(os.path.join(d, "none.json"), io.StringIO("\n".join(json.dumps(x) for x in lines)), out)
+        res = [json.loads(x) for x in out.getvalue().splitlines()]
+        self.assertEqual([r["id"] for r in res], [1, 2, 3, 4])
+        self.assertIn("taste_brief", [t["name"] for t in res[1]["result"]["tools"]])
+        self.assertFalse(res[2]["result"]["isError"])
+        self.assertTrue(res[3]["result"]["isError"])
+        # MCP Apps viewer + Antigravity file entrypoint
+        tl = {t["name"]: t for t in res[1]["result"]["tools"]}
+        self.assertEqual(tl["storyboard"]["_meta"]["ui"]["resourceUri"], mcp_server.VIEWER_URI)
+        ep = tl["open_sfcp_file"]["_meta"]["com.google.antigravity/ui"]["entrypoints"][0]
+        self.assertEqual((ep["type"], ep["extensions"]), ("file", [".sfclip", ".sfshot"]))
+        r = mcp_server.handle({"jsonrpc": "2.0", "id": 9, "method": "resources/read", "params": {"uri": mcp_server.VIEWER_URI}})
+        self.assertEqual(r["result"]["contents"][0]["mimeType"], "text/html;profile=mcp-app")
+        self.assertIn("ui/initialize", r["result"]["contents"][0]["text"])
+        with open(DEMO, encoding="utf-8") as f:
+            sb = mcp_server.call("storyboard", {"text": f.read()}, os.path.join(d, "none.json"))
+        self.assertEqual(len(sb["scenes"]), 2)
+        self.assertTrue(sb["scenes"][0]["svg"].startswith("<svg"))
+
+
+class Providers(unittest.TestCase):
+    def test_openai_compatible_endpoint(self):
+        from harness import providers
+        os.environ["TEST_PROXY_KEY"] = "sk-test"
+        try:
+            seen = {}
+
+            def fetch(url, body, headers):
+                seen.update(url=url, body=body, headers=headers)
+                return {"choices": [{"message": {"content": "hello"}}]}
+            _, h = cfg(mounts=[{"name": "q", "provider": "openai_compat", "preset": "dashscope_intl", "model": "m1",
+                                "key_env": "TEST_PROXY_KEY"},
+                               {"name": "nokey", "provider": "openai_compat", "base_url": "http://127.0.0.1:4000/v1", "model": "m",
+                                "key_env": "TEST_MISSING_KEY"}])
+            ms = providers.mounts(h, fetch)
+            self.assertEqual(ms["q"].complete("hi"), "hello")
+            self.assertEqual(seen["url"], "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions")
+            self.assertEqual(seen["headers"]["Authorization"], "Bearer sk-test")
+            self.assertEqual(seen["body"]["model"], "m1")
+            self.assertIn("needs key", ms["nokey"].status())
+        finally:
+            os.environ.pop("TEST_PROXY_KEY", None)
+
+    def test_cli_agent(self):
+        from harness import providers
+        _, h = cfg(mounts=[{"name": "echo", "provider": "cli", "command": [sys.executable, "-c", "import sys; print(sys.argv[1].upper())", "{prompt}"]},
+                           {"name": "missing", "provider": "cli", "command": ["no-such-cli-xyz", "{prompt}"]}])
+        ms = providers.mounts(h)
+        self.assertEqual(ms["echo"].complete("abc").strip(), "ABC")
+        self.assertIn("not found", ms["missing"].status())
+
+    def test_nullclaw_config_merge_keeps_keys(self):
+        from harness import nullclaw
+        d = tempfile.mkdtemp()
+        p = os.path.join(d, "config.json")
+        with open(p, "w") as f:
+            json.dump({"models": {"providers": {"x": {"api_key": "secret"}}}}, f)
+        nullclaw.merge_config(p)
+        c = core.load_json(p)
+        self.assertEqual(c["models"]["providers"]["x"]["api_key"], "secret")
+        self.assertEqual(c["mcp_servers"]["sfcp"]["args"], ["-m", "harness", "mcp"])
+        self.assertTrue(os.path.exists(p + ".bak"))
+
+
+class RoughThenStyle(unittest.TestCase):
+    def test_style_waits_for_lock_then_restyle_reuses_rough(self):
+        from harness import styles
+        tools, h = cfg(commands=FAKE_COMMANDS)
+        h["rough_gate"] = True
+        h["routing"] = {k: "local" for k in h["routing"]}
+        d = tempfile.mkdtemp()
+        clip = core.load_json(DEMO)
+        clip["output"]["resolution"] = [320, 180]
+        core.save_json(os.path.join(d, "clip.json"), clip)
+        p, bundle, _ = decompose.decompose(d, clip, h)
+        self.assertEqual(p["style_pack"], "cel")
+        phases = {j["id"]: j["phase"] for j in bundle["jobs"]}
+        self.assertEqual(phases["motion:S1"], "rough")
+        self.assertEqual(phases["rough:S1"], "rough")
+        self.assertEqual(phases["render:S1"], "style")
+        logs = []
+        st, s = run.run_jobs(d, h, tools, log=logs.append)
+        self.assertEqual(s["failed"], [], "\n".join(logs))
+        self.assertGreater(s["waiting"], 0)
+        self.assertEqual(st["jobs"]["render:S1"]["status"], "waiting")
+        traj = core.load_json(os.path.join(d, "work/S1/rough/trajectory.json"))
+        self.assertEqual(len(traj["camera"]), traj["frames"])
+        self.assertTrue(os.path.exists(os.path.join(d, "work/S1/rough/storyboard.svg")))
+        styles.lock(d)
+        _, s = run.run_jobs(d, h, tools, log=logs.append)
+        self.assertEqual((s["failed"], s["waiting"]), ([], 0), "\n".join(logs))
+        self.assertTrue(os.path.exists(os.path.join(d, "edit/final.mp4")))
+        # another look on the same motion: rough jobs are not run again
+        d2 = styles.restyle(d, "cel_bold", cfg_h=h)
+        logs2 = []
+        _, s2 = run.run_jobs(d2, h, tools, log=logs2.append)
+        self.assertEqual(s2["failed"], [], "\n".join(logs2))
+        ran = " ".join(logs2)
+        self.assertNotIn("motion:S1", ran)
+        self.assertIn("render:S1", ran)
+        self.assertEqual(core.load_json(os.path.join(d2, "scene_plan.json"))["style_pack"], "cel_bold")
+        # move something in S1 after the look is done: only S1's chain and the final edit run again, same look
+        clip["scenes"][0]["shotlist"]["actors"]["planet1"]["pos"][0] += 50
+        decompose.decompose(d, clip, h)
+        self.assertEqual(styles.changed_scenes(d), ["S1"])
+        logs3 = []
+        _, s3 = run.run_jobs(d, h, tools, log=logs3.append)
+        self.assertEqual(s3["failed"], [], "\n".join(logs3))
+        ran_ids = [line.split("] ", 1)[1].rsplit(": ", 1)[0] for line in logs3 if line.startswith("[local]")]
+        self.assertIn("motion:S1", ran_ids)
+        self.assertIn("render:S1", ran_ids)
+        self.assertIn("edit", ran_ids)
+        self.assertFalse([i for i in ran_ids if i.endswith(":S2") or i.startswith("asset.")], ran_ids)
+        self.assertEqual(core.load_json(os.path.join(d, "scene_plan.json"))["style_pack"], "cel")
+
+    def test_user_style_pack_in_library(self):
+        from harness import styles
+        old = os.environ["SFCP_HOME"]
+        os.environ["SFCP_HOME"] = tempfile.mkdtemp()
+        try:
+            f = os.path.join(tempfile.mkdtemp(), "pack.json")
+            core.save_json(f, {"id": "inkwash", "name": "墨絵", "look": {"style": "anime", "line": 3.0}})
+            styles.add_pack(f)
+            self.assertIn("inkwash", styles.packs())
+            c, p = styles.apply(core.load_json(DEMO), "inkwash")
+            self.assertEqual(c["look"]["line"], core.load_json(DEMO).get("look", {}).get("line", 3.0))
+        finally:
+            os.environ["SFCP_HOME"] = old
 
 
 if __name__ == "__main__":

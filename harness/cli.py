@@ -21,6 +21,28 @@ def main(argv=None):
     x.add_argument("run")
     x.add_argument("--port", type=int, default=8765)
     x.add_argument("--no-browser", action="store_true")
+    lb = sub.add_parser("library", help="your asset library: list | search <words> | harvest <run_dir> | profile")
+    lb.add_argument("action", choices=["list", "search", "harvest", "profile"])
+    lb.add_argument("arg", nargs="?", default="")
+    ky = sub.add_parser("key", help="API keys in the OS keychain: set <name> | status")
+    ky.add_argument("action", choices=["set", "status"])
+    ky.add_argument("name", nargs="?")
+    sub.add_parser("mounts", help="mounted providers and whether each is ready")
+    fb = sub.add_parser("feedback", help="record a remark: feedback \"ださい\" --target ui:explore")
+    fb.add_argument("text")
+    fb.add_argument("--target", default="")
+    wk = sub.add_parser("wiki", help="taste wiki: update (LLM mount if configured, else rules) | show | brief")
+    wk.add_argument("action", choices=["update", "show", "brief"])
+    gl = sub.add_parser("glossary", help="your shorthand: add <phrase> <meaning> | list")
+    gl.add_argument("action", choices=["add", "list"])
+    gl.add_argument("phrase", nargs="?")
+    gl.add_argument("meaning", nargs="?")
+    sub.add_parser("mcp", help="serve the harness as an MCP server on stdio")
+    ak = sub.add_parser("ask", help="send one prompt through a mount (to try a provider): ask <mount> <text>")
+    ak.add_argument("mount")
+    ak.add_argument("text")
+    nc = sub.add_parser("nullclaw", help="mount the harness into NullClaw (the agent runtime): print or --write the MCP entry")
+    nc.add_argument("--write", action="store_true", help="merge into ~/.nullclaw/config.json (a .bak copy is kept)")
     v = sub.add_parser("validate", help="check clip.json")
     v.add_argument("run")
     d = sub.add_parser("decompose", help="B: clip.json -> scene_plan / jobs / comp_recipe")
@@ -30,13 +52,92 @@ def main(argv=None):
     r.add_argument("--dry-run", action="store_true", help="print commands only")
     r.add_argument("--only", help="job id or kind prefix (e.g. render, upscale)")
     r.add_argument("--executor", choices=["local", "colab", "openclaw", "dry"], help="send every selected job to this executor")
+    r.add_argument("--phase", choices=["rough", "style"], help="rough = trajectory + blocking (all looks share it); style = the look")
+    lk = sub.add_parser("lock", help="approve the rough (trajectory + storyboard) so the style phase may run")
+    lk.add_argument("run")
+    lk.add_argument("--note", default="")
+    rs = sub.add_parser("restyle", help="same locked rough, another look: restyle <run> <pack> -> sibling run <run>@<pack>")
+    rs.add_argument("run")
+    rs.add_argument("pack")
+    rs.add_argument("--out")
+    sy = sub.add_parser("style", help="style packs: list | add <pack.json>")
+    sy.add_argument("action", choices=["list", "add"])
+    sy.add_argument("file", nargs="?")
     m = sub.add_parser("merge", help="D: comp + edit only (same as run --only comp, then edit)")
     m.add_argument("run")
     s = sub.add_parser("status", help="show run_state.json")
     s.add_argument("run")
     a = ap.parse_args(argv)
     tools, h = load_config(a.config)
-    run = a.run
+    run = getattr(a, "run", None)
+    import json as _j
+    if a.cmd == "library":
+        from . import workspace as W
+        if a.action == "harvest":
+            print(_j.dumps([i["id"] for i in W.harvest(a.arg)], ensure_ascii=False, indent=1))
+        elif a.action == "profile":
+            print(W.dumps())
+        else:
+            for it in W.search(a.arg if a.action == "search" else "", limit=200):
+                print(f"{it['id']:40} uses {it['uses']:3} liked {it['liked']:2}  {', '.join(it['tags'])}")
+        return 0
+    if a.cmd == "key":
+        from . import keys
+        if a.action == "set":
+            keys.set_interactive(a.name or "gemini")
+            print(f"stored '{a.name or 'gemini'}' in the OS keychain")
+        else:
+            for n, w in keys.status().items():
+                print(f"{n:10} {w}")
+        return 0
+    if a.cmd == "mounts":
+        from .providers import table
+        for m in table(h):
+            print(f"{m['name']:16} {m['provider']:16} {','.join(m['can']):12} {m['status']}")
+        return 0
+    if a.cmd == "feedback":
+        from . import feedback as F
+        r = F.record(a.text, a.target)
+        F.update_wiki(None)
+        print(f"recorded: {r['polarity']} about {', '.join(r['aspects'])}")
+        return 0
+    if a.cmd == "wiki":
+        from . import feedback as F
+        from .workspace import home
+        if a.action == "update":
+            print(_j.dumps(F.update_wiki(h), ensure_ascii=False))
+        elif a.action == "brief":
+            print(F.director_brief() or "(no remarks yet)")
+        else:
+            p = os.path.join(home(), "wiki", "index.md")
+            print(open(p, encoding="utf-8").read() if os.path.exists(p) else "(no wiki yet: python -m harness wiki update)")
+        return 0
+    if a.cmd == "glossary":
+        from . import feedback as F
+        if a.action == "add":
+            F.teach(a.phrase, a.meaning)
+        for k, e in F.glossary().items():
+            print(f"{k}: {e['meaning']}")
+        return 0
+    if a.cmd == "ask":
+        from .providers import mounts
+        m = mounts(h).get(a.mount)
+        if not m:
+            print(f"no mount '{a.mount}' (python -m harness mounts)")
+            return 1
+        print(m.complete(a.text) or "(manual mount: paste this request into the web app yourself)")
+        return 0
+    if a.cmd == "nullclaw":
+        from .nullclaw import mcp_entry, merge_config
+        if a.write:
+            print(merge_config())
+        else:
+            print(_j.dumps({"mcp_servers": {"sfcp": mcp_entry()}}, indent=2))
+        return 0
+    if a.cmd == "mcp":
+        from .mcp_server import serve
+        serve(a.config)
+        return 0
 
     if a.cmd == "plan":
         prompt = a.prompt
@@ -79,8 +180,25 @@ def main(argv=None):
             _, s1 = run_jobs(run, h, tools, only="comp")
             _, s2 = run_jobs(run, h, tools, only="edit")
             return 1 if s1["failed"] or s2["failed"] else 0
-        _, summ = run_jobs(run, h, tools, dry=a.dry_run, only=a.only, executor=a.executor)
+        _, summ = run_jobs(run, h, tools, dry=a.dry_run, only=a.only, executor=a.executor, phase=a.phase)
         return 1 if summ["failed"] else 0
+    if a.cmd == "lock":
+        from .styles import lock
+        print(f"rough locked ({lock(run, a.note)}); the style phase can run: python -m harness run {run} --phase style")
+        return 0
+    if a.cmd == "restyle":
+        from .styles import restyle
+        out = restyle(run, a.pack, a.out)
+        print(f"{out}: rough reused, only the '{a.pack}' look will render -> python -m harness run {out}")
+        return 0
+    if a.cmd == "style":
+        from . import styles
+        if a.action == "add":
+            print(styles.add_pack(a.file)["id"])
+        else:
+            for k, p in styles.packs().items():
+                print(f"{k:12} {p.get('source', ''):8} {p.get('name', '')}")
+        return 0
     if a.cmd == "status":
         st = load_json(os.path.join(run, "run_state.json"))
         for jid, s in st["jobs"].items():

@@ -15,6 +15,10 @@ This project glues existing tools together; it does not vendor or modify them. C
 | Google AI Studio — Nano Banana image model | design sheets and still backgrounds, generated in the web UI | Google's terms; you are responsible for generated content |
 | [Google Flow](https://labs.google/flow/) | optional AI video for people / hero seconds | Google's terms |
 | [FilmCraft](https://github.com/storytold/filmcraft) | suggested free, open-source editor for the final cut | see upstream |
+| [NullClaw](https://github.com/nullclaw/nullclaw) | suggested agent runtime: the harness is mounted into it as an MCP server (`python -m harness nullclaw`); used as an external program, no code copied | MIT |
+| [Model Context Protocol](https://modelcontextprotocol.io/) and [MCP Apps](https://github.com/modelcontextprotocol/ext-apps) (SEP-1865) | `harness/mcp_server.py` implements the protocol and an MCP Apps view (`ui://`, `text/html;profile=mcp-app`) from the specs; no SDK code copied | specs: Apache-2.0 / MIT (see upstream) |
+| [Google Antigravity](https://antigravity.google/) plugins | `plugin/` follows its plugin layout and the `com.google.antigravity/ui` file entrypoint for the `.sfclip` viewer | Google's terms |
+| [opencode](https://opencode.ai/), [Gemini CLI](https://github.com/google-gemini/gemini-cli), [Codex CLI](https://github.com/openai/codex), Claude Code, Qwen Code | optional `cli` mounts: run as installed programs with their own logins | see each upstream |
 | [blender-mcp](https://github.com/ahujasid/blender-mcp) | optional: drive Blender interactively from a chat assistant during look-dev | see upstream |
 
 ## Prior art worth knowing

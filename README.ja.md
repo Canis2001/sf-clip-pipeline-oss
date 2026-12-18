@@ -79,6 +79,8 @@ copy sfcp.config.example.json sfcp.config.json      # 自動検出で見つか�
 | 静止画生成 | Google AI Studio（Web）の Nano Banana |
 | 動画生成（任意） | [Google Flow](https://labs.google/flow/) |
 | 編集 | [FilmCraft](https://github.com/storytold/filmcraft) など無料の編集ソフト |
+| エージェントの土台（推奨） | [NullClaw](https://github.com/nullclaw/nullclaw)（MIT）。ハーネスをMCPサーバーとして差し込む |
+| エージェントアプリ内のビューア | [MCP Apps](https://github.com/modelcontextprotocol/ext-apps) と [Antigravity](https://antigravity.google/) のファイルビューア（`.sfclip` を絵コンテで開く） |
 | 対話でBlender操作（任意） | [blender-mcp](https://github.com/ahujasid/blender-mcp) |
 
 一覧とライセンスは [docs/CREDITS.md](docs/CREDITS.md)。

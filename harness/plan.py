@@ -116,6 +116,10 @@ def write_request(run, prompt, fps=24, res=(1920, 1080), style="anime"):
     import json
     text = REQUEST.format(prompt=prompt.strip(), fps=fps, w=res[0], h=res[1], style=style,
                           example=json.dumps(ex, ensure_ascii=False, indent=1)[:2500])
+    from .feedback import director_brief
+    brief = director_brief()
+    if brief:
+        text += "\n" + brief + "\n"
     os.makedirs(run, exist_ok=True)
     path = os.path.join(run, "plan_request.md")
     with open(path, "w", encoding="utf-8") as f:
@@ -140,10 +144,10 @@ def plan(run, prompt, cfg_h, tools, fps=24, res=(1920, 1080), style="anime", rep
         with open(reply_file, encoding="utf-8-sig") as f:
             return accept_reply(run, f.read(), prompt)
     path, text = write_request(run, prompt, fps, res, style)
-    if cfg_h.get("planner") == "openclaw":
-        from .executors import OpenClawClient
-        cli = OpenClawClient(cfg_h["openclaw"])
-        reply = cli.chat(text, agent=cfg_h["openclaw"].get("director_agent"), session=f"sfcp:{os.path.basename(run)}:plan")
+    from .providers import pick
+    prov = pick(cfg_h, "plan", cfg_h.get("planner"))
+    reply = prov.complete(text, session=f"sfcp:{os.path.basename(os.path.abspath(run))}:plan") if prov else None
+    if reply is not None:  # an API or agent answered; a manual mount returns None
         with open(os.path.join(run, "plan_reply.md"), "w", encoding="utf-8") as f:
             f.write(reply)
         return accept_reply(run, reply, prompt)

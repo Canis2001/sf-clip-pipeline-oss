@@ -15,7 +15,8 @@
         "required": ["id", "kind", "needs", "outputs", "executor"],
         "properties": {
           "id": {"type": "string"},
-          "kind": {"enum": ["asset.base", "asset.build", "asset.impostor", "motion.block", "scene.merge", "scene.fx",
+          "phase": {"enum": ["rough", "style"], "description": "rough = trajectory and blocking, shared by every look; style = the look (waits for harness lock)"},
+          "kind": {"enum": ["asset.base", "asset.build", "asset.impostor", "motion.block", "rough.trajectory", "scene.merge", "scene.fx",
                             "render.beauty", "render.layer", "comp.scene", "upscale", "edit.timeline"]},
           "scene": {"type": ["string", "null"]},
           "needs": {"type": "array", "items": {"type": "string"}},

@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "sfcp": {"command": "sfcp-harness", "args": ["mcp"]}
+  }
+}

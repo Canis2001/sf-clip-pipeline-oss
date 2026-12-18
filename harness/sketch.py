@@ -188,18 +188,21 @@ def map_svg(sl, x0, y0, w, h, m=None):
     return out
 
 
-def storyboard_svg(sl, fw=192, fh=108):
-    """Map + one frame per shot (middle of the shot), laid out in a row."""
+def storyboard_svg(sl, fw=192, fh=108, light=True):
+    """Map + one frame per shot (middle of the shot), laid out in a row. Light by default (white paper, darker ink)."""
     m = Motion(sl)
     shots = sl["shots"]
     W = fh + 8 + len(shots) * (fw + 8)
     H = fh + 16
     el = map_svg(sl, 0, 0, fh, fh, m)
+    if light:
+        el = [e.replace('fill="#10141c" stroke="#3a4558"', 'fill="#f6f8fc" stroke="#d5dcea"') for e in el]
+    fkw = dict(bg="#ffffff", border="#d5dcea", ink="#5b6b82", beam="#00a3d9", tone=0.72) if light else {}
     for i, sh in enumerate(shots):
         x = fh + 8 + i * (fw + 8)
-        el += frame_svg(sl, sh, (sh["start"] + sh["end"]) / 2, x, 0, fw, fh, m)
+        el += frame_svg(sl, sh, (sh["start"] + sh["end"]) / 2, x, 0, fw, fh, m, **fkw)
         label = (sh.get("name") or f"C{i + 1}")[:28].replace("&", "&amp;").replace("<", "&lt;")
-        el.append(f'<text x="{x + 2}" y="{fh + 12}" fill="#9fb0c8" font-size="10">{label} · {sh["start"]:g}-{sh["end"]:g}s</text>')
+        el.append(f'<text x="{x + 2}" y="{fh + 12}" fill="{"#5b6b82" if light else "#9fb0c8"}" font-size="10">{label} · {sh["start"]:g}-{sh["end"]:g}s</text>')
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" '
             f'font-family="system-ui, sans-serif">' + "".join(el) + "</svg>")
 

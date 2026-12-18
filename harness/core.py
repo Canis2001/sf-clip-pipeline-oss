@@ -13,8 +13,9 @@ DEFAULT_HARNESS = {
     "routing": {                               # job kind -> executor (local | colab | openclaw | dry)
         "asset.build": "local", "asset.impostor": "local", "motion.block": "local",
         "scene.merge": "local", "scene.fx": "local", "render.beauty": "local", "render.layer": "local",
-        "upscale": "colab", "comp.scene": "local", "edit.timeline": "local",
+        "upscale": "colab", "comp.scene": "local", "edit.timeline": "local", "rough.trajectory": "local",
     },
+    "rough_gate": True,                        # style jobs wait until the rough is locked (harness lock <run>)
     "route_cycles_to": "colab",                # scenes with engine=cycles render on this executor
     "limits": {"local": 1, "colab": 1, "openclaw": 2, "dry": 8},
     "openclaw": {

@@ -70,6 +70,8 @@ def scene_frames(sc, fps):
 
 
 def decompose(run, clip, cfg_h):
+    from . import styles
+    clip, pack = styles.apply(clip)  # the look comes from a swappable style pack; the rough does not depend on it
     out = clip["output"]
     fps = out["fps"]
     W, H = out["resolution"]
@@ -79,15 +81,27 @@ def decompose(run, clip, cfg_h):
     look = clip.get("look", {})
     layered = bool(look.get("layered", False))
     routing = cfg_h["routing"]
-    assets = clip.get("assets", {})
+    assets = dict(clip.get("assets", {}))
+    # reuse: a ship with no spec of its own gets the person's library spec of the same name, if there is one
+    from . import workspace
+    reused = {}
+    for sc in clip["scenes"]:
+        for a, v in sc["shotlist"]["actors"].items():
+            if v.get("shape") != "ship" or a in assets or a in reused:
+                continue
+            hit = next((it for it in workspace.search(a, kind="ship_spec", limit=3) if a in it["tags"] or it["name"] == a), None)
+            if hit:
+                reused[a] = hit["id"]
+                assets[a] = {"spec": workspace.path_of(hit), "as": hit["name"]}
+                workspace.mark_used(hit["id"])
 
     plan = {"version": 1, "title": clip.get("title", ""), "fps": fps, "render_res": [rw, rh], "final_res": [W, H],
-            "layered": layered, "scenes": []}
+            "layered": layered, "reused_assets": reused, "style_pack": pack["id"], "scenes": []}
     jobs = []
 
     def add(kind, jid, needs=(), outputs=(), scene=None, executor=None, **args):
         j = {"id": jid, "kind": kind, "scene": scene, "needs": list(needs), "outputs": list(outputs),
-             "executor": executor or routing.get(kind, "local"), "args": args}
+             "executor": executor or routing.get(kind, "local"), "phase": styles.phase_of(kind), "args": args}
         jobs.append(j)
         return jid
 
@@ -146,22 +160,24 @@ def decompose(run, clip, cfg_h):
         w = f"work/{sid}"
         mot = add("motion.block", f"motion:{sid}", scene=sid, outputs=[f"{w}/motion/stage1_blocking.blend"],
                   shotlist=f"scenes/{sid}/shotlist.json")
+        traj = add("rough.trajectory", f"rough:{sid}", scene=sid, outputs=[f"{w}/rough/trajectory.json"],
+                   shotlist=f"scenes/{sid}/shotlist.json")
         mer = add("scene.merge", f"merge:{sid}", needs=[mot, models_ready], scene=sid, outputs=[f"{w}/merge/merged.blend"],
                   res=[rw, rh])
-        fxj = add("scene.fx", f"fx:{sid}", needs=[mer] + [impostors[a] for a in impostors if a in actors], scene=sid,
+        fxj = add("scene.fx", f"fx:{sid}", needs=[mer, traj] + [impostors[a] for a in impostors if a in actors], scene=sid,
                   outputs=[f"{w}/fx/fx.blend"], res=[rw, rh])
         rexec = cfg_h.get("route_cycles_to", "colab") if engine == "cycles" else None
         style = "realistic" if engine == "cycles" else look.get("style", "anime")
         if layered:
             ren = [add("render.layer", f"render:{sid}:{L['id']}", needs=[fxj], scene=sid, executor=rexec,
                        outputs=[f"{w}/layer_{L['id']}/frames"], layer=L["id"], frames=[1, n], res=[rw, rh], style=style,
-                       fx_render=fx_render)
+                       fx_render=fx_render, style_pack=pack["id"])
                    for L in layers]
             sources = [{"layer": L["id"], "frames": f"{w}/layer_{L['id']}/frames", "blend": L["blend"]} for L in layers]
         else:
             ren = [add("render.beauty", f"render:{sid}", needs=[fxj], scene=sid, executor=rexec,
                        outputs=[f"{w}/render/frames"], frames=[1, n], res=[rw, rh], style=style, line=look.get("line", 1.4),
-                       fx_render=fx_render)]
+                       fx_render=fx_render, style_pack=pack["id"])]
             sources = [{"layer": "beauty", "frames": f"{w}/render/frames", "blend": "normal"}]
         cj = add("comp.scene", f"comp:{sid}", needs=ren, scene=sid, outputs=[f"{w}/comp/comp.mp4"])
         final = f"{w}/comp/comp.mp4"

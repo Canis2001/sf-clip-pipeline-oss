@@ -1,0 +1,14 @@
+{
+  "name": "sf-clip-harness",
+  "displayName": "SFクリップ ハーネス",
+  "description": "Plan space-battle clips as stick-figure roughs, lock the trajectory, then render swappable looks. Opens .sfclip / .sfshot files in a storyboard viewer.",
+  "version": "0.1.0",
+  "license": "GPL-3.0-or-later",
+  "repository": "https://github.com/Canis2001/sf-clip-pipeline",
+  "keywords": ["blender", "storyboard", "mcp-app", "video"],
+  "suggestedPrompts": [
+    "青い艦が黄色い艦を追う10秒のラフを3案出して",
+    "このラフを固定して、セル調と写実の両方で描いて",
+    "S1 の惑星をもう少し左に動かして、そこだけ描き直して"
+  ]
+}

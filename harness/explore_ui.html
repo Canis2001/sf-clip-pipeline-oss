@@ -41,6 +41,8 @@
   .chip { border:1px solid var(--hair2); background:var(--surface); border-radius:999px; padding:6px 14px; cursor:pointer; transition:border-color .15s, background .15s; }
   .chip:hover { border-color:var(--blue); }
   .chip[aria-pressed="true"] { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .chip.usual::after { content:"いつもの"; font-size:11px; margin-left:6px; color:var(--blue); }
+  .chip.usual[aria-pressed="true"]::after { color:#cfd8ff; }
 
   /* candidates */
   .cands { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:18px; margin:4px 0 30px 38px; }
@@ -61,6 +63,7 @@
   .cand h3 { margin:0; font-size:19px; font-weight:600; font-stretch:semi-condensed; display:flex; align-items:center; gap:8px; }
   .tag { font-size:11px; font-weight:600; border-radius:5px; padding:1px 7px; background:#edf1f7; color:var(--sub); }
   .tag.ai { background:var(--teal-soft); color:#007a6d; }
+  .tag.library { background:#fff1dc; color:#8a5300; }
   .cand p { margin:0; color:var(--sub); font-size:14px; }
   .cand .acts { display:flex; gap:6px; margin-top:auto; padding-top:10px; flex-wrap:wrap; }
   .btn { border:1px solid var(--hair2); background:var(--surface); border-radius:9px; padding:6px 12px; cursor:pointer; font-size:14px; transition:border-color .15s, background .15s; }
@@ -167,7 +170,7 @@ async function api(path, body) {
 let S = null, seen = new Set(), typed = new Set(), busy = false;
 const root = document.getElementById("root");
 const kidsOf = (id) => Object.values(S.nodes).filter((n) => n.parent === id);
-const tagName = { template: "質問から", auto: "自動", ai: "AI" };
+const tagName = { template: "質問から", auto: "自動", ai: "AI", library: "ライブラリ" };
 
 async function stream(el, text) {  // types the assistant's line, once per message
   if (calm || typed.has(text)) { el.textContent = text; return; }
@@ -210,7 +213,8 @@ async function interview(prompt) {
     const m = aiMsg(q.q); th.append(m); await m.done;
     const row = $(`<div class="chips"></div>`); th.append(row);
     const ans = await new Promise((res) => q.options.forEach((o) => {
-      const c = $(`<button class="chip" aria-pressed="false">${esc(o)}</button>`);
+      const usual = (S.usual || {})[q.id] === o;
+      const c = $(`<button class="chip${usual ? " usual" : ""}" aria-pressed="false" ${usual ? 'title="いつもの答え"' : ""}>${esc(o)}</button>`);
       c.onclick = () => { row.querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", String(x === c))); res(o); };
       row.append(c);
     }));
@@ -294,14 +298,21 @@ function viewfinder(n) {
 function card(n) {
   const ships = Object.entries(n.shotlist.actors).filter(([, a]) => a.shape === "ship").map(([k]) => k);
   const el = $(`<article class="cand"><div class="body"><h3>${esc(n.label)}<span class="tag ${n.source}">${tagName[n.source] || esc(n.source)}</span></h3><p>${esc(n.why)}</p>
-    <div class="acts"><button class="btn go">これで分ける</button><button class="btn like">メカが好き</button><button class="btn png" title="ラフをPNGで保存">PNG</button></div></div>
+    <div class="acts"><button class="btn go">これで分ける</button><button class="btn like">メカが好き</button><button class="btn png" title="ラフをPNGで保存">PNG</button><button class="btn nope" title="どこが良くないかを記録し、次から避けます">ダメ出し</button></div></div>
+    <div class="likebox nopebox"><input class="field note" placeholder="どこが良くない？（例：カメラが遠すぎる）"><button class="btn send-nope">記録する</button></div>
     <div class="likebox"><select class="field">${ships.map((s) => `<option>${esc(s)}</option>`).join("")}</select>
       <input class="field note" placeholder="どこが好き？（例：細長い船体）"><button class="btn find">参考を探す</button></div></article>`);
   el.prepend(viewfinder(n));
   el.querySelector(".go").onclick = () => pick(n.id);
   el.querySelector(".png").onclick = () => savePng(n);
-  el.querySelector(".like").onclick = () => el.querySelector(".likebox").classList.toggle("open");
-  el.querySelector(".find").onclick = () => like(n, el.querySelector("select").value, el.querySelector(".note").value);
+  el.querySelector(".like").onclick = () => el.querySelector(".likebox:not(.nopebox)").classList.toggle("open");
+  el.querySelector(".nope").onclick = () => el.querySelector(".nopebox").classList.toggle("open");
+  el.querySelector(".send-nope").onclick = async () => {
+    const box = el.querySelector(".nopebox"), t = box.querySelector("input").value.trim(); if (!t) return;
+    const r = await api("/api/feedback", { text: t, target: `node:${n.id}`, context: { label: n.label } });
+    box.innerHTML = `<span class="ok">記録しました（${esc(r.record.aspects.join("・"))}）。次の案から避けます。</span>`;
+  };
+  el.querySelector(".find").onclick = () => like(n, el.querySelector("select").value, el.querySelector(".likebox:not(.nopebox) .note").value);
   return el;
 }
 
@@ -349,7 +360,7 @@ async function askAI(id, note) {
   try {
     const r = await api("/api/ai_request", { node: id, note });
     setBusy(false);
-    if (r.mode === "openclaw") { S = r.state; render(); return; }
+    if (r.state) { S = r.state; render(); return; }
     p.append($(`<section class="panel"><h2>Gemini に貼って、返事を戻してください</h2><p>この画面からは直接 Gemini を呼ばない設定です。依頼文をコピーして AI Studio に貼り、返ってきた文をそのまま下に貼ると候補に加わります。</p>
       <pre>${esc(r.request)}</pre><div class="acts" style="display:flex;gap:6px;margin:10px 0"><button class="btn" id="copy">依頼文をコピー</button></div>
       <textarea class="field" id="reply" placeholder="Gemini の返事を貼る"></textarea>

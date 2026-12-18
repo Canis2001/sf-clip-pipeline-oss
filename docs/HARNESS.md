@@ -153,6 +153,87 @@ and an OpenClaw agent receiving such a job is told to write the script first:
 
 Stages 3–4 scripts (`merge.py`, `effects.py`) are still written for the demo cast; see the roadmap in ARCHITECTURE.md.
 
+## Rough first, then the look (style packs)
+
+Each prompt runs in two phases. Jobs carry `phase` in jobs.json.
+
+| Phase | Jobs | Depends on the look? |
+|---|---|---|
+| rough | `asset.*`, `motion.block`, `rough.trajectory`, `scene.merge` | no |
+| style | `scene.fx`, `render.*`, `comp.scene`, `upscale`, `edit.timeline` | yes: one style pack |
+
+`rough.trajectory` writes `work/<scene>/rough/trajectory.json` (every actor and the camera, per frame) and
+`storyboard.svg`. Style jobs wait (`status: waiting`) until a person locks the rough:
+
+```
+python -m harness run runs/x            # rough only, until locked
+python -m harness lock runs/x           # approve trajectory + storyboard
+python -m harness run runs/x            # now the look
+python -m harness restyle runs/x real   # runs/x@real: same rough reused, only the new look renders
+python -m harness style list            # cel, cel_bold, real, mixed, painted + your own (style add pack.json)
+```
+
+A style pack is look settings only (`look`, `engine`, `upscale`, optional `ai_enhance` + `ai_prompt`), stored in
+the person's library (kind `style_pack`). Names describe the look, never an existing work.
+
+**Changing something later recomputes only that part.** Every job has a fingerprint: its own settings, the files
+it reads (shot list, ship spec) and the fingerprints of the jobs it needs (`run.fingerprints`). Move a planet or
+edit a trajectory in one scene, run `decompose` and `run` again: that scene's rough and look are redone with the
+same style pack, and the final edit is re-joined. Other scenes and the shared assets are kept. Switching only the
+pack changes only style jobs. The first lock is the only gate.
+
+## Providers: any key, any proxy, any CLI
+
+`harness.mounts` in sfcp.config.json lists what is plugged in; `python -m harness mounts` shows which are ready and
+`python -m harness ask <mount> "text"` tries one.
+
+| provider | what | key |
+|---|---|---|
+| `openai_compat` | any OpenAI-compatible `/chat/completions`: presets `openai`, `openrouter`, `anthropic`, `gemini`, `dashscope_intl`, `dashscope_cn`, `deepseek`, `ollama`, `litellm`, or your own `base_url` (a proxy, a gateway, a token plan) | env var named in `key_env`, or `harness key set <mount>` (OS keychain) |
+| `cli` | an AI CLI already signed in on this machine: presets `nullclaw`, `opencode`, `gemini`, `codex`, `claude`, `qwen`, or your own `command` with `{prompt}` | the CLI's own login |
+| `gemini_api`, `nano_banana_api` | Google AI APIs | `GEMINI_API_KEY` |
+| `web_via_agent` | a web app (AI Studio, ...) driven by an agent with a browser (OpenClaw, NullClaw). Opt-in: automated use of a web UI may break that site's terms; prefer an API or CLI mount | the agent's |
+
+```json
+"mounts": [
+  {"name": "qwen", "provider": "openai_compat", "preset": "dashscope_intl", "model": "<model>", "key_env": "DASHSCOPE_API_KEY"},
+  {"name": "opencode", "provider": "cli", "preset": "opencode"}
+]
+```
+
+An Alibaba Model Studio plan that opencode already uses works with no key handling here: the `opencode` CLI mount
+runs `opencode run "<prompt>"` with opencode's own provider setup. Keys are never written to files by the harness.
+
+## Foundation: NullClaw as the agent runtime
+
+The harness does not run its own agent loop. [NullClaw](https://github.com/nullclaw/nullclaw) (MIT) is the
+suggested runtime: a single static binary (its authors state about 678 KB and about 1 MB of RAM) with 50+ LLM
+providers, any OpenAI-compatible endpoint, channels, memory and MCP. The harness plugs into it as an MCP server:
+
+```
+python -m harness nullclaw            # print the mcp_servers entry
+python -m harness nullclaw --write    # add it to ~/.nullclaw/config.json (keys there are left untouched; .bak kept)
+nullclaw agent -m "青い艦が黄色い艦を追うラフを3案"
+```
+
+Any other MCP client (OpenClaw, Claude, Antigravity, VS Code) can use the same server. Size figures are the
+projects' own claims. Alternatives looked at: ZeroClaw (Rust), PicoClaw (Go), nanobot (Python), Gray (Rust).
+
+## Plugin and viewer (MCP Apps, Antigravity file viewer)
+
+`plugin/` is one package for several agent tools: `plugin.json` + `mcp_config.json` (Antigravity, Agent Plugins
+spec), `.claude-plugin/plugin.json` + `.mcp.json` (Claude Code), and a director skill. It needs
+`pip install -e .` (gives the `sfcp-harness` command).
+
+The MCP server also serves an MCP Apps view (`ui://sfcp/viewer.html`, `text/html;profile=mcp-app`):
+
+- the `storyboard` tool shows the stick-figure rough of a clip.json or shot list inline in hosts that render MCP
+  Apps (Antigravity App, Claude, VS Code Insiders, ...);
+- the `open_sfcp_file` tool claims `.sfclip` / `.sfshot` through Antigravity's `file` entrypoint, so opening such a
+  file shows the storyboard; edit the JSON, redraw, and save back (local files only).
+
+Save a clip as `name.sfclip` (same JSON as clip.json) to open it that way.
+
 ## Tests
 
 `python -m unittest discover tests` runs without Blender, GPU or network: a stand-in job script makes the files each

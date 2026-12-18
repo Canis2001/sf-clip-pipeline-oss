@@ -59,8 +59,9 @@ class LocalExecutor(Executor):
 
     def execute(self, job):
         if job["kind"] in commands.BUILTIN:
-            from . import merge
-            fn = merge.comp_scene if job["kind"] == "comp.scene" else merge.edit_timeline
+            from . import merge, styles
+            fn = {"comp.scene": merge.comp_scene, "edit.timeline": merge.edit_timeline,
+                  "rough.trajectory": styles.write_trajectory}[job["kind"]]
             note = fn(self.run, job, self.tools, log=self.log)
             return _ok(job, self.run, "done" if outputs_exist(self.run, job) else "failed", note=note)
         argv, missing = commands.build(self.run, job, self.tools, self.cfg.get("commands"))
@@ -220,6 +221,10 @@ class OpenClawExecutor(Executor):
         msg = JOB_MESSAGE.format(id=job["id"], kind=job["kind"], scene=job.get("scene"), run=os.path.abspath(self.run), command=cmd,
                                  outputs="\n".join("- " + os.path.abspath(os.path.join(self.run, o)) for o in job["outputs"]),
                                  job=json.dumps(job, ensure_ascii=False, indent=1))
+        from .feedback import director_brief
+        brief = director_brief()
+        if brief:
+            msg += "\n" + brief + "\n"
         session = f"sfcp:{os.path.basename(os.path.abspath(self.run))}:{job.get('scene') or 'assets'}"
         try:
             reply = self.client.chat(msg, session=session)

@@ -27,7 +27,7 @@ TEMPLATES = {
                      "--frames", "{fa}", "{fb}", "--res", "{rw}", "{rh}"],
     "upscale": ["{python}", "{repo}/step5_upscale/upscale.py", "{src_frames}", "{work}", "--scale", "{scale}"],
 }
-BUILTIN = {"comp.scene", "edit.timeline"}  # done in-process by harness.merge (ffmpeg)
+BUILTIN = {"comp.scene", "edit.timeline", "rough.trajectory"}  # done in-process (harness.merge / harness.styles)
 
 
 def work_dir(run, job):

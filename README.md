@@ -106,6 +106,8 @@ A complete worked example (shot lists v3/v4 and the director's notes) is in [`ex
 | Still images | Nano Banana (Gemini image model) in [Google AI Studio](https://aistudio.google.com/) web UI | design sheets, backgrounds; pulled from Drive-synced chats by `tools/aistudio_extract.py` |
 | AI video (optional) | [Google Flow](https://labs.google/flow/) | people / hero seconds with CG reference frames |
 | Editing | [FilmCraft](https://github.com/storytold/filmcraft) or any free NLE | final cut, colour, sound |
+| Agent runtime (suggested) | [NullClaw](https://github.com/nullclaw/nullclaw) (MIT), the harness mounts into it as an MCP server | `python -m harness nullclaw --write` |
+| Viewer inside agent apps | [MCP Apps](https://github.com/modelcontextprotocol/ext-apps) + [Antigravity](https://antigravity.google/) file entrypoint | `.sfclip` opens as a storyboard (`plugin/`) |
 | Interactive Blender from chat (optional) | [blender-mcp](https://github.com/ahujasid/blender-mcp) | handy for manual look-dev; the pipeline itself stays scripted and reproducible |
 
 Full list and licences: [docs/CREDITS.md](docs/CREDITS.md).

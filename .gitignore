@@ -21,3 +21,4 @@ __pycache__/
 *token*
 *.log
 sfcp.config.json
+*.egg-info/
