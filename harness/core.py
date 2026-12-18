@@ -1,0 +1,86 @@
+"""Shared helpers: repo paths, config resolution, JSON I/O."""
+import json
+import os
+import re
+import shutil
+import sys
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# Executors and how many jobs each may run at once. Colab allows one GPU session at a time.
+DEFAULT_HARNESS = {
+    "planner": "manual",                       # manual (paste into Gemini Web) | openclaw
+    "routing": {                               # job kind -> executor (local | colab | openclaw | dry)
+        "asset.build": "local", "asset.impostor": "local", "motion.block": "local",
+        "scene.merge": "local", "scene.fx": "local", "render.beauty": "local", "render.layer": "local",
+        "upscale": "colab", "comp.scene": "local", "edit.timeline": "local",
+    },
+    "route_cycles_to": "colab",                # scenes with engine=cycles render on this executor
+    "limits": {"local": 1, "colab": 1, "openclaw": 2, "dry": 8},
+    "openclaw": {
+        "url": "http://127.0.0.1:18789",       # gateway; keep it on loopback (the token is an owner credential)
+        "token_env": "OPENCLAW_GATEWAY_TOKEN", # the token is read from this env var, never from a file in the repo
+        "agent": "main",                       # model = "openclaw/<agent>"
+        "director_agent": "main",
+        "timeout_s": 1800,
+        "allow_remote": False,
+    },
+    "colab": {"gpu": "L4", "stop_when_done": True, "poll_s": 30, "timeout_s": 14400},
+    "ffmpeg": "",                              # [SFCP_FFMPEG] empty = ffmpeg on PATH
+    "commands": {},                            # override command templates per job kind (see commands.py)
+}
+
+
+def load_json(path):
+    with open(path, encoding="utf-8-sig") as f:
+        return json.load(f)
+
+
+def save_json(path, data):
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    os.replace(tmp, path)
+
+
+def deep_merge(base, over):
+    out = dict(base)
+    for k, v in (over or {}).items():
+        if k.startswith("_"):
+            continue
+        out[k] = deep_merge(out[k], v) if isinstance(v, dict) and isinstance(out.get(k), dict) else v
+    return out
+
+
+def load_config(path=None):
+    """env > sfcp.config.json ("harness" section) > defaults. Returns (tools, harness)."""
+    path = path or os.environ.get("SFCP_CONFIG") or os.path.join(REPO, "sfcp.config.json")
+    raw = load_json(path) if os.path.exists(path) else {}
+    h = deep_merge(DEFAULT_HARNESS, raw.get("harness", {}))
+    if os.environ.get("OPENCLAW_URL"):
+        h["openclaw"]["url"] = os.environ["OPENCLAW_URL"]
+    tools = {
+        "blender": os.environ.get("SFCP_BLENDER") or raw.get("blender") or shutil.which("blender") or "blender",
+        "python": os.environ.get("SFCP_PYTHON") or raw.get("python") or sys.executable,
+        "ffmpeg": os.environ.get("SFCP_FFMPEG") or h.get("ffmpeg") or shutil.which("ffmpeg") or "ffmpeg",
+        "colab_cli": os.environ.get("COLAB_CLI") or raw.get("colab_cli") or "",
+        "colab_session": os.environ.get("COLAB_SESSION") or raw.get("colab_session") or "cgi",
+    }
+    return tools, h
+
+
+def extract_json(text):
+    """Last ```json fenced block in an LLM reply, else the outermost {...}."""
+    blocks = re.findall(r"```(?:json)?\s*(\{.*?\})\s*```", text, flags=re.S)
+    cand = blocks[-1] if blocks else text[text.find("{"): text.rfind("}") + 1]
+    return json.loads(cand)
+
+
+def rel(run, path):
+    return os.path.relpath(path, run).replace("\\", "/")
+
+
+def slug(s):
+    return re.sub(r"[^A-Za-z0-9_.-]+", "_", s).strip("_") or "x"

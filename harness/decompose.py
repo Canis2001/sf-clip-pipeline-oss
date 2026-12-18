@@ -1,0 +1,134 @@
+"""Stage B: clip.json -> scene_plan.json + jobs.json + comp_recipe.json (direction layer).
+
+Deterministic rules, so the same clip always gives the same jobs and a person can read why:
+  role hero -> mesh, support -> proxy (mesh, fewer parts), crowd -> impostor, far -> image
+  engine cycles -> render on Colab (route_cycles_to), eevee -> local GPU
+  output.upscale > 1 -> an upscale job per scene (Colab by default)
+"""
+import os
+
+from .core import save_json, slug
+
+MODE = {"hero": "mesh", "support": "proxy", "crowd": "impostor", "far": "image"}
+FX_DEFAULT = {  # white core, colored outer glow, ring; per type so a beam and an explosion differ
+    "beam": {"core": "#ffffff", "glow": "#58c8ff", "gain": 1.0},
+    "explosion": {"core": "#fff6e0", "glow": "#ff8a2a", "gain": 1.0},
+    "shockwave": {"core": "#ffffff", "glow": "#9fd8ff", "gain": 0.8},
+    "warp": {"core": "#ffffff", "glow": "#b28cff", "gain": 0.9},
+    "shield": {"core": "#e8fbff", "glow": "#43e0ff", "gain": 0.7},
+}
+
+
+def default_role(actor):
+    return "far" if actor.get("shape") == "planet" else "support"
+
+
+def scene_frames(sc, fps):
+    return int(round(sc["shotlist"]["duration_s"] * fps))
+
+
+def decompose(run, clip, cfg_h):
+    out = clip["output"]
+    fps = out["fps"]
+    W, H = out["resolution"]
+    scale = out.get("render_scale", 0.5)
+    rw, rh = max(16, int(W * scale) // 2 * 2), max(16, int(H * scale) // 2 * 2)
+    up = out.get("upscale", 2)
+    look = clip.get("look", {})
+    layered = bool(look.get("layered", False))
+    routing = cfg_h["routing"]
+    assets = clip.get("assets", {})
+
+    plan = {"version": 1, "title": clip.get("title", ""), "fps": fps, "render_res": [rw, rh], "final_res": [W, H],
+            "layered": layered, "scenes": []}
+    jobs = []
+
+    def add(kind, jid, needs=(), outputs=(), scene=None, executor=None, **args):
+        j = {"id": jid, "kind": kind, "scene": scene, "needs": list(needs), "outputs": list(outputs),
+             "executor": executor or routing.get(kind, "local"), "args": args}
+        jobs.append(j)
+        return jid
+
+    # --- assets (shared by all scenes) ---------------------------------------------------------
+    base = add("asset.base", "asset.base", outputs=["work/assets/models.blend"])
+    last = base
+    built = {}
+    for actor, a in sorted(assets.items()):
+        if a.get("spec"):
+            last = add("asset.build", f"asset.build:{slug(actor)}", needs=[last], outputs=["work/assets/models.blend"],
+                       actor=actor, spec=a["spec"], as_name=a.get("as", actor), states=a.get("states", ["intact", "damaged", "wreck"]))
+            built[actor] = last
+    models_ready = last
+    impostors = {}
+
+    # --- scenes ----------------------------------------------------------------------------------
+    comp = {"version": 1, "fps": fps, "final_res": [W, H], "fx_colors": {**FX_DEFAULT, **look.get("fx_colors", {})},
+            "scenes": [], "edit": {"timeline": "edit/timeline.otio", "final": "edit/final.mp4", "fade_s": 0.5}}
+    comp_ids = []
+    for sc in clip["scenes"]:
+        sid = slug(sc["id"])
+        sl = dict(sc["shotlist"])
+        sl.setdefault("title", sc.get("summary", sid))
+        sl["fps"], sl["resolution"] = fps, [rw, rh]
+        sl_path = os.path.join(run, "scenes", sid, "shotlist.json")
+        save_json(sl_path, sl)
+        n = scene_frames(sc, fps)
+        actors = sl["actors"]
+        roles = {a: sc.get("roles", {}).get(a, default_role(v)) for a, v in actors.items()}
+        states = {a: sc.get("states", {}).get(a, "intact") for a, v in actors.items() if v.get("shape") == "ship"}
+        items = []
+        for a, v in actors.items():
+            mode = MODE[roles[a]]
+            if sc.get("ai_enhance") and roles[a] == "hero" and clip.get("budget", {}).get("ai_generation", "hero_only") != "none":
+                mode = "mesh+ai"
+            items.append({"id": a, "shape": v.get("shape"), "role": roles[a], "mode": mode,
+                          "state": states.get(a), "layer": "bg" if v.get("shape") == "planet" else "ships"})
+            if mode == "impostor" and a not in impostors:
+                impostors[a] = add("asset.impostor", f"asset.impostor:{slug(a)}", needs=[models_ready],
+                                   outputs=[f"work/assets/impostors/{slug(a)}/meta.json"], actor=a,
+                                   as_name=assets.get(a, {}).get("as", a), views=[12, 5],
+                                   states=sorted({s for s in [states.get(a, "intact")]}))
+        fx = sc.get("fx") or (["beam", "explosion"] if sl.get("fire") else [])
+        engine = sc.get("engine", "eevee")
+        layers = [{"id": "bg", "items": [i["id"] for i in items if i["layer"] == "bg"], "blend": "normal"},
+                  {"id": "ships", "items": [i["id"] for i in items if i["layer"] == "ships"], "blend": "over", "holdout": True},
+                  {"id": "fx", "types": fx, "blend": "add"}]
+        plan["scenes"].append({"id": sid, "summary": sc.get("summary", ""), "frames": n, "engine": engine,
+                               "shotlist": f"scenes/{sid}/shotlist.json", "items": items, "layers": layers,
+                               "transition": sc.get("transition", "cut")})
+
+        w = f"work/{sid}"
+        mot = add("motion.block", f"motion:{sid}", scene=sid, outputs=[f"{w}/motion/stage1_blocking.blend"],
+                  shotlist=f"scenes/{sid}/shotlist.json")
+        mer = add("scene.merge", f"merge:{sid}", needs=[mot, models_ready], scene=sid, outputs=[f"{w}/merge/merged.blend"],
+                  res=[rw, rh])
+        fxj = add("scene.fx", f"fx:{sid}", needs=[mer] + [impostors[a] for a in impostors if a in actors], scene=sid,
+                  outputs=[f"{w}/fx/fx.blend"], res=[rw, rh])
+        rexec = cfg_h.get("route_cycles_to", "colab") if engine == "cycles" else None
+        style = "realistic" if engine == "cycles" else look.get("style", "anime")
+        if layered:
+            ren = [add("render.layer", f"render:{sid}:{L['id']}", needs=[fxj], scene=sid, executor=rexec,
+                       outputs=[f"{w}/layer_{L['id']}/frames"], layer=L["id"], frames=[1, n], res=[rw, rh], style=style)
+                   for L in layers]
+            sources = [{"layer": L["id"], "frames": f"{w}/layer_{L['id']}/frames", "blend": L["blend"]} for L in layers]
+        else:
+            ren = [add("render.beauty", f"render:{sid}", needs=[fxj], scene=sid, executor=rexec,
+                       outputs=[f"{w}/render/frames"], frames=[1, n], res=[rw, rh], style=style, line=look.get("line", 1.4))]
+            sources = [{"layer": "beauty", "frames": f"{w}/render/frames", "blend": "normal"}]
+        cj = add("comp.scene", f"comp:{sid}", needs=ren, scene=sid, outputs=[f"{w}/comp/comp.mp4"])
+        final = f"{w}/comp/comp.mp4"
+        last = cj
+        if up > 1:  # composite first, then one AI upscale of the finished picture (cheaper than per layer)
+            last = add("upscale", f"upscale:{sid}", needs=[cj], scene=sid, outputs=[f"{w}/up/upscaled.mp4"],
+                       src=final, scale=up)
+            final = f"{w}/up/upscaled.mp4"
+        comp_ids.append(last)
+        comp["scenes"].append({"id": sid, "frames": n, "sources": sources, "comp": f"{w}/comp/comp.mp4",
+                               "final": final, "transition": sc.get("transition", "cut"), "fx": fx})
+    add("edit.timeline", "edit", needs=comp_ids, outputs=["edit/timeline.otio", "edit/final.mp4"])
+
+    bundle = {"version": 1, "run": os.path.basename(os.path.abspath(run)), "jobs": jobs}
+    save_json(os.path.join(run, "scene_plan.json"), plan)
+    save_json(os.path.join(run, "jobs.json"), bundle)
+    save_json(os.path.join(run, "comp_recipe.json"), comp)
+    return plan, bundle, comp

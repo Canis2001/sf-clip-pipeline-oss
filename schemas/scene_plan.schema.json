@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Canis2001/sf-clip-pipeline/schemas/scene_plan.schema.json",
+  "title": "Scene plan (harness stage B output): what each scene is made of and how each thing is drawn",
+  "type": "object",
+  "required": ["version", "fps", "render_res", "final_res", "layered", "scenes"],
+  "properties": {
+    "version": {"const": 1},
+    "fps": {"type": "integer"}, "layered": {"type": "boolean"},
+    "render_res": {"type": "array", "items": {"type": "integer"}}, "final_res": {"type": "array", "items": {"type": "integer"}},
+    "scenes": {"type": "array", "items": {
+      "type": "object", "required": ["id", "frames", "engine", "shotlist", "items", "layers"],
+      "properties": {
+        "id": {"type": "string"}, "frames": {"type": "integer"}, "engine": {"enum": ["eevee", "cycles"]},
+        "shotlist": {"type": "string"},
+        "items": {"type": "array", "items": {"type": "object", "required": ["id", "role", "mode", "layer"],
+          "properties": {"id": {"type": "string"}, "role": {"enum": ["hero", "support", "crowd", "far"]},
+                         "mode": {"enum": ["mesh", "mesh+ai", "proxy", "impostor", "image"]},
+                         "state": {"enum": ["intact", "damaged", "wreck", null]}, "layer": {"enum": ["bg", "ships"]}}}},
+        "layers": {"type": "array", "items": {"type": "object", "required": ["id", "blend"]}}
+      }}}
+  }
+}

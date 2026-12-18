@@ -39,6 +39,8 @@ AI生成は「静止画の背景を一度だけ」と「人物・見せ場の数
 
 ## 工程
 
+**ハーネス**（`python -m harness`）: 指示文 → クリップ設定 → 層ごとの作業 → PCのGPU / Colab / OpenClaw → ffmpeg と OpenTimelineIO で編集、を各段のファイル契約つきで自動化。[docs/HARNESS.md](docs/HARNESS.md)。
+
 全体図とデータの受け渡しは [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。高精細モデルを安く作る総合設計（Geminiが書くBlenderのモデル生成コード、部品ライブラリ、テクスチャで細部、状態差分）は [docs/DESIGN.ja.md](docs/DESIGN.ja.md)。
 
 | # | 工程 | スクリプト | 実行場所 |

@@ -7,9 +7,11 @@
 #   track     -Src <clip> -Tags <json> -Out <dir>        reference clip -> 3D motion -> Blender proxy match (prototype)
 #   selftest                                         synthetic clip with known truth; must print all_match=True
 #   validate  -Shotlist <json>                       check a shot list against schemas/shotlist.schema.json (no Blender needed)
+#   harness   plan|decompose|run|merge|status <run_dir> ...   prompt -> clip.json -> jobs -> PC GPU / Colab / OpenClaw -> edit (docs/HARNESS.md)
 #   models|merge|fx|hero|colab|open                  see the comments next to each command below
 param([Parameter(Position = 0)][string]$Command, [string]$Shotlist, [string]$Out, [string]$Chat, [string]$Src, [string]$Tags,
-      [double]$Scale = 0.5, [switch]$NoRender, [string]$Blocking, [int]$Still, [string]$Res = "1920 1080", [int]$Samples = 128, [string]$Models, [string]$Gpu = "", [string]$Frames = "")
+      [double]$Scale = 0.5, [switch]$NoRender, [string]$Blocking, [int]$Still, [string]$Res = "1920 1080", [int]$Samples = 128, [string]$Models, [string]$Gpu = "", [string]$Frames = "",
+      [Parameter(ValueFromRemainingArguments)][string[]]$Rest)
 $ErrorActionPreference = "Continue"
 $env:PYTHONUTF8 = "1"; $env:PYTHONIOENCODING = "utf-8"; $env:PYTHONDONTWRITEBYTECODE = "1"
 $Root = $PSScriptRoot
@@ -73,6 +75,7 @@ switch ($Command) {
     wsl bash -c "$we bash '$sh' start '$Res' $Samples '$Frames' 2"
   }
   "colab-status" { $sh = wsl wslpath -a ((Join-Path $Root "tools\colab_cgi.sh") -replace '\\', '/'); wsl bash -c "COLAB_CLI=$($env:COLAB_CLI) COLAB_SESSION=$($env:COLAB_SESSION) bash '$sh' status" }
+  "harness" { Push-Location $Root; try { & $Py -m harness @Rest } finally { Pop-Location } }
   "validate" { & $Py "$Root\tools\validate_shotlist.py" (Resolve-Path $Shotlist).Path }
   "open" { Start-Process $Blender -ArgumentList "`"$Blocking`"" }   # open a .blend in the Blender window for people to look at
   "track" { & powershell -ExecutionPolicy Bypass -File "$Root\experimental\track\run_all.ps1" -Src (Resolve-Path $Src).Path -Tags (Resolve-Path $Tags).Path -Out (Abs $Out) }
