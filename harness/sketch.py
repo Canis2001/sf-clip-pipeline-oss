@@ -87,6 +87,8 @@ class Motion:
         elif typ == "orbit":
             ang = math.radians(c.get("start_deg", 0) + c.get("deg_per_s", 20) * ts)
             cp = add(self.resolve(c["target"], t), [math.cos(ang) * c["radius"], math.sin(ang) * c["radius"], c.get("height", 0)])
+        elif typ == "track":  # world-space offset that follows the target
+            cp = add(self.pos(c["target"], t), list(c.get("offset", [0, -60, 15])))
         else:  # dolly
             u = ts / max(shot["end"] - shot["start"], 1e-6)
             u = u * u * (3 - 2 * u)

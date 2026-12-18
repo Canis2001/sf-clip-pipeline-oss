@@ -247,7 +247,7 @@ Return exactly 3 NEW variations of it as ONE ```json block:
 {{"variants": [{{"label": "2-6 words", "why": "one sentence", "shotlist": {{...full shot list...}}}}, ...]}}
 
 Rules: keep the same shot list format (actors ship|planet, paths keys|pursuit, fire, shots that tile 0..duration_s
-with chase|orbit|fixed|dolly cameras). Make the three clearly different from each other. Original designs only.
+with chase|orbit|fixed|dolly|track cameras). Make the three clearly different from each other. Original designs only.
 
 ## Original request
 {prompt}

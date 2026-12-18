@@ -1,0 +1,113 @@
+"""Reference video -> what an agent needs to describe it: cuts, a contact sheet, one frame per cut, and (optionally)
+per-cut 3D tracks of tagged objects through experimental/track. ffmpeg only, except tracking (OpenCV + SciPy).
+
+Use only footage you have the rights to study; nothing from it is copied into the output, only motion and timing.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+
+from .core import REPO, load_json, save_json
+
+
+def _ff(tools):
+    return tools.get("ffmpeg") or "ffmpeg"
+
+
+def _ffprobe(tools):
+    f = _ff(tools)
+    return os.path.join(os.path.dirname(f), "ffprobe" + (".exe" if f.endswith(".exe") else "")) if os.path.dirname(f) else "ffprobe"
+
+
+def probe(tools, path):
+    r = subprocess.run([_ffprobe(tools), "-v", "error", "-select_streams", "v:0", "-show_entries",
+                        "stream=width,height,r_frame_rate:format=duration", "-of", "json", path], capture_output=True, text=True)
+    d = json.loads(r.stdout or "{}")
+    st = (d.get("streams") or [{}])[0]
+    num, _, den = st.get("r_frame_rate", "24/1").partition("/")
+    return {"width": st.get("width"), "height": st.get("height"), "fps": round(float(num) / float(den or 1), 3),
+            "duration_s": round(float(d.get("format", {}).get("duration", 0)), 3)}
+
+
+def cuts(tools, path, threshold=0.32, min_len=0.4):
+    """Scene changes by ffmpeg's scene score -> [[start, end], ...] in seconds."""
+    info = probe(tools, path)
+    r = subprocess.run([_ff(tools), "-hide_banner", "-i", path, "-vf", f"select='gt(scene,{threshold})',showinfo", "-f", "null", "-"],
+                       capture_output=True, text=True)
+    ts = [float(m) for m in re.findall(r"pts_time:([0-9.]+)", r.stderr)]
+    edges = [0.0]
+    for t in ts:
+        if t - edges[-1] >= min_len:
+            edges.append(t)
+    end = info["duration_s"]
+    if end - edges[-1] < min_len and len(edges) > 1:
+        edges.pop()
+    edges.append(end)
+    return [[round(a, 3), round(b, 3)] for a, b in zip(edges, edges[1:])]
+
+
+def frame(tools, path, t, out, width=640):
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    subprocess.run([_ff(tools), "-y", "-loglevel", "error", "-ss", f"{t:.3f}", "-i", path, "-frames:v", "1",
+                    "-vf", f"scale={width}:-2", out], check=True)
+    return out
+
+
+def contact_sheet(tools, path, out, every_s=1.0, cols=6, width=240):
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    info = probe(tools, path)
+    n = max(1, int(info["duration_s"] / every_s))
+    rows = (n + cols - 1) // cols
+    subprocess.run([_ff(tools), "-y", "-loglevel", "error", "-i", path, "-vf",
+                    f"fps=1/{every_s},scale={width}:-2,drawtext=text='%{{pts\\:hms}}':x=4:y=4:fontsize=14:fontcolor=white:box=1:boxcolor=black@0.5,"
+                    f"tile={cols}x{rows}", "-frames:v", "1", out], check=True)
+    return out
+
+
+def study(tools, path, run, threshold=0.32):
+    """Probe + cuts + contact sheet + the first and middle frame of every cut -> run/reference/study.json."""
+    ref = os.path.join(run, "reference")
+    info = probe(tools, path)
+    cl = cuts(tools, path, threshold)
+    sheet = contact_sheet(tools, path, os.path.join(ref, "contact.png"))
+    shots = []
+    for i, (a, b) in enumerate(cl):
+        f0 = frame(tools, path, a + 0.05, os.path.join(ref, f"cut{i + 1:02d}_first.png"))
+        fm = frame(tools, path, (a + b) / 2, os.path.join(ref, f"cut{i + 1:02d}_mid.png"))
+        shots.append({"cut": i + 1, "start": a, "end": b, "first_frame": os.path.relpath(f0, run), "mid_frame": os.path.relpath(fm, run)})
+    out = {"source": os.path.abspath(path), "info": info, "cuts": shots, "contact_sheet": os.path.relpath(sheet, run)}
+    save_json(os.path.join(ref, "study.json"), out)
+    return out
+
+
+def track_cut(tools, path, run, cut, tags, lens=35):
+    """Tags (boxes in the cut's first frame, at the video's own size) -> 3D tracks for that cut (sfcp.tracks/1)."""
+    st = load_json(os.path.join(run, "reference", "study.json"))
+    c = st["cuts"][int(cut) - 1]
+    d = os.path.join(run, "reference", f"cut{int(cut):02d}")
+    fr = os.path.join(d, "frames")
+    os.makedirs(fr, exist_ok=True)
+    fps = st["info"]["fps"]
+    subprocess.run([_ff(tools), "-y", "-loglevel", "error", "-ss", f"{c['start']:.3f}", "-to", f"{c['end']:.3f}", "-i", path,
+                    os.path.join(fr, "%04d.png")], check=True)
+    save_json(os.path.join(d, "tags.json"), tags)
+    py = sys.executable  # OpenCV/SciPy live with the harness's own Python (or under pylib)
+    env = dict(os.environ)
+    if tools.get("pylib"):
+        env["PYTHONPATH"] = tools["pylib"] + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
+    tdir = os.path.join(REPO, "experimental", "track")
+    r1 = subprocess.run([py, os.path.join(tdir, "track.py"), fr, os.path.join(d, "tags.json"), os.path.join(d, "tracks2d.json"),
+                         "--lens", str(lens), "--fps", str(fps)], capture_output=True, text=True, env=env)
+    if r1.returncode:
+        raise RuntimeError("tracking failed (needs opencv-python and scipy): " + (r1.stderr or r1.stdout)[-600:])
+    r2 = subprocess.run([py, os.path.join(tdir, "lift3d.py"), os.path.join(d, "tracks2d.json"), os.path.join(d, "scene3d.json")],
+                        capture_output=True, text=True, env=env)
+    if r2.returncode:
+        raise RuntimeError("3D lift failed: " + (r2.stderr or r2.stdout)[-600:])
+    from .tracks import load, save
+    tr = load(os.path.join(d, "scene3d.json"))
+    save(os.path.join(d, "tracks.json"), tr)
+    return {"cut": int(cut), "tracks": os.path.relpath(os.path.join(d, "tracks.json"), run), "objects": list(tr["objects"]),
+            "frames": tr["frames"]}

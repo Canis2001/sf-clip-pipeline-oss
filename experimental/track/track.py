@@ -58,8 +58,10 @@ def refine(im, box, col, prev_ext=None):
     if prev_ext and not (0.6 * prev_ext < ext < 1.6 * prev_ext): return None  # implausible jump in size
     return [float(bx + x0), float(by + y0), float(bw), float(bh)]
 
-def new_tracker(im, box):
-    t = cv2.TrackerCSRT_create(); t.init(im, tuple(int(round(v)) for v in box)); return t
+def new_tracker(im, box):  # CSRT needs opencv-contrib; plain opencv-python has MIL (the colour re-detect corrects drift)
+    make = getattr(cv2, "TrackerCSRT_create", None) or getattr(getattr(cv2, "legacy", None), "TrackerCSRT_create", None) \
+        or cv2.TrackerMIL_create
+    t = make(); t.init(im, tuple(int(round(v)) for v in box)); return t
 
 boxes = {t["name"]: [None] * len(frames) for t in tags}
 trk, cols, refined = {}, {}, {t["name"]: 0 for t in tags}
