@@ -563,5 +563,52 @@ class RoughThenStyle(unittest.TestCase):
             os.environ["SFCP_HOME"] = old
 
 
+@unittest.skipUnless(HAVE_FFMPEG, "needs ffmpeg")
+class Finishing(unittest.TestCase):
+    def test_telop_cutin_effects_rerun_only_the_edit(self):
+        import subprocess
+        tools, h = cfg(commands=FAKE_COMMANDS)
+        h["routing"] = {k: "local" for k in h["routing"]}
+        d = tempfile.mkdtemp()
+        clip = core.load_json(DEMO)
+        clip["output"]["resolution"] = [320, 180]
+        os.makedirs(os.path.join(d, "assets"))
+        subprocess.run([tools["ffmpeg"], "-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=orange:s=80x80",
+                        "-frames:v", "1", os.path.join(d, "assets", "face.png")], check=True)
+        clip["finish"] = [{"type": "telop", "t": 0.5, "dur": 2, "text": "第一艦隊、接敵", "style": "title"},
+                          {"type": "cutin", "t": 3, "dur": 1.2, "src": "assets/face.png", "text": "撃て", "from": "right"},
+                          {"type": "cutin", "t": 5, "dur": 1, "src": "assets/none.png"},
+                          {"type": "flash", "t": 6, "dur": 0.3}, {"type": "shake", "t": 6, "dur": 0.5},
+                          {"type": "zoom_punch", "t": 7, "dur": 0.4}, {"type": "impact", "t": 8, "dur": 0.1},
+                          {"type": "letterbox", "t": 9, "dur": 2}]
+        decompose.decompose(d, clip, h)
+        logs = []
+        _, s = run.run_jobs(d, h, tools, log=logs.append)
+        self.assertEqual(s["failed"], [], "\n".join(logs))
+        self.assertTrue(os.path.exists(os.path.join(d, "edit", "telops.ass")))
+        tl = core.load_json(os.path.join(d, "edit/timeline.otio"))
+        self.assertEqual(len(tl["tracks"]["children"][0]["markers"]), 8)
+        # change only a telop: only the edit job runs again
+        clip["finish"][0]["text"] = "第二艦隊、接敵"
+        decompose.decompose(d, clip, h)
+        logs2 = []
+        _, s2 = run.run_jobs(d, h, tools, log=logs2.append)
+        ran = [x.split("] ", 1)[1].rsplit(": ", 1)[0] for x in logs2 if x.startswith("[local]")]
+        self.assertEqual(ran, ["edit"], logs2)
+        # the companion: a remark -> patch -> preview says only the edit is redone; undo restores
+        from harness import tune
+        reply = '```json\n{"say": "テロップを大きくしました", "patch": [{"op": "set", "path": "finish/0/style", "value": "alert"}]}\n```'
+        core.save_json(os.path.join(d, "clip.json"), clip)
+        r = tune.tune(d, "テロップ小さい", h, reply_text=reply)
+        self.assertEqual(r["redo"], ["edit"])
+        self.assertEqual(core.load_json(os.path.join(d, "clip.json"))["finish"][0]["style"], "alert")
+        r = tune.tune(d, "S1の惑星もっと左", h, reply_text='{"patch": [{"op": "set", "path": "scenes/0/shotlist/actors/planet1/pos/0", "value": -400}]}')
+        self.assertIn("motion:S1", r["redo"])
+        self.assertNotIn("motion:S2", r["redo"])
+        tune.undo(d, h)
+        tune.undo(d, h)
+        self.assertEqual(tune.preview(d, h)["redo"], [])
+
+
 if __name__ == "__main__":
     unittest.main()

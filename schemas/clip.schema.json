@@ -274,6 +274,73 @@
           "default": "hero_only"
         }
       }
+    },
+    "finish": {
+      "type": "array",
+      "description": "merge layer: telops, cut-ins and screen effects on the final edit (changing them re-runs only the edit)",
+      "items": {
+        "type": "object",
+        "required": [
+          "type",
+          "t"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "telop",
+              "cutin",
+              "flash",
+              "shake",
+              "zoom_punch",
+              "impact",
+              "letterbox"
+            ]
+          },
+          "t": {
+            "type": "number",
+            "description": "seconds on the final timeline"
+          },
+          "dur": {
+            "type": "number"
+          },
+          "text": {
+            "type": "string"
+          },
+          "style": {
+            "enum": [
+              "caption",
+              "title",
+              "alert"
+            ]
+          },
+          "pos": {
+            "enum": [
+              "bottom",
+              "top",
+              "center"
+            ]
+          },
+          "src": {
+            "type": "string",
+            "description": "cut-in picture (PNG with alpha is best), relative to the run folder"
+          },
+          "from": {
+            "enum": [
+              "left",
+              "right"
+            ]
+          },
+          "color": {
+            "type": "string"
+          },
+          "tilt_deg": {
+            "type": "number"
+          },
+          "strength": {
+            "type": "number"
+          }
+        }
+      }
     }
   }
 }

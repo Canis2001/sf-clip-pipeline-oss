@@ -147,6 +147,7 @@
         }
       }
     },
+    "finish": {"type": "array", "description": "telops / cut-ins / effects from clip.json, applied after the scenes are joined (harness/finish.py)"},
     "edit": {
       "type": "object",
       "required": [

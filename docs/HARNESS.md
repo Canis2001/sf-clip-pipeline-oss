@@ -1,5 +1,10 @@
 # Harness: prompt → clip config → jobs → GPU / Colab / OpenClaw → OSS edit
 
+**Why.** CG today takes either one person's skill plus a GPU, or video AI that costs per try and is tedious to
+steer. This harness is a third way: an AI that works with you from the tuning stage. You say what is wrong in plain
+words, it turns that into a small change of settings, and only what changed is recomputed, so steering costs
+seconds. It only connects existing tools (Blender, ffmpeg/libass, OpenTimelineIO, MCP, NullClaw, vendor APIs/CLIs).
+
 `python -m harness` turns the manual workflow into four stages. Each stage reads and writes plain JSON in one
 run folder, so any stage can be redone by hand, by Gemini, or by an agent, and the next stage does not care who did it.
 
@@ -233,6 +238,34 @@ The MCP server also serves an MCP Apps view (`ui://sfcp/viewer.html`, `text/html
   file shows the storyboard; edit the JSON, redraw, and save back (local files only).
 
 Save a clip as `name.sfclip` (same JSON as clip.json) to open it that way.
+
+## Finishing in the merge layer: telops, cut-ins, screen effects
+
+`clip.json -> finish` lists them in seconds on the final timeline (schema in `schemas/clip.schema.json`):
+
+```json
+"finish": [
+  {"type": "telop", "t": 0.5, "dur": 2.5, "text": "第一艦隊、接敵", "style": "title"},
+  {"type": "cutin", "t": 3.0, "dur": 1.4, "src": "assets/cutin/pilot.png", "text": "撃て！", "from": "left"},
+  {"type": "flash", "t": 6.0, "dur": 0.3}, {"type": "shake", "t": 6.0, "dur": 0.5},
+  {"type": "zoom_punch", "t": 7.0, "dur": 0.4}, {"type": "impact", "t": 8.0, "dur": 0.1}, {"type": "letterbox", "t": 9, "dur": 2}
+]
+```
+
+Telops go through libass (`edit/telops.ass`, editable in Aegisub); the rest are ffmpeg filters. Each item is also an
+OTIO marker. Japanese text in cut-ins needs a CJK font: `SFCP_FONT`, else fontconfig, else Windows fonts. Changing
+only `finish` re-runs only the `edit` job.
+
+## The tuning companion
+
+```
+python -m harness tune runs/x "テロップ小さい"      # planner mount -> clip.json patch -> preview of redo / keep
+python -m harness tune runs/x --reply answer.txt    # manual: paste tune_request.md into any AI, save the answer
+python -m harness tune runs/x --undo                # history/clip.NNN.json
+python -m harness tune runs/x "..." --go            # patch and run
+```
+
+The remark is also recorded in the critique log and wiki. The MCP tool `tune` does the same for an agent.
 
 ## Tests
 

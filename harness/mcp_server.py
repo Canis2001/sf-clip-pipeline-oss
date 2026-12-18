@@ -29,6 +29,9 @@ TOOLS = [
     ("storyboard", "Draw the stick-figure rough (top-down map + one frame per cut) of a clip.json or shot list. Give its JSON as "
      "text, or a run folder. Shows an interactive viewer in hosts that support MCP Apps.",
      {"text": {"type": "string"}, "run": {"type": "string"}}),
+    ("tune", "Turn the person's remark into a small clip.json patch and preview what will be redone. Give your patch as reply "
+     "(```json {\"say\":..., \"patch\":[{\"op\":\"set\",\"path\":\"finish/0/text\",\"value\":...}]}), or omit it to use the planner mount.",
+     {"run": {"type": "string"}, "remark": {"type": "string"}, "reply": {"type": "string"}}),
     ("lock_rough", "Approve the trajectory + rough of a run so the look (style pack) may be rendered.", {"run": {"type": "string"}}),
     ("open_sfcp_file", "Viewer for .sfclip / .sfshot files (opened by the host, not by the model).",
      {"file": {"type": "object"}}),
@@ -57,7 +60,7 @@ def storyboard(text=None, run=None):
         if "scenes" in data else [(data.get("title", "S1"), "", data)]
     return {"source": text, "scenes": [{"id": i, "summary": s, "duration_s": sl["duration_s"], "shots": len(sl["shots"]),
                                         "svg": storyboard_svg(sl)} for i, s, sl in scenes]}
-REQUIRED = {"lock_rough": ["run"], "library_search": [], "feedback_record": ["text"], "explore_start": ["run", "prompt"], "explore_pick": ["run", "node"],
+REQUIRED = {"tune": ["run", "remark"], "lock_rough": ["run"], "library_search": [], "feedback_record": ["text"], "explore_start": ["run", "prompt"], "explore_pick": ["run", "node"],
             "explore_add_variants": ["run", "node", "reply"], "explore_finalize": ["run", "node"], "decompose": ["run"],
             "run_jobs": ["run"], "status": ["run"]}
 
@@ -98,6 +101,9 @@ def call(name, a, cfg_path=None):
         return table(h)
     if name == "storyboard":
         return storyboard(a.get("text"), a.get("run"))
+    if name == "tune":
+        from .tune import tune
+        return tune(a["run"], a["remark"], h, a.get("reply"))
     if name == "lock_rough":
         from .styles import lock
         return {"locked": lock(a["run"])}

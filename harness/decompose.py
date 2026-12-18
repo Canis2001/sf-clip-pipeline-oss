@@ -190,7 +190,8 @@ def decompose(run, clip, cfg_h):
         comp["scenes"].append({"id": sid, "frames": n, "sources": sources, "comp": f"{w}/comp/comp.mp4",
                                "final": final, "transition": sc.get("transition", "cut"), "fx": fx_render,
                                "overlay_fx": overlay_events(sl, fx_edit, rw, rh)})
-    add("edit.timeline", "edit", needs=comp_ids, outputs=["edit/timeline.otio", "edit/final.mp4"])
+    comp["finish"] = clip.get("finish", [])  # telops / cut-ins / effects: merge layer only
+    add("edit.timeline", "edit", needs=comp_ids, outputs=["edit/timeline.otio", "edit/final.mp4"], finish=comp["finish"])
 
     bundle = {"version": 1, "run": os.path.basename(os.path.abspath(run)), "jobs": jobs}
     save_json(os.path.join(run, "scene_plan.json"), plan)

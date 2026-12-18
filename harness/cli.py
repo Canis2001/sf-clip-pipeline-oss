@@ -53,6 +53,12 @@ def main(argv=None):
     r.add_argument("--only", help="job id or kind prefix (e.g. render, upscale)")
     r.add_argument("--executor", choices=["local", "colab", "openclaw", "dry"], help="send every selected job to this executor")
     r.add_argument("--phase", choices=["rough", "style"], help="rough = trajectory + blocking (all looks share it); style = the look")
+    tn = sub.add_parser("tune", help="say what is wrong; the director patches clip.json and only what changed is redone")
+    tn.add_argument("run")
+    tn.add_argument("remark", nargs="?", default="")
+    tn.add_argument("--reply", help="the AI's answer to tune_request.md (manual mount)")
+    tn.add_argument("--undo", action="store_true")
+    tn.add_argument("--go", action="store_true", help="run the jobs right after the patch")
     lk = sub.add_parser("lock", help="approve the rough (trajectory + storyboard) so the style phase may run")
     lk.add_argument("run")
     lk.add_argument("--note", default="")
@@ -182,6 +188,22 @@ def main(argv=None):
             return 1 if s1["failed"] or s2["failed"] else 0
         _, summ = run_jobs(run, h, tools, dry=a.dry_run, only=a.only, executor=a.executor, phase=a.phase)
         return 1 if summ["failed"] else 0
+    if a.cmd == "tune":
+        from . import tune as T
+        if a.undo:
+            r = T.undo(run, h)
+        else:
+            reply = open(a.reply, encoding="utf-8-sig").read() if a.reply else None
+            r = T.tune(run, a.remark, h, reply)
+        if r.get("manual"):
+            print(f"Wrote {r['manual']}: paste it into your AI, save the answer, then: python -m harness tune {run} --reply <file>")
+            return 0
+        print(r.get("say", "undone"))
+        print(f"redo {len(r['redo'])}: {', '.join(r['redo'])}\nkeep {len(r['keep'])}")
+        if a.go:
+            from .run import run_jobs
+            return 1 if run_jobs(run, h, tools)[1]["failed"] else 0
+        return 0
     if a.cmd == "lock":
         from .styles import lock
         print(f"rough locked ({lock(run, a.note)}); the style phase can run: python -m harness run {run} --phase style")

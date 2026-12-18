@@ -157,9 +157,25 @@ def edit_timeline(run, job, tools, log=print):
             d = sc["frames"] / fps
             f += f",fade=t=in:st=0:d={fade},fade=t=out:st={max(0, d - fade):.3f}:d={fade}"
         parts.append(f + f"[v{i}]")
-    fc = ";".join(parts) + ";" + "".join(f"[v{i}]" for i in range(len(clips))) + f"concat=n={len(clips)}:v=1:a=0[out]"
+    items = rec.get("finish", [])
+    fc = ";".join(parts) + ";" + "".join(f"[v{i}]" for i in range(len(clips))) + f"concat=n={len(clips)}:v=1:a=0"
+    out = "[out]"
+    if items:  # telops, cut-ins and screen effects on the joined picture (harness/finish.py)
+        from . import finish
+        extra, fin, _ = finish.build(items, W, H, fps, run, "[base]")
+        n0 = len(clips)
+        fin = re.sub(r"\[(\d+):v\]", lambda m: f"[{int(m.group(1)) - 1 + n0}:v]", fin)  # cut-in inputs come after the scenes
+        args += extra
+        fc += "[base];" + fin
+        out = "[fin]"
+    else:
+        fc += "[out]"
     final = os.path.join(run, rec["edit"]["final"])
     os.makedirs(os.path.dirname(final), exist_ok=True)
-    rc = _ff(tools, [*args, "-filter_complex", fc, "-map", "[out]", *ENC, final], log)
-    save_json(os.path.join(run, rec["edit"]["timeline"]), otio_timeline(os.path.basename(os.path.abspath(run)), fps, clips))
-    return f"{len(clips)} scenes -> {rec['edit']['final']} (exit {rc}) + {rec['edit']['timeline']}"
+    rc = _ff(tools, [*args, "-filter_complex", fc, "-map", out, *ENC, final], log)
+    tl = otio_timeline(os.path.basename(os.path.abspath(run)), fps, clips)
+    if items:
+        from .finish import markers
+        tl["tracks"]["children"][0]["markers"] = markers(items, fps)
+    save_json(os.path.join(run, rec["edit"]["timeline"]), tl)
+    return f"{len(clips)} scenes + {len(items)} finishing items -> {rec['edit']['final']} (exit {rc}) + {rec['edit']['timeline']}"
