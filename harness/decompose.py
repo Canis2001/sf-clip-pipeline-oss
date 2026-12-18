@@ -23,9 +23,10 @@ FX_DEFAULT = {  # white core, colored outer glow, ring; per type so a beam and a
 # Which layer makes each effect. "render": drawn in Blender with the ships (it is hidden behind a ship or lights
 # a ship). "edit": stock clip laid over the finished picture in the edit layer (screen-wide flash, reusable
 # footage). "auto" (default) applies AUTO_STAGE per scene; the director can override per clip or per scene.
-AUTO_STAGE = {"beam": "render", "shield": "render", "explosion": "render",
+AUTO_STAGE = {"beam": "render", "shield": "render", "explosion": "edit",  # cel fireball laid over the ship
               "shockwave": "edit", "flash": "edit", "warp": "edit", "debris": "edit", "smoke": "edit"}
-FX_DUR = {"explosion": 1.2, "shockwave": 0.9, "flash": 0.35, "warp": 1.0, "debris": 1.5, "smoke": 2.5, "beam": 0.5, "shield": 0.6}
+OVER = {"explosion": 2.6, "smoke": 2.0}  # drawn OVER the picture (alpha); sprite size = this x the ship on screen
+FX_DUR = {"explosion": 1.4, "shockwave": 0.9, "flash": 0.35, "warp": 1.0, "debris": 1.5, "smoke": 2.5, "beam": 0.5, "shield": 0.6}
 
 
 PLAIN_CAMERAS = ("chase", "orbit", "fixed", "dolly", "track", "over_shoulder", "follow")
@@ -44,8 +45,15 @@ def overlay_events(sl, types, rw, rh):
     from .sketch import Motion, add as vadd, project
     m = Motion(sl)
     ev = []
-    for f in sl.get("fire", []):
+    fires = sl.get("fire", [])
+    for fi, f in enumerate(fires):
         for t in types:
+            # the cheap anime explosion (step6_finish/fx_sprites.py): the fireball covers the ship on the last hit only;
+            # smoke keeps pouring from the last two hits until the scene ends, hiding the damage (no broken hull to model)
+            if t == "explosion" and fi != len(fires) - 1:
+                continue
+            if t == "smoke" and fi < len(fires) - 2:
+                continue
             if t not in ("explosion", "shockwave", "flash", "debris", "smoke"):
                 continue
             th = f["t"] + 0.25  # beams take a moment to arrive
@@ -55,6 +63,22 @@ def overlay_events(sl, types, rw, rh):
             cp, la, lens = m.camera(shot, th)
             q = project(cp, la, lens, vadd(m.pos(f["to"], th), f.get("miss", [0, 0, 0])), rw, rh)
             if not q or not (0 <= q[0] <= rw and 0 <= q[1] <= rh):
+                continue
+            if t in OVER:  # occluding sprite that follows the hit point (and the camera) for its whole life
+                dur = round(sl["duration_s"] - th, 3) if t == "smoke" else FX_DUR.get(t, 1.0)
+                tr = []
+                for k in range(int(dur * 4) + 1):
+                    tt = min(th + k / 4, sl["duration_s"] - 1e-3)
+                    sh = next((s for s in sl["shots"] if s["start"] <= tt < s["end"]), sl["shots"][-1])
+                    cp_, la_, ln_ = m.camera(sh, tt)
+                    qq = project(cp_, la_, ln_, vadd(m.pos(f["to"], tt), f.get("miss", [0, 0, 0])), rw, rh)
+                    if qq:
+                        tr.append([round(tt, 3), round(qq[0] / rw, 4), round(qq[1] / rh, 4),
+                                   round(sl["actors"][f["to"]]["size"] * qq[3] / qq[2] / rw, 4)])
+                sizes = sorted(p[3] for p in tr) or [0.1]
+                size = max(0.1, min(0.9, sizes[len(sizes) // 2] * OVER[t]))
+                ev.append({"type": t, "t": round(th, 3), "dur": dur, "x": round(q[0] / rw, 4), "y": round(q[1] / rh, 4),
+                           "size": round(size, 4), "blend": "over", "track": tr, "src": f"assets/fx/{t}_rgba"})
                 continue
             size = 1.0 if t == "flash" else max(0.08, min(0.6, sl["actors"][f["to"]]["size"] * 1.5 * q[3] / q[2] / rw))
             ev.append({"type": t, "t": round(th, 3), "dur": FX_DUR.get(t, 1.0), "x": round(q[0] / rw, 4), "y": round(q[1] / rh, 4),

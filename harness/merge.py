@@ -59,7 +59,9 @@ def comp_scene(run, job, tools, log=print):
         cur = f"[c{i}]"
     W, H = probe_size(os.path.join(run, sc["sources"][0]["frames"]))
     n_in = len(sc["sources"])
-    ev = [e for e in sc.get("overlay_fx", []) if _stock(run, e, rec, tools, log)]
+    allev = [e for e in sc.get("overlay_fx", []) if _stock(run, e, rec, tools, log)]  # may downgrade over -> add
+    ev = [e for e in allev if e.get("blend") != "over"]
+    over = sorted([e for e in allev if e.get("blend") == "over"], key=lambda e: e["type"] != "smoke")  # smoke under fire
     if ev:  # one black layer holding every stock effect at its time and place, then added on top
         dur = sc["frames"] / fps
         chain.append(f"color=c=black:s={W}x{H}:r={fps}:d={dur:.3f}[ov0]")
@@ -72,6 +74,19 @@ def comp_scene(run, job, tools, log=print):
                          f"enable='between(t,{e['t']},{e['t'] + e['dur']})'[ov{k + 1}]")
         chain.append(f"{cur}format=gbrp[base];[ov{len(ev)}]format=gbrp[ovf];[base][ovf]blend=all_mode=addition[cx]")
         cur = "[cx]"
+    n_over = n_in + len(ev)
+    for k, e in enumerate(over):  # occluding sprites (RGBA PNG sequences) laid over the picture, following the hit point
+        j = n_over + k
+        loop = ["-stream_loop", "-1"] if e["type"] == "smoke" else []
+        args += [*loop, "-framerate", str(fps), "-i", os.path.join(run, e["src"], "%04d.png")]
+        px = max(2, int(e["size"] * W) // 2 * 2)
+        tr = e.get("track") or [[e["t"], e["x"], e["y"], 0]]
+        x_ = _lerp_expr([(p[0], p[1] * W - px / 2) for p in tr])
+        y_ = _lerp_expr([(p[0], p[2] * H - px * 0.62) for p in tr])  # the wound sits low in the sprite
+        chain.append(f"[{j}:v]format=rgba,scale={px}:{px},setpts=PTS-STARTPTS+{e['t']}/TB[o{k}];"
+                     f"{cur}[o{k}]overlay=x='{x_}':y='{y_}':eval=frame:eof_action=pass:"
+                     f"enable='between(t,{e['t']},{e['t'] + e['dur']})'[w{k}]")
+        cur = f"[w{k}]"
     chain.append(f"{cur}format=yuv420p[v]")
     rc = _ff(tools, [*args, "-filter_complex", ";".join(chain), "-map", "[v]", "-frames:v", str(sc["frames"]), *ENC, out], log)
     return f"{'+'.join(s['layer'] for s in sc['sources'])} + {len(ev)} edit-layer effects (exit {rc})"
@@ -108,8 +123,43 @@ def make_stock(path, kind, colors, tools, size=256, fps=24, dur=1.2, log=print):
                        "-vf", f"format=gbrp,geq=r='{ch[0]}':g='{ch[1]}':b='{ch[2]}',format=yuv420p", *ENC, path], log)
 
 
+def _lerp_expr(pts):
+    """ffmpeg expression in t: piecewise-linear through (t, v) points, held before the first and after the last."""
+    pts = sorted(pts)
+    if len(pts) == 1:
+        return f"{pts[0][1]:.1f}"
+    expr = f"{pts[-1][1]:.1f}"
+    for (t0, v0), (t1, v1) in reversed(list(zip(pts, pts[1:]))):
+        dt = max(t1 - t0, 1e-3)
+        expr = f"if(lt(t,{t1:.3f}),{v0:.1f}+({v1 - v0:.1f})*(t-{t0:.3f})/{dt:.3f},{expr})"
+    return f"if(lt(t,{pts[0][0]:.3f}),{pts[0][1]:.1f},{expr})"
+
+
+def make_sprites(path, kind, tools, fps=24, log=print):
+    """Cel sprites (step6_finish/fx_sprites.py) as an RGBA PNG sequence, made once per run."""
+    env = dict(os.environ)
+    if tools.get("pylib"):
+        env["PYTHONPATH"] = tools["pylib"] + os.pathsep + env.get("PYTHONPATH", "")
+    cmd = [tools["python"], os.path.join(REPO, "step6_finish", "fx_sprites.py"), kind, path]
+    r = subprocess.run(cmd, capture_output=True, text=True, env=env, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    log(f"[fx] sprites {kind}: exit {r.returncode} {r.stdout.strip()[-120:]} {r.stderr.strip()[-300:]}")
+    return r.returncode
+
+
 def _stock(run, e, rec, tools, log):
     p = os.path.join(run, e["src"])
+    if e.get("blend") == "over":
+        if not glob.glob(os.path.join(p, "*.png")):
+            shared = os.path.join(REPO, e["src"])
+            if glob.glob(os.path.join(shared, "*.png")):
+                shutil.copytree(shared, p, dirs_exist_ok=True)
+            else:
+                make_sprites(p, e["type"], tools, fps=rec["fps"], log=log)
+        if glob.glob(os.path.join(p, "*.png")):
+            return True
+        log(f"[fx] no {e['type']} sprites (needs numpy + OpenCV in tools.python / pylib): added glow stand-in instead")
+        e.update(blend="add", src=f"assets/fx/{e['type']}.mp4")
+        p = os.path.join(run, e["src"])
     if not os.path.exists(p):
         shared = os.path.join(REPO, e["src"])  # a library in the repo (assets/fx/) wins over the stand-in
         if os.path.exists(shared):
