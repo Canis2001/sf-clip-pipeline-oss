@@ -34,7 +34,14 @@ cmd = \"cd /content/w && rm -rf vin vup && mkdir -p vin && ffmpeg -loglevel erro
 subprocess.Popen([\"bash\", \"-c\", \"nohup bash -c \x27\" + cmd + \"\x27 >> /content/w/job.log 2>&1 &\"])
 print(\"UPVIDEO_LAUNCHED\")" ;;
 status) ex "import subprocess; print(subprocess.run('tail -n ${2:-25} /content/w/job.log; ls /content/w/out/fx/frames 2>/dev/null | wc -l', shell=True, capture_output=True, text=True).stdout)" ;;
-get) for i in 1 2 3; do $C download -s $S "/content/w/$2" "$3" 2>&1 | grep -q Downloaded && { echo "DL_OK $2 -> $3"; exit 0; }; echo "dl retry $i"; sleep 5; done; echo DL_FAIL ;;
+get) # downloads can stop short with a "Downloaded" message (24.9 of 32.8 MB, 2026-12-17): split into 8 MB parts, check sha256
+  P=/content/w/_parts; ex "import subprocess; print(subprocess.run('rm -rf $P && mkdir -p $P && split -b 8M -d /content/w/$2 $P/p && ls $P && sha256sum /content/w/$2', shell=True, capture_output=True, text=True).stdout)" > /tmp/cgi_parts.txt
+  want=$(grep -oE '^[0-9a-f]{64}' /tmp/cgi_parts.txt); T=$(mktemp -d)
+  for p in $(grep -E '^p[0-9]+$' /tmp/cgi_parts.txt); do
+    for i in 1 2 3 4; do $C download -s $S "$P/$p" "$T/$p" >/dev/null 2>&1; r=$(ex "import os; print(os.path.getsize('$P/$p'))" | grep -oE '^[0-9]+$'); [ "$(stat -c %s "$T/$p" 2>/dev/null)" = "$r" ] && break; echo "part $p retry $i"; sleep 5; done
+  done
+  cat $(ls -d "$T"/p* | sort) > "$3"; got=$(sha256sum "$3" | cut -c1-64)
+  [ -n "$want" ] && [ "$got" = "$want" ] && echo "DL_OK $2 -> $3 (sha256 ok)" || echo "DL_FAIL sha256 mismatch ($got vs $want)" ;;
 stop) $C sessions 2>&1 | grep -qw "$S" && $C stop -s $S 2>&1 | tail -3 || echo "no session $S (not stopping anything)" ;;
 *) sed -n 2,13p "$0" ;;
 esac

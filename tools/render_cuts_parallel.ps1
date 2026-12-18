@@ -14,8 +14,8 @@ $fps = if ($sl.fps) { [double]$sl.fps } else { 24 }
 # cut ranges in frames (shot start/end are seconds in the shotlist)
 $cuts = @(); $i = 0
 foreach ($s in $sl.shots) {
-  $a = [int][math]::Floor([double]$s.start * $fps) + 1; $b = [int][math]::Floor([double]$s.end * $fps)
-  $cuts += [pscustomobject]@{ n = $i; name = "C$($i+1)"; a = $a; b = $b; len = $b - $a + 1 }; $i++
+  $fa = [int][math]::Floor([double]$s.start * $fps) + 1; $fb = [int][math]::Floor([double]$s.end * $fps)   # not $b: PowerShell names ignore case, $b is $B (blender)
+  $cuts += [pscustomobject]@{ n = $i; name = "C$($i+1)"; a = $fa; b = $fb; len = $fb - $fa + 1 }; $i++
 }
 $cuts = $cuts | Sort-Object len -Descending          # heavy cuts first
 "CUTS " + (($cuts | % { "$($_.name):$($_.a)-$($_.b)" }) -join " ")

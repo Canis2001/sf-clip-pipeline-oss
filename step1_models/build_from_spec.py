@@ -25,6 +25,14 @@ paint_name = "paint_blue" if "blue" in AS else ("paint_yellow" if "yellow" in AS
 mats = {"dark": base["dark"], "window": base["window"], "engine": base["engine"],
         "paint": M.get(paint_name) or H.hull_paint(paint_name, srgb(pal.get("paint", (150, 150, 160)))),
         "trim": M.get(f"trim_{AS}") or H.simple(f"trim_{AS}", srgb(pal.get("trim", (120, 124, 130))), 0.8, 0.4)}
+mats["accent"] = M.get(f"accent_{AS}") or H.simple(f"accent_{AS}", srgb(tuple(pal.get("accent", (232, 236, 240)))[:3]), 0.1, 0.5)   # white stripes / light belly
+def _glow(name, col):
+    m = bpy.data.materials.new(name); m.use_nodes = True; N = m.node_tree.nodes
+    for n in list(N): N.remove(n)
+    o = N.new("ShaderNodeOutputMaterial"); e = N.new("ShaderNodeEmission")
+    e.inputs["Color"].default_value = (*col, 1); e.inputs["Strength"].default_value = 4.0
+    m.node_tree.links.new(e.outputs[0], o.inputs["Surface"]); return m
+mats["glow"] = M.get(f"glow_{AS}") or _glow(f"glow_{AS}", srgb(tuple(pal.get("glow", (90, 230, 255)))[:3]))   # cyan light lines
 char = M.get("char") or H.simple("char", (0.02, 0.018, 0.016), 0.2, 0.9)
 
 def mirrored(p):
