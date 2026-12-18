@@ -28,6 +28,9 @@ AUTO_STAGE = {"beam": "render", "shield": "render", "explosion": "render",
 FX_DUR = {"explosion": 1.2, "shockwave": 0.9, "flash": 0.35, "warp": 1.0, "debris": 1.5, "smoke": 2.5, "beam": 0.5, "shield": 0.6}
 
 
+PLAIN_CAMERAS = ("chase", "orbit", "fixed", "dolly", "track", "over_shoulder", "follow")
+
+
 def fx_stages(clip, sc, fx):
     out = {}
     for t in fx:
@@ -134,6 +137,10 @@ def decompose(run, clip, cfg_h):
             preset = "tension"
         if sl.get("shots") == "auto" and preset == "manual":
             preset = "classic"
+        # a camera taken from a reference video (match / baked) is the point of that scene: never re-cut it
+        if isinstance(sl.get("shots"), list) and not sc.get("cutting") and any(
+                s.get("camera", {}).get("type") not in PLAIN_CAMERAS for s in sl["shots"]):
+            preset = "manual"
         if preset in K.PRESETS:
             sl["shots"] = K.PRESETS[preset](sl, **sc.get("cutting_opts", {}))
         sl = K.bake(sl)  # over_shoulder / follow / auto lens -> per-frame numbers, same for sketch and Blender
