@@ -127,8 +127,15 @@ def decompose(run, clip, cfg_h):
         sl.setdefault("title", sc.get("summary", sid))
         sl["fps"], sl["resolution"] = fps, [rw, rh]
         from . import camera as K
-        if sl.get("shots") == "auto" or sc.get("cutting") == "auto":  # cut lengths follow the tension
-            sl["shots"] = K.auto_cut(sl, **sc.get("cutting_opts", {}))
+        # camera preset: "classic" (default) re-cuts every scene in the style of the first cut (v4): long shots, both
+        # ships in every frame, one lens per shot. "tension" = harness.camera.auto_cut. "manual" keeps the planner's shots.
+        preset = sc.get("cutting") or look.get("camera") or "classic"
+        if preset == "auto":
+            preset = "tension"
+        if sl.get("shots") == "auto" and preset == "manual":
+            preset = "classic"
+        if preset in K.PRESETS:
+            sl["shots"] = K.PRESETS[preset](sl, **sc.get("cutting_opts", {}))
         sl = K.bake(sl)  # over_shoulder / follow / auto lens -> per-frame numbers, same for sketch and Blender
         sl_path = os.path.join(run, "scenes", sid, "shotlist.json")
         save_json(sl_path, sl)

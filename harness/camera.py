@@ -245,3 +245,81 @@ def auto_cut(sl, attacker=None, target=None, long_s=3.0, short_s=1.2, fps=None):
         shots.append({"name": f"C{len(shots) + 1}", "start": round(t, 4), "end": round(end, 4), "camera": dict(pattern[i % 3])})
         t, i = end, i + 1
     return shots
+
+
+# ---- "classic": the camera of the first cut (v4), kept as the default ---------------------------------------------
+# What made v4 read well and later versions worse (measured side by side on 14 s): 5 shots of 2.5-4.5 s (v10: 8 shots,
+# 1.7 s average); every shot frames BOTH ships (v10: often one ship close up); one focal length per shot (v10: re-fitted
+# every frame, so the picture breathes); the camera keeps a distance of several ship lengths (v10: tight on the
+# attacker's shoulder, the target a dot). The classic preset writes plain chase / orbit / dolly / fixed shots in that
+# spirit, sized from the ships, with the lens chosen once per shot so both ships fit inside `fit` of the frame.
+CLASSIC = [  # (type, parameters in multiples of the ship sizes) in v4's order; offsets are [side, along travel, up]
+    ("dolly", {"from": [5.0, -16.0, 2.0], "to": [5.5, -4.0, 1.6]}),          # approach from behind and to the side
+    ("orbit", {"radius": 2.1, "height": 0.5, "deg_per_s": 15}),              # slow turn around the attacker
+    ("chase", {"offset": [-1.2, 3.5, 0.6], "shake": 0.5}),                   # ahead of the target, looking back at both
+    ("fixed", {"ahead": 1.0, "side": 4.0, "up": 1.5}),                       # wide, still, the ships pass through
+    ("chase", {"offset": [-2.5, -17.0, 1.8], "shake": 0.35}),                # long lens from far behind
+]
+
+
+def _fixed_lens(sl, shot, subjects, fit, lo=28.0, hi=120.0, fps=None):
+    m = Motion(sl)
+    n = 6
+    need = hi
+    for k in range(n + 1):
+        t = shot["start"] + (shot["end"] - shot["start"]) * k / n
+        cp, la, _ = m.camera(shot, min(t, shot["end"] - 1e-3))
+        need = min(need, lens_to_fit(cp, la, [(m.pos(a, t), float(sl["actors"][a].get("size", 20)) / 2) for a in subjects],
+                                     fit, lo=lo, hi=hi))
+    return round(need, 1)
+
+
+def classic_cut(sl, attacker=None, target=None, min_s=2.5, max_s=4.5, fit=0.85, fps=None):
+    """v4-style shots: long cuts (shorter only near fire, never under `min_s`), both ships in every frame, a fixed
+    lens per shot. Returns plain shots (chase / orbit / dolly / fixed) that every renderer already understands."""
+    fps = fps or sl.get("fps", 24)
+    m = Motion(sl)
+    ships = [a for a, v in sl["actors"].items() if v.get("shape") == "ship"]
+    fire = sl.get("fire", [])
+    attacker = attacker or (fire[0]["from"] if fire else ships[0])
+    target = target or (fire[0]["to"] if fire else (ships[1] if len(ships) > 1 else ships[0]))
+    both = [attacker, target] if attacker != target else [target]
+    sa, st = float(sl["actors"][attacker].get("size", 20)), float(sl["actors"][target].get("size", 20))
+    shots, t, i, dur = [], 0.0, 0, sl["duration_s"]
+    while t < dur - 1e-6:
+        L = max_s - (max_s - min_s) * tension(sl, t + 0.5)
+        end = min(dur, round((t + L) * fps) / fps)
+        if 0 < dur - end < min_s:  # no short sliver at the end: share what is left between the last two shots
+            end = dur if dur - t <= max_s else round((t + (dur - t) / 2) * fps) / fps
+        typ, p = CLASSIC[i % len(CLASSIC)]
+        mid = (t + end) / 2
+        if typ == "dolly":
+            f, side, up = _basis(m.vel(target, t))
+            p0 = mul(add(m.pos(attacker, t), m.pos(target, t)), 0.5)
+            p1 = mul(add(m.pos(attacker, end), m.pos(target, end)), 0.5)
+            s = max(sa, st)
+            cam = {"type": "dolly", "from": add(p0, add(add(mul(side, p["from"][0] * s), mul(f, p["from"][1] * s)), mul(up, p["from"][2] * s))),
+                   "to": add(p1, add(add(mul(side, p["to"][0] * s), mul(f, p["to"][1] * s)), mul(up, p["to"][2] * s)))}
+        elif typ == "orbit":
+            cam = {"type": "orbit", "target": attacker, "radius": round(p["radius"] * sa * 1.0, 2), "height": round(p["height"] * sa, 2),
+                   "start_deg": 210 + 70 * i, "deg_per_s": p["deg_per_s"]}
+        elif typ == "chase":
+            cam = {"type": "chase", "target": target, "offset": [round(v * st, 2) for v in p["offset"]], "shake": p["shake"]}
+        else:  # fixed, placed ahead of the target's path at mid-shot so the ships cross the frame
+            f, side, up = _basis(m.vel(target, mid))
+            pm = m.pos(target, mid)
+            s = max(sa, st)
+            cam = {"type": "fixed", "pos": add(pm, add(add(mul(f, p["ahead"] * s), mul(side, p["side"] * s)), mul(up, p["up"] * s)))}
+        cam["look_at"] = list(both)
+        if "from" in cam:
+            cam["from"], cam["to"] = [round(v, 2) for v in cam["from"]], [round(v, 2) for v in cam["to"]]
+        if "pos" in cam:
+            cam["pos"] = [round(v, 2) for v in cam["pos"]]
+        shot = {"name": f"C{len(shots) + 1} {typ}", "start": round(t, 4), "end": round(end, 4), "camera": cam}
+        cam["lens"] = _fixed_lens(sl, shot, both, fit, fps=fps)
+        shots.append(shot)
+        t, i = end, i + 1
+    return shots
+
+
+PRESETS = {"classic": classic_cut, "tension": auto_cut}  # "classic" is the default (harness.plan / cine pass)
