@@ -1,6 +1,7 @@
 """Harness tests: no Blender, no GPU, no network. Run: python -m unittest discover tests"""
 import copy
 import http.server
+import glob
 import json
 import math
 import os
@@ -344,7 +345,9 @@ class FxStage(unittest.TestCase):
         logs = []
         _, s = run.run_jobs(d, h, tools, log=logs.append)
         self.assertEqual(s["failed"], [], "\n".join(logs))
-        self.assertTrue(os.path.exists(os.path.join(d, "assets/fx/explosion.mp4")))  # procedural stand-in was made
+        # the explosion comes either as cel sprites (step6_finish/fx_sprites.py, needs OpenCV) or as the glow stand-in
+        sprites = glob.glob(os.path.join(d, "assets/fx/explosion_rgba/*.png"))
+        self.assertTrue(sprites or os.path.exists(os.path.join(d, "assets/fx/explosion.mp4")), logs)
         self.assertTrue(any("edit-layer effects" in line and "comp:S1" in line and "+ 0 " not in line for line in logs), logs)
 
 
