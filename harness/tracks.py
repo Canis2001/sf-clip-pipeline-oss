@@ -24,13 +24,22 @@ from .core import load_json, save_json
 from .sketch import add, cross, mul, norm, sub
 
 
+def z_up(p):
+    """Camera-frame axes (x right, y up, -z ahead) -> the harness world (x right, y ahead, z up)."""
+    return [p[0], -p[2], p[1]]
+
+
 def load(path):
     d = load_json(path)
     if "objects" not in d and "actors" in d:  # older rough/trajectory.json: actors {name: [[x,y,z]...]}
         d["objects"] = {n: {"shape": "ship", "pos": p} for n, p in d["actors"].items()}
     objs = d["objects"]
+    if "cams" in d and d.get("axes") != "z_up":  # lift3d's scene3d.json: camera-at-frame-0 axes (y up, looking down -z)
+        for o in objs.values():
+            o["pos"] = [z_up(p) for p in o["pos"]]
     n = max(len(o["pos"]) for o in objs.values())
     return {"format": "sfcp.tracks/1", "fps": d.get("fps", 24), "frames": d.get("frames", n), "objects": objs,
+            **({"axes": "z_up"} if "cams" in d else {}),
             **({"camera": d["camera"]} if "camera" in d else {}),
             **{k: d[k] for k in ("cams", "lens", "W", "H", "sensor") if k in d}}
 

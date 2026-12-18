@@ -78,7 +78,11 @@ class LocalExecutor(Executor):
         with open(logf, "w", encoding="utf-8") as f:
             f.write(" ".join(map(str, argv)) + "\n\n")
             f.flush()
-            rc = subprocess.run(argv, stdout=f, stderr=subprocess.STDOUT, cwd=REPO).returncode
+            env = dict(os.environ)
+            if self.tools.get("pylib"):  # OpenCV / NumPy for Blender's own Python and the frame tools
+                env["PYTHONPATH"] = self.tools["pylib"] + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
+            rc = subprocess.run(argv, stdout=f, stderr=subprocess.STDOUT, cwd=REPO, env=env,
+                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode
         ok = rc == 0 and outputs_exist(self.run, job)
         return _ok(job, self.run, "done" if ok else "failed", note=f"exit {rc}", log=os.path.relpath(logf, self.run))
 

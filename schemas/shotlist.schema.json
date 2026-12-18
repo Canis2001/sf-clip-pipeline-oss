@@ -49,13 +49,13 @@
       "items": {"type": "object", "required": ["start", "end", "camera"],
                 "properties": {"name": {"type": "string"}, "start": {"type": "number"}, "end": {"type": "number"},
                                "camera": {"type": "object", "required": ["type"],
-                                          "properties": {"type": {"enum": ["chase", "orbit", "fixed", "dolly"]},
+                                          "properties": {"type": {"enum": ["chase", "orbit", "fixed", "dolly", "track", "over_shoulder", "follow", "baked"]},
                                                          "target": {"type": "string"}, "offset": {"$ref": "#/$defs/vec3"},
                                                          "radius": {"type": "number"}, "height": {"type": "number"},
                                                          "start_deg": {"type": "number"}, "deg_per_s": {"type": "number"},
                                                          "pos": {"$ref": "#/$defs/vec3"}, "from": {"$ref": "#/$defs/vec3"}, "to": {"$ref": "#/$defs/vec3"},
                                                          "look_at": {"description": "actor name, list of actor names (midpoint) or [x,y,z]"},
-                                                         "lens": {"type": "number", "exclusiveMinimum": 0}, "shake": {"type": "number", "minimum": 0}}}}}
+                                                         "lens": {"description": "mm, or \"auto\" (harness/camera.py)"}, "shake": {"type": "number", "minimum": 0}}}}}
     }
   },
   "$defs": {

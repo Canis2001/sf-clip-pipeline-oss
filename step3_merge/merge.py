@@ -19,6 +19,11 @@ with bpy.data.libraries.load(MODELS, link=False) as (src, dst):
 col = bpy.data.collections.new("HERO_SHIPS"); sc.collection.children.link(col)
 for ob in dst.objects: col.objects.link(ob)
 ships = {o.name: o for o in dst.objects}
+ABSENT = []
+for nm in ("blue", "yellow"):  # a scene may hold only one hero (an opening or a closing shot): park a stand-in far away
+    if nm not in sc.objects:
+        bpy.ops.mesh.primitive_cube_add(size=200, location=(0, 0, -1.0e6)); ph_ = bpy.context.active_object; ph_.name = nm
+        ABSENT.append(nm)
 blue_proxy, yellow_proxy = sc.objects["blue"], sc.objects["yellow"]
 for pre, proxy in (("yellow", yellow_proxy), ("blue", blue_proxy)):
     s = max(proxy.dimensions)
@@ -26,7 +31,19 @@ for pre, proxy in (("yellow", yellow_proxy), ("blue", blue_proxy)):
         ob = ships[n]; ob.location = tuple(v * s for v in ob.get("rest", (0, 0, 0))); ob.parent = proxy; ob.matrix_parent_inverse = Matrix.Identity(4); ob.scale = (s, s, s)
     proxy.hide_render = True; proxy.display_type = "WIRE"
     proxy["hero_size"] = s
-print("MERGED", {n: tuple(round(v, 1) for v in o.matrix_world.translation) for n, o in ships.items()})
+# escorts and other extra ships in the shotlist (esc1, esc2, ...): a copy of the yellow hull at the proxy's size, same faction
+for proxy in [o for o in sc.objects if o.type == "MESH" and o.name.lower().startswith(("esc", "wing", "fighter"))]:
+    s = max(proxy.dimensions)
+    for n in ("yellow_hero", "yellow_engine_glow"):
+        if n in ships:
+            c = ships[n].copy(); c.animation_data_clear(); col.objects.link(c); c.name = f"{proxy.name}_{n}"
+            c.parent = proxy; c.matrix_parent_inverse = Matrix.Identity(4)
+            c.location = tuple(v * s for v in ships[n].get("rest", (0, 0, 0))); c.scale = (s, s, s)
+    proxy.hide_render = True; proxy.display_type = "WIRE"
+for nm in ABSENT:  # its ship stays in the file (later steps look it up) but never renders
+    for ob in [o for o in sc.objects if o.name.startswith(nm + "_")]: ob.hide_render = True
+    sc.objects[nm]["absent"] = True
+print("MERGED", "absent:", ABSENT, {n: tuple(round(v, 1) for v in o.matrix_world.translation) for n, o in ships.items()})
 
 # ---- planet: smooth + subdivided (no visible facets), banded surface, dark night side, thin atmosphere rim
 pl = sc.objects.get("planet1")

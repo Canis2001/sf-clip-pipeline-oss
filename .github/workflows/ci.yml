@@ -17,7 +17,7 @@ jobs:
       - name: Harness (clip schema + unit and end-to-end tests with stand-in Blender, no GPU or network)
         run: |
           sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg >/dev/null
-          pip install -q opentimelineio
+          pip install -q opentimelineio opencv-contrib-python-headless scipy
           python -c "import json,jsonschema; jsonschema.validate(json.load(open('examples/harness_demo/clip.json',encoding='utf-8')), json.load(open('schemas/clip.schema.json'))); print('clip schema OK')"
           python -m unittest discover -v tests
       - name: Benchmarks (camera framing, recompute correctness, speed; fails under the floors in harness/bench.py)

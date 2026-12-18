@@ -4,7 +4,8 @@
 # usage: python tools/validate_shotlist.py <shotlist.json> [more.json ...]
 import json, sys
 
-NEED = {"chase": ["target"], "orbit": ["target", "radius"], "fixed": ["pos"], "dolly": ["from", "to"]}
+NEED = {"chase": ["target"], "orbit": ["target", "radius"], "fixed": ["pos"], "dolly": ["from", "to"], "track": ["target"],
+        "over_shoulder": ["attacker", "target"], "follow": ["target"], "baked": ["frames"]}  # smart types: harness/camera.py
 
 def vec3(v): return isinstance(v, list) and len(v) == 3 and all(isinstance(x, (int, float)) for x in v)
 
@@ -43,7 +44,8 @@ def check(sl):
         if t not in NEED: err.append(f"shot {nm}: camera.type must be one of {sorted(NEED)}"); continue
         for k in NEED[t]:
             if k not in c: err.append(f"shot {nm}: {t} camera needs '{k}'")
-        known(c.get("target"), f"shot {nm}.target")
+        known(c.get("target"), f"shot {nm}.target"); known(c.get("attacker"), f"shot {nm}.attacker")
+        for w in c.get("with", []) if isinstance(c.get("with"), list) else []: known(w, f"shot {nm}.with")
         la = c.get("look_at")
         if isinstance(la, str): known(la, f"shot {nm}.look_at")
         elif isinstance(la, list) and la and isinstance(la[0], str): [known(x, f"shot {nm}.look_at") for x in la]

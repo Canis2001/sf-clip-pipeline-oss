@@ -57,6 +57,29 @@ def deep_merge(base, over):
     return out
 
 
+def find_blender():
+    """blender on PATH, else the newest standard install (what sfcp.config.example.json promises)."""
+    import glob
+    hit = shutil.which("blender")
+    if hit:
+        return hit
+    pats = [r"C:\Program Files\Blender Foundation\Blender *\blender.exe",
+            "/Applications/Blender.app/Contents/MacOS/Blender", "/opt/blender*/blender", "/snap/bin/blender"]
+    found = [p for pat in pats for p in glob.glob(pat)]
+    def ver(p):
+        m = re.search(r"Blender (\d+)\.(\d+)", p)
+        return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+    return max(found, key=ver) if found else "blender"
+
+
+def blender_python(blender):
+    """The Python bundled with that Blender (every OS user can run it, e.g. an agent account)."""
+    import glob
+    root = os.path.dirname(os.path.abspath(blender))
+    hits = glob.glob(os.path.join(root, "*", "python", "bin", "python*.exe" if os.name == "nt" else "python3*"))
+    return sorted(hits)[-1] if hits else None
+
+
 def load_config(path=None):
     """env > sfcp.config.json ("harness" section) > defaults. Returns (tools, harness)."""
     path = path or os.environ.get("SFCP_CONFIG") or os.path.join(REPO, "sfcp.config.json")
@@ -65,12 +88,17 @@ def load_config(path=None):
     if os.environ.get("OPENCLAW_URL"):
         h["openclaw"]["url"] = os.environ["OPENCLAW_URL"]
     tools = {
-        "blender": os.environ.get("SFCP_BLENDER") or raw.get("blender") or shutil.which("blender") or "blender",
-        "python": os.environ.get("SFCP_PYTHON") or raw.get("python") or sys.executable,
+        "blender": os.environ.get("SFCP_BLENDER") or raw.get("blender") or find_blender(),
         "ffmpeg": os.environ.get("SFCP_FFMPEG") or h.get("ffmpeg") or shutil.which("ffmpeg") or "ffmpeg",
         "colab_cli": os.environ.get("COLAB_CLI") or raw.get("colab_cli") or "",
         "colab_session": os.environ.get("COLAB_SESSION") or raw.get("colab_session") or "cgi",
     }
+    tools["python"] = (os.environ.get("SFCP_PYTHON") or raw.get("python")
+                       or (blender_python(tools["blender"]) if os.path.exists(tools["blender"]) else None) or sys.executable)
+    pylib = os.environ.get("SFCP_PYLIB") or raw.get("pylib") or ""
+    if pylib and not os.path.isabs(pylib):
+        pylib = os.path.join(REPO, pylib)
+    tools["pylib"] = pylib if pylib and os.path.isdir(pylib) else ""
     return tools, h
 
 

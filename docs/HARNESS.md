@@ -321,6 +321,33 @@ python -m harness tune runs/x "..." --go            # patch and run
 
 The remark is also recorded in the critique log and wiki. The MCP tool `tune` does the same for an agent.
 
+## From a reference video to a finished clip (the agent loop over MCP)
+
+The whole loop runs through MCP tools, so an agent (Claude, NullClaw, OpenClaw) can take any reference video to a finished
+clip without a person driving each step. The reference is only studied: what reaches the output is motion, timing and
+staging, written down as features; designs stay original. Use footage you have the rights to study.
+
+| step | tool | what the agent gets back |
+|---|---|---|
+| look | `video_study(run, video)` | cuts (scene changes), contact sheet and a frame per cut **as images** |
+| look closer | `video_frames(run, video, times)` | frames at those times, as images |
+| measure (optional) | `video_track(run, video, cut, tags)` | 3D tracks of the tagged objects in that cut (OpenCV + SciPy) |
+| write features | `features_write(run, features)` | clip.json + jobs; framing report per cut (share inside the central 80%) |
+| rough | `storyboard(run)`, `run_jobs(run, phase="rough")`, `lock_rough(run)` | stick-figure board, trajectories |
+| look | `run_jobs(run)` (or `restyle(run, pack)` for another look on the same rough) | renders, comp, edit |
+| finish | `finish_set(run, items)` | telops / cut-ins / effects; only the edit is redone |
+| judge | `result(run)` | final path, a contact sheet of it **as an image**, framing report, jobs not done |
+
+`features.json` (see `harness/features.py`): actors, and per reference cut `start`/`end`, `summary`, `motion`
+(pursuit | pass | cross | orbit | formation | still, used when there are no tracks) or `tracks`, `camera`
+(`match` = the reference camera's rotation and lens from the tracks; or over_shoulder | follow | orbit | fixed),
+`attacker` / `target` / `with`, `events` (fire), `fx`, `telop`, `state`. Each reference cut becomes one scene, so the
+finished clip keeps the reference's rhythm. Tracks from `lift3d` are turned into the harness world (z up) on load.
+
+The loop is tested end to end on synthetic videos (`tests/test_reference_loop.py`): three cuts -> features -> rough ->
+lock -> look -> edit -> result, and a tracked cut whose `match` camera keeps both objects inside the frame.
+Tracking needs `opencv-contrib-python` (CSRT tracker; plain `opencv-python` falls back to MIL, which drifts) and `scipy`.
+
 ## Benchmarks
 
 `python -m harness bench` (CI runs it with `--check`) needs no Blender or GPU:

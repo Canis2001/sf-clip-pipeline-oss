@@ -121,6 +121,8 @@ def camera_at(t):
     elif typ == "orbit":
         ang = math.radians(c.get("start_deg", 0) + c.get("deg_per_s", 20) * ts)
         cp = resolve(c["target"], t) + Vector((math.cos(ang) * c["radius"], math.sin(ang) * c["radius"], c.get("height", 0)))
+    elif typ == "track":  # follows the target at a fixed world-space offset (target-relative, no roll with the ship)
+        cp = pos(c["target"], t) + Vector(c.get("offset", (0, -60, 15)))
     elif typ == "dolly":
         u = ts / max(shot["end"] - shot["start"], 1e-6); cp = Vector(c["from"]).lerp(Vector(c["to"]), u * u * (3 - 2 * u))
     else: raise ValueError("unknown camera type " + typ)
