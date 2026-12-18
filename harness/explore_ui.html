@@ -3,176 +3,418 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ラフを選ぶ — sfcp explorer</title>
+<title>ラフ選択</title>
 <style>
-  :root { --bg:#0c1016; --panel:#141a23; --line:#263042; --ink:#dfe6f0; --dim:#8794a8; --acc:#f0c040; --cy:#7fe0ff; }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.55 system-ui, "Hiragino Sans", "Yu Gothic UI", sans-serif; }
-  header { display:flex; align-items:baseline; gap:16px; padding:14px 24px; border-bottom:1px solid var(--line); }
-  header h1 { font-size:16px; margin:0; letter-spacing:.04em; }
-  .crumbs { color:var(--dim); font-size:13px; overflow-x:auto; white-space:nowrap; }
-  .crumbs b { color:var(--ink); font-weight:600; }
-  main { padding:20px 24px 60px; max-width:1500px; }
-  h2 { font-size:13px; color:var(--dim); font-weight:600; letter-spacing:.08em; margin:22px 0 10px; }
-  textarea, input, select { background:#0a0d12; color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:8px 10px; font:inherit; }
-  textarea { width:100%; min-height:70px; }
-  button { background:#1d2533; color:var(--ink); border:1px solid #33405a; border-radius:6px; padding:7px 12px; font:inherit; cursor:pointer; }
-  button:hover { border-color:var(--acc); }
-  button.go { background:var(--acc); color:#16130a; border-color:var(--acc); font-weight:600; }
-  .q { margin:12px 0; } .q .t { color:var(--dim); margin-bottom:6px; }
-  .chips { display:flex; gap:8px; flex-wrap:wrap; }
-  .chip { padding:6px 12px; border:1px solid var(--line); border-radius:999px; cursor:pointer; user-select:none; }
-  .chip.on { border-color:var(--acc); color:var(--acc); }
-  .current { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; }
-  .current .sv { overflow-x:auto; }
-  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:10px; }
-  .cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(440px, 1fr)); gap:14px; }
-  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; display:flex; flex-direction:column; gap:8px; }
-  .card .sv img { display:block; width:100%; height:auto; } .current .sv img { display:block; max-width:none; }
-  .label { font-weight:600; } .why { color:var(--dim); font-size:13px; }
-  .badge { font-size:11px; padding:1px 7px; border-radius:4px; border:1px solid var(--line); color:var(--dim); margin-left:6px; }
-  .badge.ai { color:var(--cy); border-color:#2b6070; } .badge.auto { color:var(--acc); border-color:#6a5a20; }
-  .pane { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; margin-top:14px; }
-  pre { white-space:pre-wrap; background:#0a0d12; border:1px solid var(--line); border-radius:6px; padding:10px; max-height:260px; overflow:auto; font-size:12px; }
-  .refs { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:10px; }
-  .ref { border:1px solid var(--line); border-radius:8px; padding:8px; font-size:13px; }
-  .ref img { width:100%; height:110px; object-fit:cover; border-radius:4px; background:#0a0d12; }
-  .ok { color:#8fd18f; } .warn { color:#e8a85a; }
-  .hist { display:flex; gap:6px; flex-wrap:wrap; } .hist button { font-size:12px; padding:4px 8px; }
-  .err { color:#ff8a8a; }
-  a { color:var(--cy); }
+  :root {
+    --bg:#eef2f8; --surface:#ffffff; --ink:#0d1a2d; --sub:#5b6b82; --hair:#dbe2ec; --hair2:#c7d2e2;
+    --blue:#2747ff; --blue-soft:#e6eaff; --teal:#00a896; --teal-soft:#dcf5f1; --warn:#b4561d; --err:#c2253f;
+    --f-latin:"Bahnschrift", "DIN Alternate", "Barlow", "Segoe UI";
+    --f-jp:"BIZ UDPGothic", "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif;
+    --r:14px;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; min-height:100%; }
+  body { background:var(--bg); color:var(--ink); font:15px/1.65 var(--f-latin), var(--f-jp); -webkit-font-smoothing:antialiased; }
+  button, input, textarea, select { font:inherit; color:inherit; }
+  :focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+
+  .app { display:grid; grid-template-columns:minmax(0,1fr) 340px; min-height:100vh; }
+  @media (max-width:1100px) { .app { grid-template-columns:1fr; } .rail { display:none; } }
+  .thread { padding:28px clamp(16px, 4vw, 56px) 190px; max-width:1180px; width:100%; margin:0 auto; }
+  .top { display:flex; align-items:center; gap:12px; margin-bottom:28px; }
+  .mark { width:26px; height:26px; border-radius:8px; background:var(--ink); display:grid; place-items:center; }
+  .mark svg { width:16px; height:16px; }
+  .top b { font-weight:600; font-stretch:semi-condensed; letter-spacing:.02em; font-size:16px; }
+  .top span { color:var(--sub); font-size:13px; font-variant-numeric:tabular-nums; margin-left:auto; }
+
+  /* messages */
+  .msg { margin:0 0 22px; max-width:72ch; }
+  .msg.me { margin-left:auto; background:var(--ink); color:#fff; padding:10px 16px; border-radius:var(--r) var(--r) 4px var(--r); width:fit-content; }
+  .msg.ai { display:grid; grid-template-columns:26px 1fr; gap:12px; align-items:start; }
+  .msg.ai .who { width:26px; height:26px; border-radius:8px; background:linear-gradient(135deg, var(--blue), var(--teal)); }
+  .msg.ai .who.busy { animation:pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity:.45; } }
+  .msg.ai p { margin:2px 0 0; }
+  .caret::after { content:""; display:inline-block; width:2px; height:1em; background:var(--blue); vertical-align:-2px; margin-left:2px; animation:blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity:0; } }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin:-8px 0 24px 38px; }
+  .chip { border:1px solid var(--hair2); background:var(--surface); border-radius:999px; padding:6px 14px; cursor:pointer; transition:border-color .15s, background .15s; }
+  .chip:hover { border-color:var(--blue); }
+  .chip[aria-pressed="true"] { background:var(--blue); border-color:var(--blue); color:#fff; }
+
+  /* candidates */
+  .cands { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:18px; margin:4px 0 30px 38px; }
+  .cand { background:var(--surface); border-radius:var(--r); box-shadow:0 1px 0 var(--hair), 0 12px 32px -18px rgba(13,26,45,.25);
+          overflow:hidden; display:flex; flex-direction:column; transition:transform .2s, box-shadow .2s; }
+  .cand:hover { transform:translateY(-2px); box-shadow:0 1px 0 var(--hair), 0 18px 40px -18px rgba(39,71,255,.35); }
+  .cand.in { animation:rise .55s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes rise { from { opacity:0; transform:translateY(14px) scale(.98); } }
+  .vf { position:relative; aspect-ratio:16/9; background:#fff; border-bottom:1px solid var(--hair); }
+  .vf img.frame { position:absolute; inset:0; width:100%; height:100%; }
+  .vf .guide { position:absolute; inset:9% 7%; border:1px dashed rgba(39,71,255,.22); border-radius:2px; pointer-events:none; }
+  .vf .tc { position:absolute; left:12px; bottom:10px; font-size:12px; color:var(--sub); font-variant-numeric:tabular-nums; background:rgba(255,255,255,.85); padding:0 6px; border-radius:4px; }
+  .vf img.map { position:absolute; right:10px; top:10px; width:74px; height:74px; background:rgba(238,242,248,.9); border-radius:8px; }
+  .shots { display:flex; gap:4px; padding:8px 12px 0; }
+  .shots button { border:0; background:none; padding:3px 9px; border-radius:6px; color:var(--sub); font-size:13px; cursor:pointer; font-variant-numeric:tabular-nums; }
+  .shots button[aria-pressed="true"] { background:var(--blue-soft); color:var(--blue); }
+  .cand .body { padding:8px 16px 14px; display:flex; flex-direction:column; gap:4px; flex:1; }
+  .cand h3 { margin:0; font-size:19px; font-weight:600; font-stretch:semi-condensed; display:flex; align-items:center; gap:8px; }
+  .tag { font-size:11px; font-weight:600; border-radius:5px; padding:1px 7px; background:#edf1f7; color:var(--sub); }
+  .tag.ai { background:var(--teal-soft); color:#007a6d; }
+  .cand p { margin:0; color:var(--sub); font-size:14px; }
+  .cand .acts { display:flex; gap:6px; margin-top:auto; padding-top:10px; flex-wrap:wrap; }
+  .btn { border:1px solid var(--hair2); background:var(--surface); border-radius:9px; padding:6px 12px; cursor:pointer; font-size:14px; transition:border-color .15s, background .15s; }
+  .btn:hover { border-color:var(--ink); }
+  .btn.go { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .btn.go:hover { background:var(--blue); border-color:var(--blue); }
+  .likebox { display:none; gap:6px; padding:0 16px 14px; flex-wrap:wrap; }
+  .likebox.open { display:flex; }
+  .field { border:1px solid var(--hair2); background:#fff; border-radius:9px; padding:7px 10px; }
+  .likebox .field.note { flex:1; min-width:150px; }
+
+  /* earlier rounds collapse to a strip */
+  .strip { display:flex; gap:10px; margin:0 0 26px 38px; overflow-x:auto; padding-bottom:4px; }
+  .mini { flex:0 0 168px; background:var(--surface); border-radius:10px; overflow:hidden; border:2px solid transparent; cursor:pointer; text-align:left; padding:0; }
+  .mini.chosen { border-color:var(--blue); }
+  .mini img { display:block; width:100%; aspect-ratio:16/9; border-bottom:1px solid var(--hair); }
+  .mini span { display:block; padding:5px 9px; font-size:13px; }
+
+  /* generating */
+  .skel .vf { background:linear-gradient(100deg, #fff 30%, #eef2fb 45%, #fff 60%) 0/250% 100%; animation:sheen 1.4s linear infinite; }
+  .skel .vf svg { position:absolute; inset:0; width:100%; height:100%; }
+  .skel .vf path { fill:none; stroke:#9fb0d8; stroke-width:1.5; stroke-dasharray:420; stroke-dashoffset:420; animation:sketch 1.6s ease-in-out infinite; }
+  @keyframes sheen { to { background-position:-250% 0; } }
+  @keyframes sketch { 60%, 100% { stroke-dashoffset:0; } }
+  .skel .body i { display:block; height:12px; border-radius:6px; background:#edf1f7; margin:6px 0; }
+
+  /* panels (AI request, references, decision) */
+  .panel { background:var(--surface); border-radius:var(--r); padding:18px 20px; margin:0 0 26px 38px; box-shadow:0 1px 0 var(--hair); }
+  .panel h2 { margin:0 0 6px; font-size:17px; font-weight:600; }
+  .panel p { margin:0 0 10px; color:var(--sub); max-width:72ch; }
+  pre { white-space:pre-wrap; background:#f6f8fc; border:1px solid var(--hair); border-radius:10px; padding:12px; max-height:220px; overflow:auto; font:12.5px/1.55 Consolas, "BIZ UDGothic", monospace; }
+  textarea.field { width:100%; min-height:90px; }
+  .refs { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:12px; }
+  .ref { border:1px solid var(--hair); border-radius:10px; padding:10px; }
+  .ref img { width:100%; height:104px; object-fit:cover; border-radius:6px; background:#f6f8fc; display:block; margin-bottom:8px; }
+  .ref a { color:var(--ink); font-weight:600; }
+  .ref small { display:block; color:var(--sub); }
+  .ok { color:#0b7a55; } .warn { color:var(--warn); } .err { color:var(--err); }
+
+  /* composer */
+  .composer { position:fixed; left:0; right:340px; bottom:22px; display:flex; justify-content:center; pointer-events:none; }
+  @media (max-width:1100px) { .composer { right:0; } }
+  .bar { pointer-events:auto; width:min(860px, calc(100% - 32px)); background:rgba(255,255,255,.9); backdrop-filter:blur(14px);
+         border-radius:18px; padding:10px 10px 10px 18px; box-shadow:0 0 0 1px var(--hair), 0 20px 50px -20px rgba(13,26,45,.35); position:relative; }
+  .bar.busy::before { content:""; position:absolute; inset:-1.5px; border-radius:19.5px; padding:1.5px; z-index:-1;
+    background:conic-gradient(from var(--a, 0deg), var(--blue), var(--teal), var(--blue)); animation:spin 2s linear infinite; }
+  @property --a { syntax:"<angle>"; inherits:false; initial-value:0deg; }
+  @keyframes spin { to { --a:360deg; } }
+  .bar .ctx { font-size:12px; color:var(--sub); margin-bottom:4px; }
+  .bar .ctx b { color:var(--blue); font-weight:600; }
+  .bar .row { display:flex; gap:8px; align-items:flex-end; }
+  .bar textarea { flex:1; border:0; outline:0; resize:none; background:transparent; min-height:28px; max-height:140px; padding:4px 0; font-size:16px; }
+  .send { width:40px; height:40px; border-radius:12px; border:0; background:var(--ink); color:#fff; cursor:pointer; display:grid; place-items:center; }
+  .send:hover { background:var(--blue); }
+  .send svg { width:18px; height:18px; }
+  .bar .tools { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+  .bar .tools .btn { font-size:13px; padding:5px 11px; }
+  .bar .tools .btn.decide { margin-left:auto; border-color:var(--blue); color:var(--blue); }
+
+  /* first screen */
+  .hero { min-height:calc(100vh - 120px); display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:0 20px; }
+  .hero h1 { font-size:clamp(34px, 5vw, 54px); line-height:1.1; margin:0 0 10px; font-weight:600; font-stretch:semi-condensed; letter-spacing:-.005em; }
+  .hero p { color:var(--sub); margin:0 0 30px; max-width:46ch; }
+  .hero .bar { position:static; }
+  .hero .eg { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:16px; }
+
+  /* rail: branches */
+  .rail { background:var(--surface); border-left:1px solid var(--hair); position:sticky; top:0; height:100vh; display:flex; flex-direction:column; }
+  .rail h2 { font-size:14px; font-weight:600; margin:22px 22px 4px; }
+  .rail .hint { font-size:12px; color:var(--sub); margin:0 22px 12px; }
+  .graph { flex:1; overflow:auto; padding:6px 6px 10px; }
+  .graph .edge { fill:none; stroke:var(--hair2); stroke-width:1.4; }
+  .graph .edge.path { stroke:var(--blue); stroke-width:2.4; }
+  .graph .edge.new { stroke-dasharray:400; stroke-dashoffset:400; animation:draw .7s ease-out forwards; }
+  @keyframes draw { to { stroke-dashoffset:0; } }
+  .graph .node { cursor:pointer; }
+  .graph .node circle { fill:#fff; stroke:var(--hair2); stroke-width:2; transition:r .15s; }
+  .graph .node.ai circle { stroke:var(--teal); }
+  .graph .node.path circle { fill:var(--blue); stroke:var(--blue); }
+  .graph .node.cur circle { r:8; stroke-width:4; stroke:var(--blue-soft); fill:var(--blue); }
+  .graph .node text { fill:var(--sub); font-size:13px; }
+  .graph .node.cur text { font-weight:600; fill:var(--blue); }
+  .graph .node.path text, .graph .node.kid text { fill:var(--ink); }
+  .graph .node:hover text { fill:var(--blue); }
+  .legend { display:flex; gap:14px; font-size:12px; color:var(--sub); padding:12px 22px 18px; border-top:1px solid var(--hair); }
+  .legend i { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; vertical-align:-1px; border:2px solid var(--hair2); }
+  .legend i.p { background:var(--blue); border-color:var(--blue); } .legend i.a { border-color:var(--teal); }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
 </style>
 </head>
 <body>
-<header><h1>ラフを選ぶ</h1><div class="crumbs" id="crumbs"></div></header>
-<main id="app">読み込み中…</main>
+<div id="root"></div>
 <script>
-const $ = (h) => { const t = document.createElement("template"); t.innerHTML = h.trim(); return t.content.firstChild; };
+const $ = (h) => { const t = document.createElement("template"); t.innerHTML = h.trim(); return t.content.firstElementChild; };
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = (t) => Number(t).toFixed(1);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SEND = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>`;
 async function api(path, body) {
   const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
   const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j;
 }
-let S = null, answers = {};
-const app = document.getElementById("app");
-const sourceName = { template: "質問から", auto: "自動", ai: "AI" };
+let S = null, seen = new Set(), typed = new Set(), busy = false;
+const root = document.getElementById("root");
+const kidsOf = (id) => Object.values(S.nodes).filter((n) => n.parent === id);
+const tagName = { template: "質問から", auto: "自動", ai: "AI" };
 
-async function load() { S = await api("/api/state"); render(); }
+async function stream(el, text) {  // types the assistant's line, once per message
+  if (calm || typed.has(text)) { el.textContent = text; return; }
+  typed.add(text); el.classList.add("caret");
+  for (let i = 1; i <= text.length; i++) { el.textContent = text.slice(0, i); await sleep(14); }
+  el.classList.remove("caret");
+}
+function aiMsg(text, { busy: b = false } = {}) {
+  const m = $(`<div class="msg ai"><div class="who${b ? " busy" : ""}"></div><p></p></div>`);
+  m.done = stream(m.querySelector("p"), text);
+  return m;
+}
+const meMsg = (text) => $(`<div class="msg me">${esc(text)}</div>`);
 
-function render() {
-  app.innerHTML = "";
-  if (!S.nodes || !Object.keys(S.nodes).length) return renderStart();
-  const cur = S.nodes[S.picked[S.picked.length - 1]];
-  document.getElementById("crumbs").innerHTML = S.picked.map((id) => S.nodes[id]).map((n, i, a) =>
-    i === a.length - 1 ? `<b>${esc(n.label)}</b>` : esc(n.label)).join(" → ");
-  const kids = Object.values(S.nodes).filter((n) => n.parent === cur.id);
-  app.append($(`<h2>いまの案 · ${esc(cur.label)}</h2>`));
-  const c = $(`<section class="current"><div class="sv"><img src="/svg/${cur.id}.svg?${Date.now()}" alt="${esc(cur.label)}"></div>
-    <div class="why">${esc(cur.why)}</div>
-    <div class="row">
-      <button id="more">別の案を自動で3つ</button>
-      <input id="note" placeholder="AIへの一言（例：もっと絶望的に、主役を小さく）" size="36">
-      <button id="ai">AIに3案を頼む</button>
-      <button class="go" id="fin">この案で決定</button>
-    </div><div id="aiPane"></div><div id="finPane"></div></section>`);
-  app.append(c);
-  c.querySelector("#more").onclick = () => pick(cur.id);
-  c.querySelector("#ai").onclick = () => askAI(cur.id, c.querySelector("#note").value);
-  c.querySelector("#fin").onclick = () => finalize(cur.id);
-  app.append($(`<h2>次の候補 · 気に入ったものを選ぶと、そこからまた枝分かれします</h2>`));
-  const grid = $(`<div class="cards"></div>`); app.append(grid);
-  if (!kids.length) grid.append($(`<div class="why">まだ候補がありません。「別の案を自動で3つ」か「AIに3案を頼む」を押してください。</div>`));
-  for (const k of kids) grid.append(card(k));
-  const past = Object.values(S.nodes).filter((n) => n.id !== cur.id && n.parent !== cur.id);
-  if (past.length) {
-    app.append($(`<h2>これまでの案 · 押すとそこへ戻って枝分かれ</h2>`));
-    const h = $(`<div class="hist"></div>`);
-    for (const n of past) { const b = $(`<button>${esc(n.id)} ${esc(n.label)}</button>`); b.onclick = () => pick(n.id); h.append(b); }
-    app.append(h);
+/* ---------- first screen: the prompt, then four quick questions in the thread ---------- */
+function renderHero() {
+  root.innerHTML = "";
+  const h = $(`<div class="hero"><h1>どんな場面を作る？</h1><p>書いた内容からいくつか質問し、点と線だけのラフを3案描きます。選ぶたびに、そこから枝分かれして絞り込めます。</p>
+    <div class="bar"><div class="row"><textarea rows="1" placeholder="例：惑星のそばで、青い小型艦が大きな黄色い艦に追われて撃たれる"></textarea>
+    <button class="send" aria-label="送る">${SEND}</button></div></div>
+    <div class="eg"><button class="chip">追われて、撃たれて、逃げ切る</button><button class="chip">護衛と合流して惑星を離れる</button><button class="chip">艦隊どうしの正面衝突</button></div></div>`);
+  const ta = h.querySelector("textarea");
+  autoGrow(ta);
+  h.querySelectorAll(".eg .chip").forEach((c) => (c.onclick = () => { ta.value = c.textContent; ta.focus(); }));
+  const go = () => ta.value.trim() && interview(ta.value.trim());
+  h.querySelector(".send").onclick = go;
+  ta.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); go(); } };
+  root.append(h); ta.focus();
+}
+
+async function interview(prompt) {
+  root.innerHTML = "";
+  const t = $(`<div class="app"><main class="thread">${topbar(0, 0)}</main><aside class="rail">${railHead()}</aside></div>`);
+  root.append(t);
+  const th = t.querySelector(".thread");
+  th.append(meMsg(prompt));
+  const intro = aiMsg("いいですね。ラフを描く前に4つだけ聞かせてください。"); th.append(intro); await intro.done;
+  const answers = {};
+  for (const q of S.questions) {
+    const m = aiMsg(q.q); th.append(m); await m.done;
+    const row = $(`<div class="chips"></div>`); th.append(row);
+    const ans = await new Promise((res) => q.options.forEach((o) => {
+      const c = $(`<button class="chip" aria-pressed="false">${esc(o)}</button>`);
+      c.onclick = () => { row.querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", String(x === c))); res(o); };
+      row.append(c);
+    }));
+    answers[q.id] = ans;
+    await sleep(200);
   }
-  app.append($(`<div id="refsPane"></div>`));
+  const m = aiMsg("描いています。最初のカットの視点だけを変えた3案です。", { busy: true }); th.append(m);
+  th.append(skeletons()); m.scrollIntoView({ behavior: "smooth", block: "start" });
+  const [st] = await Promise.all([api("/api/start", { prompt, answers }), sleep(calm ? 0 : 900)]);
+  S = st; render();
+}
+
+/* ---------- the thread: one round per pick ---------- */
+function topbar(rounds, count) {
+  return `<div class="top"><div class="mark"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.6"><circle cx="4" cy="11" r="1.6"/><path d="M5.3 10 11 4.5"/><circle cx="12" cy="4" r="1.6"/></svg></div>
+    <b>ラフ選択</b><span>${rounds} 回絞り込み・${count} 案</span></div>`;
+}
+const railHead = () => `<h2>枝分かれ</h2><p class="hint">点を押すと、その案に戻ってまた分けられます</p><div class="graph"></div>
+  <div class="legend"><span><i class="p"></i>選んできた道</span><span><i class="a"></i>AIの案</span><span><i></i>そのほか</span></div>`;
+
+function roundText(nid, i) {
+  const ks = kidsOf(nid); const n = S.nodes[nid];
+  if (i === 0) return "質問の答えから、最初のカットの視点を変えた3案を描きました。気になるものを選んでください。";
+  if (!ks.length) return `「${n.label}」から分けます。`;
+  const ai = ks.filter((k) => k.source === "ai").length, auto = ks.filter((k) => k.source === "auto").map((k) => k.label);
+  return [auto.length ? `「${n.label}」をもとに、${auto.map((l) => `「${l}」`).join("")}の方向に振りました。` : "",
+          ai ? `AIの案を${ai}つ加えました。` : ""].join("") || `「${n.label}」から分けました。`;
+}
+
+async function render() {
+  const cur = S.nodes[S.picked[S.picked.length - 1]];
+  root.innerHTML = "";
+  const app = $(`<div class="app"><main class="thread">${topbar(S.picked.length - 1, Object.keys(S.nodes).length - 1)}</main><aside class="rail">${railHead()}</aside></div>`);
+  root.append(app);
+  const th = app.querySelector(".thread");
+  app.querySelector(".graph").append(graph(cur));
+  th.append(meMsg(S.prompt || "（指示なし）"));
+  const rounds = S.picked.map((nid, i) => ({ nid, i })).filter(({ nid, i }) => S.picked.indexOf(nid) === i || i === S.picked.length - 1);
+  let lastMsg = null;
+  for (const { nid, i } of rounds) {
+    const last = i === S.picked.length - 1;
+    if (i > 0) th.append(meMsg(`「${S.nodes[nid].label}」から分けて`));
+    const m = aiMsg(roundText(nid, i)); th.append(m); lastMsg = m;
+    const ks = kidsOf(nid);
+    if (!last) {  // earlier rounds: a strip, the one picked next is outlined
+      const next = S.picked[i + 1];
+      const st = $(`<div class="strip"></div>`);
+      for (const k of ks) {
+        const b = $(`<button class="mini${k.id === next ? " chosen" : ""}"><img alt="" src="/frame/${k.id}/0.svg"><span>${esc(k.label)}</span></button>`);
+        b.onclick = () => pick(k.id); st.append(b);
+      }
+      th.append(st);
+    } else {
+      await m.done;
+      const grid = $(`<div class="cands"></div>`); th.append(grid);
+      ks.slice().reverse().forEach((k, j) => { const c = card(k); if (!seen.has(k.id)) { c.classList.add("in"); c.style.animationDelay = `${j * 90}ms`; } grid.append(c); });
+      if (!ks.length) grid.replaceWith(aiMsg("下の「自動で3案」か、ひとこと書いて送るとAIが3案描きます。"));
+    }
+  }
+  th.append($(`<div id="panels"></div>`));
+  th.append(composer(cur));
+  Object.keys(S.nodes).forEach((k) => seen.add(k));
+  if (lastMsg) lastMsg.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+}
+
+function viewfinder(n) {
+  const shots = n.shotlist.shots;
+  const el = $(`<div><div class="vf"><img class="frame" alt=""><div class="guide"></div><img class="map" alt="上から見た動き" src="/map/${n.id}.svg"><span class="tc"></span></div>
+    <div class="shots" role="group" aria-label="カット">${shots.map((s, i) => `<button type="button" data-i="${i}" title="${esc(s.name || "")}">C${i + 1}</button>`).join("")}</div></div>`);
+  const show = (i) => {
+    const s = shots[i];
+    el.querySelector("img.frame").src = `/frame/${n.id}/${i}.svg`;
+    el.querySelector(".tc").textContent = `C${i + 1}  ${fmt(s.start)}–${fmt(s.end)}s  ${(s.name || "").replace(/^C\d+\s*/, "")}`;
+    el.querySelectorAll(".shots button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.i === i)));
+  };
+  el.querySelectorAll(".shots button").forEach((b) => (b.onclick = () => show(+b.dataset.i)));
+  show(0);
+  return el;
 }
 
 function card(n) {
   const ships = Object.entries(n.shotlist.actors).filter(([, a]) => a.shape === "ship").map(([k]) => k);
-  const el = $(`<article class="card">
-    <div><span class="label">${esc(n.label)}</span><span class="badge ${n.source}">${sourceName[n.source] || n.source}</span></div>
-    <div class="sv"><img src="/svg/${n.id}.svg" alt="${esc(n.label)}"></div>
-    <div class="why">${esc(n.why)}</div>
-    <div class="row"><button class="go">これにする</button><button class="png">PNG保存</button>
-      <select>${ships.map((s) => `<option>${esc(s)}</option>`).join("")}</select>
-      <input placeholder="気に入ったメカの特徴（例：細長い船体、艦首の大砲）" size="26"><button class="like">このメカが好き</button></div></article>`);
+  const el = $(`<article class="cand"><div class="body"><h3>${esc(n.label)}<span class="tag ${n.source}">${tagName[n.source] || esc(n.source)}</span></h3><p>${esc(n.why)}</p>
+    <div class="acts"><button class="btn go">これで分ける</button><button class="btn like">メカが好き</button><button class="btn png" title="ラフをPNGで保存">PNG</button></div></div>
+    <div class="likebox"><select class="field">${ships.map((s) => `<option>${esc(s)}</option>`).join("")}</select>
+      <input class="field note" placeholder="どこが好き？（例：細長い船体）"><button class="btn find">参考を探す</button></div></article>`);
+  el.prepend(viewfinder(n));
   el.querySelector(".go").onclick = () => pick(n.id);
   el.querySelector(".png").onclick = () => savePng(n);
-  el.querySelector(".like").onclick = () => like(n, el.querySelector("select").value, el.querySelector("input").value);
+  el.querySelector(".like").onclick = () => el.querySelector(".likebox").classList.toggle("open");
+  el.querySelector(".find").onclick = () => like(n, el.querySelector("select").value, el.querySelector(".note").value);
   return el;
 }
 
-function renderStart() {
-  document.getElementById("crumbs").textContent = "指示を書いて、いくつかの質問に答えてください";
-  const f = $(`<section class="current"><h2 style="margin-top:0">何を作りたい？</h2>
-    <textarea id="prompt" placeholder="例：惑星の近くで、青い小型艦が大きな黄色い艦に追われて撃たれる。最後は護衛と合流して逃げ切る"></textarea>
-    <div id="qs"></div><div class="row"><button class="go" id="start">ラフを3案つくる</button></div></section>`);
-  app.append(f);
-  for (const q of S.questions) {
-    const box = $(`<div class="q"><div class="t">${esc(q.q)}</div><div class="chips"></div></div>`);
-    for (const o of q.options) {
-      const ch = $(`<span class="chip">${esc(o)}</span>`);
-      ch.onclick = () => { answers[q.id] = o; box.querySelectorAll(".chip").forEach((x) => x.classList.toggle("on", x === ch)); };
-      box.querySelector(".chips").append(ch);
-    }
-    f.querySelector("#qs").append(box);
-  }
-  f.querySelector("#start").onclick = async () => { S = await api("/api/start", { prompt: f.querySelector("#prompt").value, answers }); render(); };
+function skeletons() {
+  const g = $(`<div class="cands"></div>`);
+  for (let i = 0; i < 3; i++) g.append($(`<article class="cand skel"><div class="vf"><svg viewBox="0 0 160 90"><path d="M14 ${70 - i * 8} C 50 ${30 + i * 9}, 90 ${76 - i * 10}, 146 ${24 + i * 6}"/><path d="M60 52 l18 -6"/></svg></div>
+    <div class="body"><i style="width:46%"></i><i style="width:80%"></i></div></article>`));
+  return g;
 }
 
-async function pick(id) { S = await api("/api/pick", { node: id }); render(); window.scrollTo(0, 0); }
+function composer(cur) {
+  const c = $(`<div class="composer"><div class="bar"><div class="ctx">いまの案：<b>${esc(cur.label)}</b></div>
+    <div class="row"><textarea rows="1" placeholder="ひとこと指示してAIに3案描かせる（例：もっと絶望的に、主役を小さく）"></textarea>
+    <button class="send" aria-label="AIに3案を頼む">${SEND}</button></div>
+    <div class="tools"><button class="btn auto">自動で3案</button><button class="btn decide">この案で決める</button></div></div></div>`);
+  const ta = c.querySelector("textarea"); autoGrow(ta);
+  const send = () => askAI(cur.id, ta.value.trim());
+  c.querySelector(".send").onclick = send;
+  ta.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } };
+  c.querySelector(".auto").onclick = () => pick(cur.id);
+  c.querySelector(".decide").onclick = () => finalize(cur.id);
+  return c;
+}
+function autoGrow(ta) { ta.addEventListener("input", () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 140) + "px"; }); }
+function setBusy(on) { busy = on; document.querySelector(".bar")?.classList.toggle("busy", on); }
+
+async function pick(id) {
+  if (busy) return; setBusy(true);
+  const th = document.querySelector(".thread");
+  th.querySelector(".composer")?.remove();
+  th.append(meMsg(`「${S.nodes[id].label}」から分けて`));
+  const m = aiMsg("描いています…", { busy: true }); th.append(m); th.append(skeletons());
+  m.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+  try { const [st] = await Promise.all([api("/api/pick", { node: id }), sleep(calm ? 0 : 700)]); S = st; }
+  finally { busy = false; }
+  render();
+}
+const panels = () => document.getElementById("panels");
 
 async function askAI(id, note) {
-  const pane = document.getElementById("aiPane");
-  pane.innerHTML = "AIに依頼中…";
+  if (busy) return; setBusy(true);
+  const p = $(`<div></div>`); panels().replaceChildren(p);
+  p.append(meMsg(note || "AIに3案お願い"));
+  const m = aiMsg("依頼文を用意しています…", { busy: true }); p.append(m);
   try {
     const r = await api("/api/ai_request", { node: id, note });
+    setBusy(false);
     if (r.mode === "openclaw") { S = r.state; render(); return; }
-    pane.replaceChildren($(`<div class="pane"><div>この依頼文を Gemini（AI Studio）に貼り、返事をそのまま下に貼ってください。</div>
-      <pre>${esc(r.request)}</pre><div class="row"><button id="copy">依頼文をコピー</button></div>
-      <textarea id="reply" placeholder="Gemini の返事を貼る"></textarea><div class="row"><button class="go" id="ingest">候補に加える</button></div><div id="aiMsg"></div></div>`));
-    pane.querySelector("#copy").onclick = () => navigator.clipboard.writeText(r.request);
-    pane.querySelector("#ingest").onclick = async () => {
+    p.append($(`<section class="panel"><h2>Gemini に貼って、返事を戻してください</h2><p>この画面からは直接 Gemini を呼ばない設定です。依頼文をコピーして AI Studio に貼り、返ってきた文をそのまま下に貼ると候補に加わります。</p>
+      <pre>${esc(r.request)}</pre><div class="acts" style="display:flex;gap:6px;margin:10px 0"><button class="btn" id="copy">依頼文をコピー</button></div>
+      <textarea class="field" id="reply" placeholder="Gemini の返事を貼る"></textarea>
+      <div style="margin-top:10px"><button class="btn go" id="ingest">候補に加える</button> <span id="aiMsg"></span></div></section>`));
+    p.querySelector("#copy").onclick = async (e) => { await navigator.clipboard.writeText(r.request); e.target.textContent = "コピーしました"; };
+    p.querySelector("#ingest").onclick = async () => {
       try {
-        const res = await api("/api/ai_reply", { node: id, reply: pane.querySelector("#reply").value });
-        S = res.state; render();
-        if (res.bad.length) document.getElementById("aiPane").innerHTML = `<div class="warn">使えなかった案: ${esc(res.bad.join(" / "))}</div>`;
-      } catch (e) { pane.querySelector("#aiMsg").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+        const res = await api("/api/ai_reply", { node: id, reply: p.querySelector("#reply").value });
+        S = res.state; await render();
+        if (res.bad.length) panels().append($(`<section class="panel"><p class="warn">使えなかった案：${esc(res.bad.join(" / "))}</p></section>`));
+      } catch (e) { p.querySelector("#aiMsg").innerHTML = `<span class="err">返事を読めませんでした。JSON の部分がそのまま入っているか確かめてください（${esc(e.message)}）</span>`; }
     };
-  } catch (e) { pane.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+    p.lastElementChild.scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) { setBusy(false); p.append($(`<section class="panel"><p class="err">依頼できませんでした：${esc(e.message)}</p></section>`)); }
 }
 
 async function like(n, actor, note) {
   await api("/api/like", { node: n.id, actor, note });
-  const pane = document.getElementById("refsPane");
   const q = note || "spaceship";
-  pane.innerHTML = `<h2>参考になりそうなモデル · 「${esc(q)}」</h2><div class="why">探しています…</div>`;
+  const p = $(`<div></div>`); panels().replaceChildren(p);
+  p.append(meMsg(`${actor} のメカが好き：${q}`));
+  const m = aiMsg("参考になりそうなモデルを探しています…", { busy: true }); p.append(m);
+  p.scrollIntoView({ behavior: "smooth", block: "start" });
   const r = await api("/api/refs", { query: q });
-  const lic = (l) => l.commercial === "CC0" ? `<span class="ok">CC0（自由に使える）</span>`
-    : `<span class="warn">商用: ${esc(l.commercial)}${l.derivatives === false ? "・改変不可" : ""}${l.credit_required ? "・表記が必要" : ""}</span>`;
-  pane.innerHTML = `<h2>参考になりそうなモデル · 「${esc(q)}」</h2>
-    <div class="why">デザインはそのまま写さず、方向の参考にします。LoRA は Nano Banana には入らないので、使うなら Colab の SD/Flux 側です。</div>
-    ${r.errors.length ? `<div class="warn">つながらなかった所: ${esc(r.errors.map((e) => e.split(":")[0]).join(", "))}</div>` : ""}
+  m.remove();
+  const lic = (l) => l.commercial === "CC0" ? `<span class="ok">CC0、自由に使える</span>`
+    : `<span class="warn">商用：${esc(l.commercial)}${l.derivatives === false ? "、改変不可" : ""}${l.credit_required ? "、作者表記が必要" : ""}</span>`;
+  p.append(aiMsg("形を写すのではなく、方向を決める参考にします。LoRA は Nano Banana には読み込めないので、使うなら Colab の SD / Flux 側です。"));
+  p.append($(`<section class="panel">${r.errors.length ? `<p class="warn">つながらなかった所：${esc(r.errors.map((e) => e.split(":")[0]).join("、"))}</p>` : ""}
     <div class="refs">${r.results.map((x) => `<div class="ref">${x.thumb ? `<img src="${esc(x.thumb)}" alt="">` : ""}
-      <div><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a></div>
-      <div class="why">${esc(x.source)} · ${esc(x.type)} · ${esc(x.use)}</div><div>${lic(x.license)}</div></div>`).join("")}</div>`;
-  pane.scrollIntoView({ behavior: "smooth" });
+      <a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a><small>${esc(x.source)}、${esc(x.type)}</small><small>${lic(x.license)}</small></div>`).join("")}</div></section>`));
 }
 
 async function finalize(id) {
   const r = await api("/api/finalize", { node: id });
-  document.getElementById("finPane").replaceChildren($(`<div class="pane"><div class="ok">clip.json を書きました。この先はいつもの流れです：<code>${esc(r.next)}</code></div>
-    <div style="margin-top:8px">清書は Nano Banana（AI Studio Web）へ。下の依頼文と、この案の「PNG保存」した絵を一緒に送ってください。</div>
-    <pre>${esc(r.render_request)}</pre></div>`));
+  const p = $(`<div></div>`); panels().replaceChildren(p);
+  p.append(meMsg(`「${S.nodes[id].label}」で決める`));
+  const m = aiMsg("決めました。clip.json を書いたので、この先はいつもの流れで描けます。清書は Nano Banana に、この依頼文と「PNG」で保存したラフを一緒に送ってください。");
+  p.append(m);
+  p.append($(`<section class="panel"><p>次のコマンド：<code>${esc(r.next)}</code></p><pre>${esc(r.render_request)}</pre></section>`));
+  m.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-async function savePng(n) {  // SVG -> PNG in the browser (AI Studio takes PNG, not SVG)
+function graph(cur) {  // indented tree: one row per idea, so labels never collide; the picked path in blue
+  const nodes = S.nodes, path = new Set(S.picked), dy = 34, dx = 20, pos = {}, order = [];
+  const walk = (id, d) => { pos[id] = { x: d * dx, y: order.length * dy }; order.push(id); kidsOf(id).forEach((k) => walk(k.id, d + 1)); };
+  Object.values(nodes).filter((n) => !n.parent).forEach((r) => walk(r.id, 0));
+  const H = order.length * dy, W = 300;
+  const out = [`<svg width="${W}" height="${H}" viewBox="-14 -14 ${W} ${H}" role="img" aria-label="案の枝分かれ">`];
+  for (const id of order) { const n = nodes[id]; if (!n.parent) continue;
+    const a = pos[n.parent], b = pos[id];
+    out.push(`<path class="edge${path.has(id) && path.has(n.parent) ? " path" : ""}${seen.has(id) ? "" : " new"}" d="M${a.x},${a.y + 6} V${b.y - 8} Q${a.x},${b.y} ${a.x + 8},${b.y} H${b.x - 6}"/>`); }
+  for (const id of order) {
+    const n = nodes[id], p = pos[id];
+    out.push(`<g class="node ${n.source}${path.has(id) ? " path" : ""}${id === cur.id ? " cur" : ""}${n.parent === cur.id ? " kid" : ""}" data-id="${id}" tabindex="0">
+      <title>${esc(n.why)}</title><rect x="${p.x - 10}" y="${p.y - 14}" width="${W - p.x}" height="28" fill="transparent"/><circle cx="${p.x}" cy="${p.y}" r="6"/>
+      <text x="${p.x + 14}" y="${p.y + 4}">${esc(n.label)}</text></g>`);
+  }
+  out.push("</svg>");
+  const el = $(`<div>${out.join("")}</div>`);
+  el.querySelectorAll(".node").forEach((g) => { g.onclick = () => pick(g.dataset.id); g.onkeydown = (e) => { if (e.key === "Enter") pick(g.dataset.id); }; });
+  return el;
+}
+
+async function savePng(n) {  // the storyboard strip as PNG (AI Studio takes PNG, not SVG)
   const svg = await (await fetch(`/svg/${n.id}.svg`)).text();
   const img = new Image(); const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
   img.onload = () => {
@@ -182,7 +424,16 @@ async function savePng(n) {  // SVG -> PNG in the browser (AI Studio takes PNG, 
   };
   img.src = url;
 }
-load().catch((e) => { app.innerHTML = `<div class="err">${esc(e.message)}</div>`; });
+
+(async () => {
+  try {
+    S = await api("/api/state");
+    if (!S.nodes || !Object.keys(S.nodes).length) return renderHero();
+    Object.keys(S.nodes).forEach((k) => seen.add(k));
+    S.picked.forEach((id, i) => typed.add(roundText(id, i)));  // reload: no re-typing of old lines
+    render();
+  } catch (e) { root.innerHTML = `<p class="err" style="padding:28px">読み込めませんでした：${esc(e.message)}</p>`; }
+})();
 </script>
 </body>
 </html>

@@ -110,20 +110,21 @@ def _rgb(c, fallback="#888"):
     return "#%02x%02x%02x" % tuple(int(max(0, min(1, x)) * 255) for x in c[:3])
 
 
-def frame_svg(sl, shot, t, x0, y0, w, h, m=None):
+def frame_svg(sl, shot, t, x0, y0, w, h, m=None, fs=9, bg="#0b0f17", border="#3a4558", ink="#9fb0c8", beam="#7fe0ff", tone=1.0):
     """One camera frame at time t, as SVG elements inside a w x h box at (x0, y0)."""
     m = m or Motion(sl)
+    k = fs / 9
     cp, la, lens = m.camera(shot, t)
     cid = f"c{int(x0)}_{int(y0)}"
     out = [f'<clipPath id="{cid}"><rect x="{x0}" y="{y0}" width="{w}" height="{h}"/></clipPath>',
-           f'<rect x="{x0}" y="{y0}" width="{w}" height="{h}" fill="#0b0f17"/>', f'<g clip-path="url(#{cid})">']
+           f'<rect x="{x0}" y="{y0}" width="{w}" height="{h}" fill="{bg}"/>', f'<g clip-path="url(#{cid})">']
     items = []
     for name, a in sl["actors"].items():
         q = project(cp, la, lens, m.pos(name, t), w, h)
         if q:
             items.append((q[2], name, a, q))
     for _, name, a, (x, y, z, fp) in sorted(items, key=lambda i: -i[0]):  # far first
-        col = _rgb(a.get("color"))
+        col = _rgb([c * tone for c in a.get("color", [0.5, 0.5, 0.5])])
         rad = max(1.5, min(w, a["size"] / 2 * fp / z))
         if not (-rad < x < w + rad and -rad < y < h + rad):
             continue
@@ -136,18 +137,18 @@ def frame_svg(sl, shot, t, x0, y0, w, h, m=None):
         trail = [project(cp, la, lens, m.pos(name, t - k * 0.15), w, h) for k in range(1, 6)]
         pts = [f"{x0 + q[0]:.1f},{y0 + q[1]:.1f}" for q in trail if q]
         if pts:
-            out.append(f'<polyline points="{X:.1f},{Y:.1f} {" ".join(pts)}" fill="none" stroke="{col}" stroke-opacity=".35" stroke-width="1"/>')
+            out.append(f'<polyline points="{X:.1f},{Y:.1f} {" ".join(pts)}" fill="none" stroke="{col}" stroke-opacity=".35" stroke-width="{k:.1f}"/>')
         if nose:
-            out.append(f'<line x1="{X:.1f}" y1="{Y:.1f}" x2="{x0 + nose[0]:.1f}" y2="{y0 + nose[1]:.1f}" stroke="{col}" stroke-width="{max(1, min(3, rad / 6)):.1f}" stroke-linecap="round"/>')
-        out.append(f'<circle cx="{X:.1f}" cy="{Y:.1f}" r="{max(2, min(rad / 4, 5)):.1f}" fill="{col}"/>')
-        out.append(f'<text x="{X + 6:.1f}" y="{Y - 6:.1f}" fill="#9fb0c8" font-size="9">{name}</text>')
+            out.append(f'<line x1="{X:.1f}" y1="{Y:.1f}" x2="{x0 + nose[0]:.1f}" y2="{y0 + nose[1]:.1f}" stroke="{col}" stroke-width="{max(1, min(3, rad / 6)) * k:.1f}" stroke-linecap="round"/>')
+        out.append(f'<circle cx="{X:.1f}" cy="{Y:.1f}" r="{max(2, min(rad / 4, 5)) * k:.1f}" fill="{col}"/>')
+        out.append(f'<text x="{X + 6 * k:.1f}" y="{Y - 6 * k:.1f}" fill="{ink}" font-size="{fs}">{name}</text>')
     for f in sl.get("fire", []):  # beams that are on screen around this moment
         if 0 <= t - f["t"] <= 0.5 and f.get("from") in sl["actors"] and f.get("to") in sl["actors"]:
             a = project(cp, la, lens, m.pos(f["from"], t), w, h)
             b = project(cp, la, lens, add(m.pos(f["to"], t), f.get("miss", [0, 0, 0])), w, h)
             if a and b:
-                out.append(f'<line x1="{x0 + a[0]:.1f}" y1="{y0 + a[1]:.1f}" x2="{x0 + b[0]:.1f}" y2="{y0 + b[1]:.1f}" stroke="#7fe0ff" stroke-width="1.5"/>')
-    out.append(f'</g><rect x="{x0}" y="{y0}" width="{w}" height="{h}" fill="none" stroke="#3a4558"/>')
+                out.append(f'<line x1="{x0 + a[0]:.1f}" y1="{y0 + a[1]:.1f}" x2="{x0 + b[0]:.1f}" y2="{y0 + b[1]:.1f}" stroke="{beam}" stroke-width="{1.5 * k:.1f}"/>')
+    out.append(f'</g><rect x="{x0}" y="{y0}" width="{w}" height="{h}" fill="none" stroke="{border}"/>')
     return out
 
 
@@ -201,3 +202,17 @@ def storyboard_svg(sl, fw=192, fh=108):
         el.append(f'<text x="{x + 2}" y="{fh + 12}" fill="#9fb0c8" font-size="10">{label} · {sh["start"]:g}-{sh["end"]:g}s</text>')
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" '
             f'font-family="system-ui, sans-serif">' + "".join(el) + "</svg>")
+
+
+def frame_doc(sl, i, w=640, h=360):
+    """Shot i alone, at its middle, as a standalone 16:9 SVG (for the explorer's viewfinder)."""
+    sh = sl["shots"][i]
+    el = frame_svg(sl, sh, (sh["start"] + sh["end"]) / 2, 0, 0, w, h, fs=13, bg="#ffffff", border="none",
+                   ink="#5b6b82", beam="#00a3d9", tone=0.72)  # light viewfinder: darker ship colors read on white
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" font-family="Bahnschrift, system-ui, sans-serif">' + "".join(el) + "</svg>"
+
+
+def map_doc(sl, w=220):
+    el = map_svg(sl, 0, 0, w, w)
+    el = [e for e in el if not e.startswith("</g><text")] + ["</g>"]
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {w}">' + "".join(el).replace('fill="#10141c" stroke="#3a4558"', 'fill="none" stroke="none"') + "</svg>"

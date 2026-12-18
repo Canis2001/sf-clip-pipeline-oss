@@ -28,6 +28,17 @@ def make_handler(run, cfg_h):
                 return self._send(200, open(UI, "rb").read(), "text/html; charset=utf-8")
             if self.path == "/api/state":
                 return self._send(200, explore.load(run) or {"questions": explore.QUESTIONS, "nodes": {}})
+            if self.path.startswith(("/frame/", "/map/")):
+                from .sketch import frame_doc, map_doc
+                parts = self.path.removesuffix(".svg").split("/")[1:]
+                st = explore.load(run)
+                if not st or parts[1] not in st["nodes"]:
+                    return self._send(404, {"error": "no such node"})
+                sl = st["nodes"][parts[1]]["shotlist"]
+                if parts[0] == "map":
+                    return self._send(200, map_doc(sl), "image/svg+xml")
+                i = int(parts[2]) if len(parts) > 2 else 0
+                return self._send(200, frame_doc(sl, min(i, len(sl["shots"]) - 1)), "image/svg+xml")
             if self.path.startswith("/svg/"):
                 nid = self.path[5:].removesuffix(".svg")
                 st = explore.load(run)
