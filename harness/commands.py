@@ -11,7 +11,7 @@ TEMPLATES = {
     "asset.base": ["{blender}", "-b", "--factory-startup", "-P", "{repo}/step1_models/build_models.py", "--", "{work}", "--no-render"],
     "asset.build": ["{blender}", "-b", "--factory-startup", "-P", "{repo}/step1_models/build_from_spec.py", "--",
                     "{spec}", "{work}", "--as", "{as_name}", "--into", "{models}"],
-    # contract only: 12 azimuths x 5 elevations of color + depth per state (docs/HARNESS.md "impostor")
+    # 12 azimuths x 5 elevations, one RGBA atlas per damage state + meta.json (step1_models/render_impostor.py)
     "asset.impostor": ["{blender}", "-b", "{models}", "-P", "{repo}/step1_models/render_impostor.py", "--", "{work}",
                        "--as", "{as_name}", "--views", "12", "5"],
     "motion.block": ["{blender}", "-b", "-P", "{repo}/stage1_motion/scene_from_shotlist.py", "--", "{shotlist}", "{work}", "--no-render"],
