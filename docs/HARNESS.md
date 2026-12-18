@@ -340,7 +340,7 @@ staging, written down as features; designs stay original. Use footage you have t
 
 `features.json` (see `harness/features.py`): actors, and per reference cut `start`/`end`, `summary`, `motion`
 (pursuit | pass | cross | orbit | formation | still, used when there are no tracks) or `tracks`, `camera`
-(`match` = the reference camera's rotation and lens from the tracks; or over_shoulder | follow | orbit | fixed),
+(`match` = the reference camera's rotation and lens from the tracks; or over_shoulder | follow | side | front | orbit | fixed),
 `attacker` / `target` / `with`, `events` (fire), `fx`, `telop`, `state`. Each reference cut becomes one scene, so the
 finished clip keeps the reference's rhythm. Tracks from `lift3d` are turned into the harness world (z up) on load.
 

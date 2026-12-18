@@ -6,7 +6,7 @@ features.json (the agent fills it; the harness never needs to see the reference 
    "cuts": [{"cut": 1, "start": 0.0, "end": 2.4, "summary": "...",
              "motion": "pursuit | pass | cross | orbit | formation | still",   # when there are no tracks
              "attacker": "yellow", "target": "blue", "with": [...],
-             "camera": "match | over_shoulder | follow | orbit | fixed | chase",
+             "camera": "match | over_shoulder | follow | side | front | orbit | fixed",
              "tracks": "reference/cut01/tracks.json",                         # optional, from video_track
              "events": [{"t": 1.2, "type": "fire", "from": "yellow", "to": "blue"}],
              "fx": ["beam", "explosion"], "telop": "...", "state": {"blue": "damaged"}}],
@@ -108,8 +108,9 @@ def to_clip(features, run, fps=24, res=(1920, 1080)):
             elif cam_kind == "fixed":
                 cam = {"type": "follow", "target": tgt, "with": [a for a in (att, *others) if a], "offset": [3, -8, 1.5],
                        "smooth_s": 3.0}  # a nearly locked-off camera that still keeps the ships in frame
-            else:
-                cam = {"type": "follow", "target": tgt, "with": [a for a in (att, *others) if a]}
+            else:  # follow / side / front: the follow camera at one of camera.ANGLES
+                angle = {"side": "side_low", "front": "front_quarter"}.get(cam_kind, c.get("angle", "behind"))
+                cam = {"type": "follow", "target": tgt, "with": [a for a in (att, *others) if a], "angle": angle}
         sl["shots"] = [{"name": c.get("summary", f"cut {c['cut']}")[:40], "start": 0, "end": dur, "camera": cam}]
         roles = {a: acts.get(a, {}).get("role", "hero" if a == tgt else "support") for a in used}
         scenes.append({"id": f"S{c['cut']}", "summary": c.get("summary", ""), "shotlist": sl, "roles": roles,
