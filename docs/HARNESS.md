@@ -207,7 +207,10 @@ pack changes only style jobs. The first lock is the only gate.
 ```
 
 An Alibaba Model Studio plan that opencode already uses works with no key handling here: the `opencode` CLI mount
-runs `opencode run "<prompt>"` with opencode's own provider setup. Keys are never written to files by the harness.
+runs `opencode run "<prompt>"` with opencode's own provider setup (tested: about 23 s per answer). The example config
+adds it through `extra_mounts` (added to the defaults); `python -m harness ask opencode "..."` also works with no
+config. Preset CLIs are coding assistants, so each request is prefixed with a planning-assistant role and runs in an
+empty scratch folder; set `"agent": "<name>"` to use one of opencode's agents, or `"role"` to change the prefix. Keys are never written to files by the harness.
 
 ## Foundation: NullClaw as the agent runtime
 

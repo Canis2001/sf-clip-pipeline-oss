@@ -126,8 +126,10 @@ def main(argv=None):
             print(f"{k}: {e['meaning']}")
         return 0
     if a.cmd == "ask":
-        from .providers import mounts
+        from .providers import CLIAgent, mounts
         m = mounts(h).get(a.mount)
+        if not m and a.mount in CLIAgent.PRESETS:  # an installed AI CLI works without a config entry
+            m = CLIAgent(a.mount, {"preset": a.mount}, h)
         if not m:
             print(f"no mount '{a.mount}' (python -m harness mounts)")
             return 1

@@ -481,7 +481,15 @@ class Providers(unittest.TestCase):
         _, h = cfg(mounts=[{"name": "echo", "provider": "cli", "command": [sys.executable, "-c", "import sys; print(sys.argv[1].upper())", "{prompt}"]},
                            {"name": "missing", "provider": "cli", "command": ["no-such-cli-xyz", "{prompt}"]}])
         ms = providers.mounts(h)
-        self.assertEqual(ms["echo"].complete("abc").strip(), "ABC")
+        self.assertEqual(ms["echo"].complete("abc").strip(), "ABC")  # no default role: custom command
+        _, h2 = cfg(extra_mounts=[{"name": "argv", "provider": "cli", "preset": "opencode", "agent": "plan",
+                                   "command": [sys.executable, "-c", "import os,sys; print(os.getcwd()); print(sys.argv[1:])", "{prompt}"]}])
+        m = providers.mounts(h2)["argv"]
+        self.assertIn("gemini-web", providers.mounts(h2))  # extra mounts add to the defaults
+        out = m.complete("hello")
+        self.assertIn("sfcp_cli_", out)  # runs in a scratch folder, not the repo
+        self.assertIn("planning assistant", out)
+        self.assertIn("'--agent', 'plan'", out)
         self.assertIn("not found", ms["missing"].status())
 
     def test_nullclaw_config_merge_keeps_keys(self):

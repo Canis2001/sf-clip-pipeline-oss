@@ -38,6 +38,14 @@
     "colab": {
       "gpu": "L4",
       "stop_when_done": true
-    }
+    },
+    "extra_mounts": [
+      {
+        "name": "opencode",
+        "provider": "cli",
+        "preset": "opencode"
+      }
+    ],
+    "_extra_mounts": "added to the default mounts. cli = an AI CLI already signed in on this PC (opencode, gemini, codex, claude, qwen, nullclaw); opencode uses its own provider setup (e.g. an Alibaba Model Studio plan). Optional: \"agent\": \"<opencode agent>\", \"role\": \"...\". openai_compat = any OpenAI-compatible endpoint: {\"name\":\"qwen\",\"provider\":\"openai_compat\",\"preset\":\"dashscope_intl\",\"model\":\"<model>\",\"key_env\":\"DASHSCOPE_API_KEY\"}. To make one the planner: \"planner\": \"opencode\". Keys go in env vars or `python -m harness key set <mount>`, never in this file."
   }
 }

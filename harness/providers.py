@@ -160,8 +160,16 @@ class CLIAgent(Provider):
     """An AI CLI already installed and signed in on this machine, run once per request (no key handling here):
       {"name": "opencode", "provider": "cli", "preset": "opencode"}       # uses opencode's own provider setup
       {"name": "mine", "provider": "cli", "command": ["mytool", "ask", "{prompt}"]}
-    The prompt goes in as an argument ({prompt}) or, with "stdin": true, on standard input."""
+    The prompt goes in as an argument ({prompt}) or, with "stdin": true, on standard input.
+
+    Coding CLIs answer as a developer assistant for the folder they run in. So by default the request is prefixed
+    with a role for preset CLIs ("role": your own text, or "" for none) and the CLI runs in an empty scratch folder ("cwd" to
+    override). "agent": "<name>" adds --agent <name> for CLIs that have named agents (opencode)."""
     kind, caps = "cli", ("plan",)
+    ROLE = ("You are the planning assistant of a video-production harness, not a coding assistant. Do not read, "
+            "write or run anything in any folder and do not use tools. Answer only with the text the request asks "
+            "for, in the requested format.\n\n")
+    AGENT_FLAG = {"opencode": "--agent"}
     PRESETS = {
         "nullclaw": ["nullclaw", "agent", "-m", "{prompt}"],
         "opencode": ["opencode", "run", "{prompt}"],
@@ -183,11 +191,16 @@ class CLIAgent(Provider):
 
     def complete(self, text, **_):
         import subprocess
+        import tempfile
         a = self.argv()
+        if self.opts.get("agent") and self.opts.get("preset") in self.AGENT_FLAG:
+            a = a[:-1] + [self.AGENT_FLAG[self.opts["preset"]], self.opts["agent"]] + a[-1:]
+        text = self.opts.get("role", self.ROLE if self.opts.get("preset") else "") + text  # presets are coding CLIs
         stdin = self.opts.get("stdin", False)
         argv = [x.replace("{prompt}", text) for x in a] if not stdin else a
-        r = subprocess.run(argv, input=text if stdin else None, capture_output=True, text=True, encoding="utf-8",
-                           timeout=self.opts.get("timeout_s", 900))
+        with tempfile.TemporaryDirectory(prefix="sfcp_cli_") as scratch:
+            r = subprocess.run(argv, input=text if stdin else None, capture_output=True, text=True, encoding="utf-8",
+                               timeout=self.opts.get("timeout_s", 900), cwd=self.opts.get("cwd") or scratch)
         if r.returncode:
             raise RuntimeError(f"{a[0]} exited {r.returncode}: {(r.stderr or r.stdout)[-400:]}")
         return r.stdout
@@ -245,7 +258,8 @@ def load_class(spec):
 
 def mounts(cfg_h, fetch=None):
     out = {}
-    for m in cfg_h.get("mounts") or DEFAULT_MOUNTS:
+    listed = list(cfg_h.get("mounts") or DEFAULT_MOUNTS) + list(cfg_h.get("extra_mounts") or [])
+    for m in listed:
         opts = {k: v for k, v in m.items() if k not in ("name", "provider")}
         out[m["name"]] = load_class(m["provider"])(m["name"], opts, cfg_h, fetch=fetch)
     return out
