@@ -23,6 +23,11 @@ import math
 from .sketch import Motion, add, cross, dot, mul, norm, sub
 
 SMART = ("over_shoulder", "follow")
+# where a follow camera rides, in multiples of the target's size: [side, ahead(+)/behind(-), up]. The three angles of the
+# PC-side cinematic pass (step4_fx/cine_camera.py), solved here so the sketch, the trajectory and Blender share them.
+ANGLES = {"behind": [0.8, -3.0, 0.9],          # chase from behind and above
+          "side_low": [3.0, 0.6, -0.6],        # low side, tracking past the hero
+          "front_quarter": [-2.2, 1.6, 0.35]}  # three-quarter front on the pursued ship (slow push-in comes from lens auto)
 SENSOR = 36.0
 
 
@@ -106,7 +111,7 @@ class Solver:
             tg = c["target"]
             s = self.size(tg)
             f, side, up = _basis(self.heading(tg, t, c.get("smooth_s", 0.5)))
-            o = list(c.get("offset", [0.8, -3.0, 0.9]))
+            o = list(c.get("offset") or ANGLES[c.get("angle", "behind")])
             o[1] *= c.get("_flip", 1)  # in front of the target instead of behind (chosen once per shot)
             pt = self.m.pos(tg, t)
             cp = add(pt, add(add(mul(side, o[0] * s), mul(f, o[1] * s)), mul(up, o[2] * s)))

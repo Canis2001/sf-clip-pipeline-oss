@@ -1,4 +1,4 @@
-﻿# 工程④b 絵柄: エフェクト済みシーン(fx.blend)を「CGアニメ調」にする。
+# 工程④b 絵柄: エフェクト済みシーン(fx.blend)を「CGアニメ調」にする。
 #   セル陰影(2〜3段の色)＋輪郭線(Freestyle)＋平らな発光、EEVEEで高速レンダ。
 #   色は Nano Banana の立ち絵(マスタード黄・グレー・オレンジの差し色・黒い線)に合わせる。
 # usage: blender -b <fx.blend> -P anime_look.py -- <out_dir> [--still F | --frames a b] [--res W H] [--line 1.4]
@@ -40,6 +40,13 @@ PAL = {"yellow": srgb((222, 170, 64)), "blue": srgb((52, 98, 178)), "gray": srgb
 swap = {"paint_yellow": toon("toon_yellow", PAL["yellow"], rim=0.25), "paint_blue": toon("toon_blue", PAL["blue"], rim=0.35),
         "paint_blue_damaged": toon("toon_blue", PAL["blue"], rim=0.35), "gunmetal": toon("toon_gray", PAL["gray"], 0.6, 0.35),
         "char": toon("toon_char", PAL["char"], 1, 1), "planet": toon("toon_planet", PAL["planet"], 0.45, 0.18)}
+# livery (two-tone paint, accent lines, stripes, panel lines) instead of one flat colour; --livery off keeps the old flat paint
+if H.opt(argv, "--livery", 1, "on") != "off":
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import livery as LV
+    swap["paint_yellow"] = LV.toon_livery("toon_yellow_livery", LV.LIVERIES["yellow"])
+    swap["paint_blue"] = swap["paint_blue_damaged"] = LV.toon_livery("toon_blue_livery", LV.LIVERIES["blue"])
+    for ob in bpy.data.objects:
+        if ob.type == "MESH" and ob.name.startswith(("yellow_hero", "blue_hero")): LV.hull_bevel(ob)
 def toon_planet():
     """Teal banded planet (neither ship colour): painted bands x cel light (lit / dusk / night)."""
     m, nt = H.mat("toon_planet_banded"); N = nt.nodes
@@ -68,7 +75,14 @@ if atmo:
 for ob in sc.objects:
     if ob.type != "MESH": continue
     for slot in ob.material_slots:
-        if slot.material and slot.material.name in swap: slot.material = swap[slot.material.name]
+        if not slot.material: continue
+        base = slot.material.name.rsplit(".", 1)[0] if slot.material.name.rsplit(".", 1)[-1].isdigit() else slot.material.name   # appended ships get ".001"
+        if base in swap: slot.material = swap[base]
+
+# --planet real: realistic planet (ocean, clouds, city lights, atmosphere) behind cel-shaded ships
+if H.opt(argv, "--planet", 1, "toon") == "real":
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import planet_real
+    planet_real.apply(sc)
 
 # flat, saturated glows (anime beams / engines): just emission colour, no physical intensity
 for name, col, st in (("beam_core", (1.0, 1.0, 0.85), 6), ("engine", srgb((120, 200, 255)), 4), ("spinal_glow", srgb((255, 170, 80)), 4), ("spark", srgb((255, 200, 90)), 6)):
@@ -88,7 +102,10 @@ def cel_emit(name, stops):
     link(nt, lw.outputs["Facing"], cr.inputs["Fac"])
     em = N.new("ShaderNodeEmission"); link(nt, cr.outputs["Color"], em.inputs["Color"]); link(nt, em.outputs["Emission"], o.inputs["Surface"])
     return m
-fire_m = cel_emit("cel_fire", [(0.0, (255, 250, 210)), (0.35, (255, 205, 70)), (0.6, (255, 120, 30)), (0.85, (190, 50, 25))])
+import json   # explosion colours and lumpiness follow the effect preset chosen in effects.py (scene["fx_preset"])
+_pj = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "fx_presets.json"), encoding="utf-8"))
+_ex = dict(_pj["default"]["explosion"]); _ex.update(_pj.get(sc.get("fx_preset", "default"), {}).get("explosion", {}))
+fire_m = cel_emit("cel_fire", [(p, tuple(c)) for p, c in _ex["cel_colors"]])
 smoke_m = toon("cel_smoke", srgb((92, 86, 98)), 0.7, 0.5, rim=0.0)
 tex = bpy.data.textures.new("lumps", "CLOUDS"); tex.noise_scale = 0.35; tex.noise_depth = 1
 for ob in list(sc.objects):
@@ -96,7 +113,7 @@ for ob in list(sc.objects):
         ob.data.materials.clear(); ob.data.materials.append(fire_m if ob.name in ("fireball", "smoke0") else smoke_m)
         if not ob.modifiers.get("lumps"):
             sd = ob.modifiers.new("sub", "SUBSURF"); sd.levels = sd.render_levels = 2
-            dp = ob.modifiers.new("lumps", "DISPLACE"); dp.texture = tex; dp.strength = 0.35; dp.mid_level = 0.5
+            dp = ob.modifiers.new("lumps", "DISPLACE"); dp.texture = tex; dp.strength = _ex["lumps"]; dp.mid_level = 0.5
         for p in ob.data.polygons: p.use_smooth = True
         hs = bpy.data.collections.get("HERO_SHIPS")
         if hs and ob.name not in hs.objects: hs.objects.link(ob)
@@ -110,6 +127,15 @@ for ls in list(fs.linesets): fs.linesets.remove(ls)
 ls = fs.linesets.new("ink"); ls.select_by_collection = True; ls.collection = ink
 ls.select_silhouette = True; ls.select_border = True; ls.select_crease = True; ls.select_contour = True
 lst = ls.linestyle; lst.color = srgb((20, 16, 14)); lst.thickness = 1.0
+# theatrical 3DCG anime (Pencil+ style): thin inner lines on paint/material boundaries, not only the silhouette
+ls2 = fs.linesets.new("inner"); ls2.select_by_collection = True; ls2.collection = ink
+ls2.select_by_edge_types = True
+for k in ("select_silhouette", "select_border", "select_contour", "select_crease"): setattr(ls2, k, False)
+ls2.select_material_boundary = True
+l2 = ls2.linestyle; l2.color = srgb((46, 34, 30)); l2.thickness = 0.55; l2.alpha = 0.85
+try:   # thinner lines far away (keeps distant ships from turning into black blobs)
+    dm = lst.thickness_modifiers.new("dist", "DISTANCE_FROM_CAMERA"); dm.range_min = 40; dm.range_max = 900; dm.value_min = 1.4; dm.value_max = 0.4; dm.mapping = "LINEAR"
+except Exception as e: print("THICK_MOD_SKIP", e)
 for ob in sc.objects:  # debris chunks get lines too
     if ob.name.startswith(("debris", "breach_hole")) and ob.name not in ink.objects: ink.objects.link(ob)
 
@@ -126,5 +152,22 @@ for c in [o for o in sc.objects if o.type == "CAMERA"]: c.data.dof.use_dof = Fal
 fr = H.opt(argv, "--frames", 2)
 if fr: sc.frame_start, sc.frame_end = int(fr[0]), int(fr[1])
 sc.render.image_settings.file_format = "PNG"; sc.render.image_settings.color_depth = "8"
+# --layer ships|fx|all : render ships+background and the effects as separate layers, then stack them with
+# step6_finish/layer_comp.py. Effects can then be retimed / re-coloured / re-glowed without re-rendering the ships.
+LAYER = H.opt(argv, "--layer", 1, "all")
+FX_PREFIX = ("beam", "breach_glow", "fireball", "smoke", "spark", "shield", "wound_emitter")
+def is_fx(o): return o.name.startswith(FX_PREFIX)
+if LAYER == "ships":
+    for o in sc.objects:
+        if o.type == "MESH" and is_fx(o): o.hide_render = True
+elif LAYER == "fx":
+    for o in sc.objects:
+        if o.type == "MESH" and not is_fx(o): o.is_holdout = True      # ships still hide the effects behind them
+    sc.render.film_transparent = True; sc.render.use_freestyle = False
+    sc.render.image_settings.color_mode = "RGBA"
+    if sc.world and sc.world.node_tree:
+        for n in sc.world.node_tree.nodes:
+            if n.type == "BACKGROUND": n.inputs["Strength"].default_value = 0.0
+if LAYER != "all": OUT = os.path.join(OUT, LAYER); os.makedirs(OUT, exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "anime.blend")); print("ANIME_SAVED", os.path.join(OUT, "anime.blend"), sc.render.engine)
 H.render_out(argv, OUT, "anime")
