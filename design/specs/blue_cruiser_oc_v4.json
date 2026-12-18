@@ -1,0 +1,1712 @@
+{
+ "name": "高速巡洋艦 アズール・ヴェロシティ",
+ "length_m": 180,
+ "concept": "細く鋭いくさび形の機首と大型後退翼、翼下ブースターポッド、背びれ、艦尾ツインエンジンを備えたコバルトブルーの高速巡洋艦。上面中央に小型連装砲塔1基のみを搭載し、高速一撃離脱に特化した設計。",
+ "palette": {
+  "paint": [
+   54,
+   108,
+   182
+  ],
+  "trim": [
+   64,
+   70,
+   82
+  ],
+  "accent": [
+   214,
+   222,
+   232
+  ],
+  "glow": [
+   72,
+   238,
+   255
+  ]
+ },
+ "greebles": {
+  "count": 135,
+  "seed": 1804
+ },
+ "damage": {
+  "breach_points": [
+   [
+    -0.145,
+    -0.125,
+    0.004
+   ],
+   [
+    0.018,
+    -0.055,
+    0.068
+   ],
+   [
+    0.088,
+    0.135,
+    0.016
+   ]
+  ],
+  "lose_on_damage": [
+   "dorsal_fin_cap",
+   "bridge_mast_sensor",
+   "wingtip_sensor_spike_R",
+   "belly_sensor_dome",
+   "flank_fire_control_pod_L",
+   "flank_fire_control_pod_R"
+  ],
+  "detach_on_wreck": [
+   "main_wing_strake_L",
+   "main_wing_core_L",
+   "main_wing_upper_plate_L",
+   "main_wing_lower_belly_L",
+   "main_wing_flap_trim_L",
+   "wing_root_fairing_L",
+   "wingtip_pod_L",
+   "wingtip_sensor_spike_L",
+   "glow_wing_root_leading_L",
+   "glow_wing_mid_panel_L",
+   "glow_wing_outer_tip_L",
+   "booster_pylon_L",
+   "booster_pylon_fairing_L",
+   "booster_body_main_L",
+   "booster_nose_cone_L",
+   "booster_spine_ridge_L",
+   "booster_aft_cowl_L",
+   "booster_nozzle_ring_L",
+   "booster_engine_L",
+   "booster_lower_fin_L",
+   "booster_side_plate_L",
+   "glow_booster_outer_L",
+   "glow_booster_inner_L"
+  ]
+ },
+ "views_note": "y軸が前後（艦尾-0.500〜艦首+0.500）、x軸が左右、z軸が上下。上面コバルトブルー(paint)、腹部・ブースター・背骨ストライプは明灰〜白系(accent)、発光ラインはシアン(glow)。",
+ "parts": [
+  {
+   "id": "hull_upper",
+   "type": "loft",
+   "mat": "paint",
+   "greeble": true,
+   "stations": [
+    [
+     -0.445,
+     0.0986,
+     -0.003,
+     0.034,
+     0.25
+    ],
+    [
+     -0.35,
+     0.1074,
+     -0.003,
+     0.038,
+     0.28
+    ],
+    [
+     -0.24,
+     0.1179,
+     -0.003,
+     0.042,
+     0.3
+    ],
+    [
+     -0.12,
+     0.125,
+     -0.003,
+     0.045,
+     0.3
+    ],
+    [
+     0,
+     0.1179,
+     -0.003,
+     0.046,
+     0.28
+    ],
+    [
+     0.1,
+     0.0915,
+     -0.003,
+     0.044,
+     0.26
+    ],
+    [
+     0.2,
+     0.0686,
+     -0.003,
+     0.037,
+     0.24
+    ],
+    [
+     0.3,
+     0.0475,
+     -0.003,
+     0.029,
+     0.22
+    ],
+    [
+     0.4,
+     0.0273,
+     -0.003,
+     0.02,
+     0.2
+    ],
+    [
+     0.455,
+     0.0158,
+     -0.003,
+     0.013,
+     0.18
+    ]
+   ]
+  },
+  {
+   "id": "hull_lower_belly",
+   "type": "loft",
+   "mat": "accent",
+   "greeble": true,
+   "stations": [
+    [
+     -0.435,
+     0.0933,
+     -0.032,
+     -0.002,
+     0.28
+    ],
+    [
+     -0.34,
+     0.1038,
+     -0.038,
+     -0.002,
+     0.3
+    ],
+    [
+     -0.22,
+     0.1144,
+     -0.045,
+     -0.002,
+     0.32
+    ],
+    [
+     -0.1,
+     0.1197,
+     -0.048,
+     -0.002,
+     0.32
+    ],
+    [
+     0,
+     0.1126,
+     -0.046,
+     -0.002,
+     0.3
+    ],
+    [
+     0.1,
+     0.0889,
+     -0.04,
+     -0.002,
+     0.28
+    ],
+    [
+     0.2,
+     0.0669,
+     -0.033,
+     -0.002,
+     0.26
+    ],
+    [
+     0.3,
+     0.0466,
+     -0.025,
+     -0.002,
+     0.24
+    ],
+    [
+     0.4,
+     0.0264,
+     -0.017,
+     -0.002,
+     0.22
+    ],
+    [
+     0.455,
+     0.015,
+     -0.011,
+     -0.002,
+     0.2
+    ]
+   ]
+  },
+  {
+   "id": "nose_tip_cap",
+   "type": "loft",
+   "mat": "paint",
+   "greeble": false,
+   "stations": [
+    [
+     0.452,
+     0.0162,
+     -0.011,
+     0.013,
+     0.18
+    ],
+    [
+     0.478,
+     0.009,
+     -0.006,
+     0.007,
+     0.18
+    ],
+    [
+     0.5,
+     0.0027,
+     -0.002,
+     0.002,
+     0.2
+    ]
+   ]
+  },
+  {
+   "id": "hull_chine_trim_fore",
+   "type": "box",
+   "mat": "trim",
+   "mirror": true,
+   "pos": [
+    0.03,
+    0.34,
+    -0.002
+   ],
+   "size": [
+    0.008,
+    0.13,
+    0.006
+   ]
+  },
+  {
+   "id": "hull_chine_trim_mid",
+   "type": "box",
+   "mat": "trim",
+   "mirror": true,
+   "pos": [
+    0.084,
+    0.095,
+    -0.002
+   ],
+   "size": [
+    0.009,
+    0.12,
+    0.007
+   ]
+  },
+  {
+   "id": "hull_side_sensor_bay",
+   "type": "box",
+   "mat": "trim",
+   "mirror": true,
+   "pos": [
+    0.062,
+    0.195,
+    -0.004
+   ],
+   "size": [
+    0.012,
+    0.082,
+    0.018
+   ]
+  },
+  {
+   "id": "hull_side_sensor_core",
+   "type": "box",
+   "mat": "accent",
+   "mirror": true,
+   "pos": [
+    0.066,
+    0.195,
+    -0.004
+   ],
+   "size": [
+    0.006,
+    0.058,
+    0.008
+   ]
+  },
+  {
+   "id": "belly_keel_skeg",
+   "type": "loft",
+   "mat": "accent",
+   "greeble": false,
+   "stations": [
+    [
+     -0.32,
+     0.036,
+     -0.046,
+     -0.032,
+     0.24
+    ],
+    [
+     -0.14,
+     0.046,
+     -0.058,
+     -0.042,
+     0.24
+    ],
+    [
+     0.04,
+     0.042,
+     -0.055,
+     -0.04,
+     0.24
+    ],
+    [
+     0.18,
+     0.026,
+     -0.04,
+     -0.03,
+     0.22
+    ]
+   ]
+  },
+  {
+   "id": "belly_aft_strake",
+   "type": "box",
+   "mat": "trim",
+   "mirror": true,
+   "pos": [
+    0.068,
+    -0.25,
+    -0.042
+   ],
+   "size": [
+    0.018,
+    0.14,
+    0.01
+   ]
+  },
+  {
+   "id": "belly_sensor_dome",
+   "type": "cyl",
+   "mat": "trim",
+   "pos": [
+    0,
+    0.095,
+    -0.054
+   ],
+   "r": 0.016,
+   "r2": 0.011,
+   "depth": 0.008,
+   "axis": "Z"
+  },
+  {
+   "id": "aft_center_tail_spine",
+   "type": "loft",
+   "mat": "paint",
+   "greeble": false,
+   "stations": [
+    [
+     -0.478,
+     0.016,
+     -0.008,
+     0.022,
+     0.2
+    ],
+    [
+     -0.42,
+     0.024,
+     -0.012,
+     0.032,
+     0.22
+    ],
+    [
+     -0.31,
+     0.034,
+     -0.01,
+     0.042,
+     0.24
+    ]
+   ]
+  },
+  {
+   "id": "spine_white_stripe_fore",
+   "type": "loft",
+   "mat": "accent",
+   "greeble": false,
+   "stations": [
+    [
+     0.145,
+     0.015,
+     0.038,
+     0.044,
+     0.1
+    ],
+    [
+     0.2,
+     0.014,
+     0.034,
+     0.04,
+     0.1
+    ],
+    [
+     0.3,
+     0.012,
+     0.026,
+     0.032,
+     0.1
+    ],
+    [
+     0.4,
+     0.009,
+     0.017,
+     0.022,
+     0.1
+    ],
+    [
+     0.452,
+     0.006,
+     0.011,
+     0.015,
+     0.1
+    ]
+   ]
+  },
+  {
+   "id": "spine_white_stripe_aft",
+   "type": "loft",
+   "mat": "accent",
+   "greeble": false,
+   "stations": [
+    [
+     0.025,
+     0.015,
+     0.043,
+     0.049,
+     0.1
+    ],
+    [
+     0.082,
+     0.015,
+     0.042,
+     0.048,
+     0.1
+    ]
+   ]
+  },
+  {
+   "id": "deck_armor_plate_fore",
+   "type": "box",
+   "mat": "paint",
+   "mirror": true,
+   "pos": [
+    0.038,
+    0.235,
+    0.031
+   ],
+   "size": [
+    0.032,
+    0.115,
+    0.008
+   ]
+  },
+  {
+   "id": "deck_armor_plate_mid",
+   "type": "box",
+   "mat": "paint",
+   "mirror": true,
+   "pos": [
+    0.062,
+    0.095,
+    0.04
+   ],
+   "size": [
+    0.042,
+    0.11,
+    0.009
+   ]
+  },
+  {
+   "id": "side_port_row_fore",
+   "type": "box",
+   "mat": "trim",
+   "mirror": true,
+   "pos": [
+    0.09,
+    0.105,
+    0.014
+   ],
+   "size": [
+    0.008,
+    0.048,
+    0.006
+   ]
+  },
+  {
+   "id": "side_port_row_lower",
+   "type": "box",
+   "mat": "trim",
+   "mirror": true,
+   "pos": [
+    0.089,
+    0.105,
+    -0.014
+   ],
+   "size": [
+    0.008,
+    0.048,
+    0.006
+   ]
+  },
+  {
+   "id": "upper_cheek_fairing",
+   "type": "box",
+   "mat": "paint",
+   "mirror": true,
+   "pos": [
+    0.088,
+    0.015,
+    0.038
+   ],
+   "size": [
+    0.046,
+    0.095,
+    0.014
+   ]
+  },
+  {
+   "id": "aft_deck_center_plate",
+   "type": "box",
+   "mat": "paint",
+   "pos": [
+    0,
+    -0.315,
+    0.042
+   ],
+   "size": [
+    0.064,
+    0.095,
+    0.012
+   ]
+  },
+  {
+   "id": "bridge_base_deck",
+   "type": "loft",
+   "mat": "paint",
+   "greeble": true,
+   "stations": [
+    [
+     -0.29,
+     0.054,
+     0.032,
+     0.058,
+     0.22
+    ],
+    [
+     -0.2,
+     0.066,
+     0.036,
+     0.068,
+     0.24
+    ],
+    [
+     -0.08,
+     0.064,
+     0.04,
+     0.068,
+     0.24
+    ],
+    [
+     0.015,
+     0.048,
+     0.042,
+     0.056,
+     0.22
+    ],
+    [
+     0.055,
+     0.034,
+     0.043,
+     0.048,
+     0.2
+    ]
+   ]
+  },
+  {
+   "id": "bridge_command_tier",
+   "type": "loft",
+   "mat": "paint",
+   "greeble": false,
+   "stations": [
+    [
+     -0.24,
+     0.038,
+     0.056,
+     0.082,
+     0.22
+    ],
+    [
+     -0.14,
+     0.046,
+     0.062,
+     0.09,
+     0.24
+    ],
+    [
+     -0.055,
+     0.042,
+     0.064,
+     0.088,
+     0.22
+    ],
+    [
+     -0.015,
+     0.032,
+     0.062,
+     0.074,
+     0.2
+    ]
+   ]
+  },
+  {
+   "id": "bridge_window_front",
+   "type": "box",
+   "mat": "trim",
+   "pos": [
+    0,
+    -0.032,
+    0.078
+   ],
+   "size": [
+    0.054,
+    0.018,
+    0.008
+   ]
+  },
+  {
+   "id": "bridge_window_side",
+   "type": "box",
+   "mat": "trim",
+   "mirror": true,
+   "pos": [
+    0.041,
+    -0.082,
+    0.079
+   ],
+   "size": [
+    0.008,
+    0.056,
+    0.008
+   ]
+  },
+  {
+   "id": "bridge_roof_cap",
+   "type": "box",
+   "mat": "paint",
+   "pos": [
+    0,
+    -0.115,
+    0.091
+   ],
+   "size": [
+    0.052,
+    0.115,
+    0.007
+   ]
+  },
+  {
+   "id": "dorsal_fin_base",
+   "type": "loft",
+   "mat": "paint",
+   "greeble": false,
+   "stations": [
+    [
+     -0.275,
+     0.016,
+     0.058,
+     0.092,
+     0.2
+    ],
+    [
+     -0.18,
+     0.02,
+     0.076,
+     0.098,
+     0.22
+    ],
+    [
+     -0.085,
+     0.014,
+     0.082,
+     0.094,
+     0.2
+    ]
+   ]
+  },
+  {
+   "id": "dorsal_fin_blade",
+   "type": "loft",
+   "mat": "paint",
+   "greeble": false,
+   "stations": [
+    [
+     -0.255,
+     0.004,
+     0.13,
+     0.137,
+     0.18
+    ],
+    [
+     -0.242,
+     0.006,
+     0.115,
+     0.137,
+     0.18
+    ],
+    [
+     -0.228,
+     0.008,
+     0.095,
+     0.137,
+     0.2
+    ],
+    [
+     -0.212,
+     0.009,
+     0.085,
+     0.137,
+     0.2
+    ],
+    [
+     -0.178,
+     0.009,
+     0.085,
+     0.122,
+     0.2
+    ],
+    [
+     -0.135,
+     0.008,
+     0.085,
+     0.105,
+     0.2
+    ],
+    [
+     -0.095,
+     0.006,
+     0.085,
+     0.091,
+     0.18
+    ]
+   ]
+  },
+  {
+   "id": "dorsal_fin_cap",
+   "type": "box",
+   "mat": "paint",
+   "pos": [
+    0,
+    -0.23,
+    0.138
+   ],
+   "size": [
+    0.02,
+    0.056,
+    0.005
+   ]
+  },
+  {
+   "id": "dorsal_fin_trailing_trim",
+   "type": "box",
+   "mat": "trim",
+   "pos": [
+    0,
+    -0.234,
+    0.11
+   ],
+   "size": [
+    0.007,
+    0.012,
+    0.036
+   ]
+  },
+  {
+   "id": "bridge_mast_sensor",
+   "type": "cyl",
+   "mat": "trim",
+   "pos": [
+    0,
+    -0.262,
+    0.138
+   ],
+   "r": 0.003,
+   "r2": 0.002,
+   "depth": 0.024,
+   "axis": "Y"
+  },
+  {
+   "id": "intake_housing_outer",
+   "type": "box",
+   "mat": "paint",
+   "mirror": true,
+   "pos": [
+    0.092,
+    -0.105,
+    0.048
+   ],
+   "size": [
+    0.052,
+    0.115,
+    0.026
+   ]
+  },
+  {
+   "id": "intake_housing_top",
+   "type": "box",
+   "mat": "paint",
+   "mirror": true,
+   "pos": [
+    0.088,
+    -0.11,
+    0.062
+   ],
+   "size": [
+    0.038,
+    0.098,
+    0.01
+   ]
+  },
+  {
+   "id": "intake_grill_face",
+   "type": "box",
+   "mat": "trim",
+   "mirror": true,
+   "pos": [
+    0.092,
+    -0.046,
+    0.049
+   ],
+   "size": [
+    0.038,
+    0.012,
+    0.018
+   ]
+  },
+  {
+   "id": "aft_vent_housing",
+   "type": "box",
+   "mat": "paint",
+   "mirror": true,
+   "pos": [
+    0.084,
+    -0.245,
+    0.042
+   ],
+   "size": [
+    0.046,
+    0.085,
+    0.02
+   ]
+  },
+  {
+   "id": "aft_vent_grill",
+   "type": "box",
+   "mat": "trim",
+   "mirror": true,
+   "pos": [
+    0.084,
+    -0.215,
+    0.046
+   ],
+   "size": [
+    0.032,
+    0.028,
+    0.014
+   ]
+  },
+  {
+   "id": "main_turret_plinth",
+   "type": "box",
+   "mat": "paint",
+   "pos": [
+    0,
+    0.115,
+    0.044
+   ],
+   "size": [
+    0.052,
+    0.064,
+    0.01
+   ]
+  },
+  {
+   "id": "main_turret_barbette",
+   "type": "cyl",
+   "mat": "trim",
+   "pos": [
+    0,
+    0.115,
+    0.05
+   ],
+   "r": 0.022,
+   "r2": 0.02,
+   "depth": 0.005,
+   "axis": "Z"
+  },
+  {
+   "id": "main_dual_turret",
+   "type": "turret",
+   "mat": "accent",
+   "pos": [
+    0,
+    0.115,
+    0.05
+   ],
+   "scale": 0.64,
+   "barrels": 2,
+   "facing": "fore"
+  },
+  {
+   "id": "flank_fire_control_pod",
+   "type": "box",
+   "mat": "trim",
+   "mirror": true,
+   "pos": [
+    0.062,
+    0.068,
+    0.047
+   ],
+   "size": [
+    0.018,
+    0.028,
+    0.01
+   ]
+  },
+  {
+   "id": "main_wing_strake",
+   "type": "wing",
+   "mat": "paint",
+   "mirror": true,
+   "planform": [
+    [
+     0.102,
+     -0.205
+    ],
+    [
+     0.162,
+     -0.215
+    ],
+    [
+     0.162,
+     -0.095
+    ],
+    [
+     0.102,
+     0.015
+    ]
+   ],
+   "z": 0.004,
+   "thickness": 0.024
+  },
+  {
+   "id": "main_wing_core",
+   "type": "wing",
+   "mat": "paint",
+   "mirror": true,
+   "planform": [
+    [
+     0.108,
+     -0.235
+    ],
+    [
+     0.305,
+     -0.388
+    ],
+    [
+     0.305,
+     -0.33
+    ],
+    [
+     0.108,
+     -0.025
+    ]
+   ],
+   "z": -0.004,
+   "thickness": 0.018
+  },
+  {
+   "id": "main_wing_upper_plate",
+   "type": "wing",
+   "mat": "paint",
+   "mirror": true,
+   "planform": [
+    [
+     0.12,
+     -0.218
+    ],
+    [
+     0.26,
+     -0.34
+    ],
+    [
+     0.26,
+     -0.288
+    ],
+    [
+     0.12,
+     -0.055
+    ]
+   ],
+   "z": 0.003,
+   "thickness": 0.01
+  },
+  {
+   "id": "main_wing_lower_belly",
+   "type": "wing",
+   "mat": "accent",
+   "mirror": true,
+   "planform": [
+    [
+     0.115,
+     -0.228
+    ],
+    [
+     0.295,
+     -0.374
+    ],
+    [
+     0.295,
+     -0.328
+    ],
+    [
+     0.115,
+     -0.045
+    ]
+   ],
+   "z": -0.01,
+   "thickness": 0.007
+  },
+  {
+   "id": "main_wing_flap_trim",
+   "type": "wing",
+   "mat": "trim",
+   "mirror": true,
+   "planform": [
+    [
+     0.132,
+     -0.242
+    ],
+    [
+     0.296,
+     -0.382
+    ],
+    [
+     0.296,
+     -0.366
+    ],
+    [
+     0.132,
+     -0.22
+    ]
+   ],
+   "z": -0.004,
+   "thickness": 0.011
+  },
+  {
+   "id": "wing_root_fairing",
+   "type": "box",
+   "mat": "paint",
+   "mirror": true,
+   "pos": [
+    0.128,
+    -0.135,
+    0.014
+   ],
+   "size": [
+    0.042,
+    0.165,
+    0.016
+   ]
+  },
+  {
+   "id": "wingtip_pod",
+   "type": "cyl",
+   "mat": "paint",
+   "mirror": true,
+   "pos": [
+    0.308,
+    -0.36,
+    -0.004
+   ],
+   "r": 0.007,
+   "r2": 0.007,
+   "depth": 0.095,
+   "axis": "Y"
+  },
+  {
+   "id": "wingtip_sensor_spike",
+   "type": "cyl",
+   "mat": "trim",
+   "mirror": true,
+   "pos": [
+    0.308,
+    -0.303,
+    -0.004
+   ],
+   "r": 0.002,
+   "r2": 0.005,
+   "depth": 0.022,
+   "axis": "Y"
+  },
+  {
+   "id": "aft_tail_fin_upper",
+   "type": "wing",
+   "mat": "paint",
+   "mirror": true,
+   "planform": [
+    [
+     0.098,
+     -0.415
+    ],
+    [
+     0.205,
+     -0.452
+    ],
+    [
+     0.205,
+     -0.408
+    ],
+    [
+     0.098,
+     -0.325
+    ]
+   ],
+   "z": -0.02,
+   "thickness": 0.013
+  },
+  {
+   "id": "aft_tail_fin_lower_belly",
+   "type": "wing",
+   "mat": "accent",
+   "mirror": true,
+   "planform": [
+    [
+     0.1,
+     -0.41
+    ],
+    [
+     0.198,
+     -0.445
+    ],
+    [
+     0.198,
+     -0.41
+    ],
+    [
+     0.1,
+     -0.332
+    ]
+   ],
+   "z": -0.025,
+   "thickness": 0.006
+  },
+  {
+   "id": "aft_tail_fin_trim",
+   "type": "wing",
+   "mat": "trim",
+   "mirror": true,
+   "planform": [
+    [
+     0.105,
+     -0.418
+    ],
+    [
+     0.2,
+     -0.452
+    ],
+    [
+     0.2,
+     -0.438
+    ],
+    [
+     0.105,
+     -0.402
+    ]
+   ],
+   "z": -0.02,
+   "thickness": 0.009
+  },
+  {
+   "id": "ventral_strake_fin",
+   "type": "box",
+   "mat": "paint",
+   "mirror": true,
+   "pos": [
+    0.105,
+    -0.345,
+    -0.042
+   ],
+   "size": [
+    0.01,
+    0.11,
+    0.024
+   ]
+  },
+  {
+   "id": "booster_pylon",
+   "type": "box",
+   "mat": "trim",
+   "mirror": true,
+   "pos": [
+    0.195,
+    -0.18,
+    -0.025
+   ],
+   "size": [
+    0.015,
+    0.11,
+    0.038
+   ]
+  },
+  {
+   "id": "booster_pylon_fairing",
+   "type": "box",
+   "mat": "paint",
+   "mirror": true,
+   "pos": [
+    0.195,
+    -0.175,
+    -0.011
+   ],
+   "size": [
+    0.02,
+    0.125,
+    0.012
+   ]
+  },
+  {
+   "id": "booster_body_main",
+   "type": "cyl",
+   "mat": "accent",
+   "mirror": true,
+   "pos": [
+    0.195,
+    -0.15500000000000003,
+    -0.05
+   ],
+   "r": 0.023,
+   "r2": 0.023,
+   "depth": 0.22,
+   "axis": "Y"
+  },
+  {
+   "id": "booster_nose_cone",
+   "type": "cyl",
+   "mat": "accent",
+   "mirror": true,
+   "pos": [
+    0.195,
+    -0.005000000000000001,
+    -0.05
+   ],
+   "r": 0.004,
+   "r2": 0.023,
+   "depth": 0.08,
+   "axis": "Y"
+  },
+  {
+   "id": "booster_spine_ridge",
+   "type": "box",
+   "mat": "accent",
+   "mirror": true,
+   "pos": [
+    0.195,
+    -0.15999999999999998,
+    -0.031000000000000003
+   ],
+   "size": [
+    0.018,
+    0.19,
+    0.012
+   ]
+  },
+  {
+   "id": "booster_aft_cowl",
+   "type": "cyl",
+   "mat": "trim",
+   "mirror": true,
+   "pos": [
+    0.195,
+    -0.27999999999999997,
+    -0.05
+   ],
+   "r": 0.023,
+   "r2": 0.02,
+   "depth": 0.032,
+   "axis": "Y"
+  },
+  {
+   "id": "booster_nozzle_ring",
+   "type": "cyl",
+   "mat": "trim",
+   "mirror": true,
+   "pos": [
+    0.195,
+    -0.307,
+    -0.05
+   ],
+   "r": 0.02,
+   "r2": 0.017,
+   "depth": 0.024,
+   "axis": "Y"
+  },
+  {
+   "id": "booster_engine",
+   "type": "engine",
+   "mat": "dark",
+   "mirror": true,
+   "spots": [
+    [
+     0.195,
+     -0.321,
+     -0.05
+    ]
+   ],
+   "r": 0.015,
+   "depth": 0.02
+  },
+  {
+   "id": "booster_lower_fin",
+   "type": "box",
+   "mat": "accent",
+   "mirror": true,
+   "pos": [
+    0.195,
+    -0.24,
+    -0.07200000000000001
+   ],
+   "size": [
+    0.006,
+    0.075,
+    0.012
+   ]
+  },
+  {
+   "id": "booster_side_plate",
+   "type": "box",
+   "mat": "accent",
+   "mirror": true,
+   "pos": [
+    0.195,
+    -0.15500000000000003,
+    -0.05
+   ],
+   "size": [
+    0.044,
+    0.18,
+    0.012
+   ]
+  },
+  {
+   "id": "main_engine_nacelle_upper",
+   "type": "box",
+   "mat": "paint",
+   "mirror": true,
+   "pos": [
+    0.058,
+    -0.375,
+    0.026
+   ],
+   "size": [
+    0.076,
+    0.145,
+    0.028
+   ]
+  },
+  {
+   "id": "main_engine_nacelle_core",
+   "type": "box",
+   "mat": "paint",
+   "mirror": true,
+   "pos": [
+    0.058,
+    -0.38,
+    0.006
+   ],
+   "size": [
+    0.084,
+    0.15,
+    0.042
+   ]
+  },
+  {
+   "id": "main_engine_nacelle_lower",
+   "type": "box",
+   "mat": "accent",
+   "mirror": true,
+   "pos": [
+    0.058,
+    -0.375,
+    -0.022
+   ],
+   "size": [
+    0.076,
+    0.14,
+    0.02
+   ]
+  },
+  {
+   "id": "main_engine_collar",
+   "type": "cyl",
+   "mat": "trim",
+   "mirror": true,
+   "pos": [
+    0.058,
+    -0.452,
+    0.006
+   ],
+   "r": 0.04,
+   "r2": 0.038,
+   "depth": 0.024,
+   "axis": "Y"
+  },
+  {
+   "id": "main_engine_nozzle_outer",
+   "type": "cyl",
+   "mat": "trim",
+   "mirror": true,
+   "pos": [
+    0.058,
+    -0.478,
+    0.006
+   ],
+   "r": 0.038,
+   "r2": 0.033,
+   "depth": 0.034,
+   "axis": "Y"
+  },
+  {
+   "id": "main_engine_thruster",
+   "type": "engine",
+   "mat": "dark",
+   "mirror": true,
+   "spots": [
+    [
+     0.058,
+     -0.496,
+     0.006
+    ]
+   ],
+   "r": 0.034,
+   "depth": 0.036
+  },
+  {
+   "id": "engine_inner_divider",
+   "type": "box",
+   "mat": "trim",
+   "pos": [
+    0,
+    -0.435,
+    0.006
+   ],
+   "size": [
+    0.026,
+    0.075,
+    0.034
+   ]
+  },
+  {
+   "id": "engine_top_vent_plate",
+   "type": "box",
+   "mat": "trim",
+   "mirror": true,
+   "pos": [
+    0.058,
+    -0.365,
+    0.041
+   ],
+   "size": [
+    0.048,
+    0.068,
+    0.006
+   ]
+  },
+  {
+   "id": "glow_nose_chine_fore",
+   "type": "box",
+   "mat": "glow",
+   "mirror": true,
+   "pos": [
+    0.039,
+    0.355,
+    -0.002
+   ],
+   "size": [
+    0.01,
+    0.036,
+    0.003
+   ]
+  },
+  {
+   "id": "glow_nose_chine_mid",
+   "type": "box",
+   "mat": "glow",
+   "mirror": true,
+   "pos": [
+    0.054,
+    0.275,
+    -0.002
+   ],
+   "size": [
+    0.01,
+    0.042,
+    0.003
+   ]
+  },
+  {
+   "id": "glow_hull_flank_mid",
+   "type": "box",
+   "mat": "glow",
+   "mirror": true,
+   "pos": [
+    0.094,
+    0.088,
+    -0.002
+   ],
+   "size": [
+    0.01,
+    0.052,
+    0.004
+   ]
+  },
+  {
+   "id": "glow_deck_turret_flank",
+   "type": "box",
+   "mat": "glow",
+   "mirror": true,
+   "pos": [
+    0.044,
+    0.055,
+    0.047
+   ],
+   "size": [
+    0.005,
+    0.055,
+    0.004
+   ]
+  },
+  {
+   "id": "glow_intake_brow",
+   "type": "box",
+   "mat": "glow",
+   "mirror": true,
+   "pos": [
+    0.092,
+    -0.032,
+    0.038
+   ],
+   "size": [
+    0.032,
+    0.012,
+    0.004
+   ]
+  },
+  {
+   "id": "glow_wing_root_leading",
+   "type": "box",
+   "mat": "glow",
+   "mirror": true,
+   "pos": [
+    0.14,
+    -0.048,
+    0.016
+   ],
+   "size": [
+    0.048,
+    0.006,
+    0.004
+   ]
+  },
+  {
+   "id": "glow_wing_mid_panel",
+   "type": "wing",
+   "mat": "glow",
+   "mirror": true,
+   "planform": [
+    [
+     0.165,
+     -0.125
+    ],
+    [
+     0.262,
+     -0.275
+    ],
+    [
+     0.262,
+     -0.265
+    ],
+    [
+     0.165,
+     -0.115
+    ]
+   ],
+   "z": 0.006,
+   "thickness": 0.006
+  },
+  {
+   "id": "glow_wing_outer_tip",
+   "type": "wing",
+   "mat": "glow",
+   "mirror": true,
+   "planform": [
+    [
+     0.255,
+     -0.33
+    ],
+    [
+     0.3,
+     -0.372
+    ],
+    [
+     0.3,
+     -0.363
+    ],
+    [
+     0.255,
+     -0.321
+    ]
+   ],
+   "z": 0.004,
+   "thickness": 0.005
+  },
+  {
+   "id": "glow_booster_outer",
+   "type": "box",
+   "mat": "glow",
+   "mirror": true,
+   "pos": [
+    0.217,
+    -0.15000000000000002,
+    -0.05
+   ],
+   "size": [
+    0.005,
+    0.17,
+    0.004
+   ]
+  },
+  {
+   "id": "glow_booster_inner",
+   "type": "box",
+   "mat": "glow",
+   "mirror": true,
+   "pos": [
+    0.17300000000000001,
+    -0.15000000000000002,
+    -0.05
+   ],
+   "size": [
+    0.005,
+    0.17,
+    0.004
+   ]
+  }
+ ]
+}

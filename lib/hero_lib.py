@@ -304,7 +304,11 @@ def render_out(argv, out, tag):
     if opt(argv, "--preset"):  # named render settings (config/render_presets.json), applied last so they win
         import render_settings; render_settings.apply(sc, opt(argv, "--preset"))
     if "--save-only" in argv: return
-    if still:
+    if still and "," in still:   # --still 70,150,225 : several checks with one scene load (was one Blender start per still)
+        for f in [int(x) for x in still.split(",") if x]:
+            sc.frame_set(f); sc.render.filepath = os.path.join(out, f"{tag}_{f:04d}.png")
+            bpy.ops.render.render(write_still=True); print(tag.upper() + "_STILL", sc.render.filepath)
+    elif still:
         sc.frame_set(int(still)); sc.render.filepath = os.path.join(out, f"{tag}_{int(still):04d}.png")
         bpy.ops.render.render(write_still=True); print(tag.upper() + "_STILL", sc.render.filepath)
     else:

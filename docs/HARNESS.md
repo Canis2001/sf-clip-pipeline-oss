@@ -145,16 +145,21 @@ The harness uses the gateway's OpenAI-compatible endpoint
 - Output paths are absolute paths on the machine the gateway runs on, so the harness and OpenClaw normally run on
   the same PC (set `verify_outputs: false` only if they do not share a disk).
 
-## Command templates and what is still a contract
+## Command templates
 
 `harness/commands.py` holds one argv template per job kind; override any of them in `sfcp.config.json → harness.commands`.
-Two kinds point at scripts that do not exist yet; the harness reports them as *not implemented* instead of failing halfway,
-and an OpenClaw agent receiving such a job is told to write the script first:
+If a template points at a script that is missing, the harness reports it as *not implemented* instead of failing halfway.
 
-- `step1_models/render_impostor.py -- <out> --as <name> --views 12 5` → `<out>/meta.json` plus color and depth
-  atlases per state (see the impostor chapter of DESIGN.ja.md).
+- `step1_models/render_impostor.py -- <out> --as <name> --views 12 5` → `<out>/<state>.png` (RGBA atlas per damage
+  state: rows are elevations −60°…+60°, columns azimuths from the bow) and `<out>/meta.json`. Colour only; the card's
+  depth is a sphere of `radius`, enough for crowd ships.
 - `step4_fx/render_layer.py -- <out> --layer bg|ships|fx --frames a b --res w h` → RGBA PNGs in `<out>/frames/`;
   ships hold out the effects, effects render on black, colors per type from `comp_recipe.json → fx_colors`.
+
+PC-side scripts that the harness does not call yet, usable by hand: `step4_fx/cine_camera.py` (lighting and haze pass;
+its three camera angles now live in `harness/camera.py` as follow `angle` behind | side_low | front_quarter),
+`step6_finish/layer_comp.py`, `step6_finish/cinematic.py`, `step6_finish/insert_showcase.py`, `step0_ref/*` (tracking
+reference shots without tags), `tools/camera_audit.py`.
 
 Stages 3–4 scripts (`merge.py`, `effects.py`) are still written for the demo cast; see the roadmap in ARCHITECTURE.md.
 
@@ -335,7 +340,7 @@ staging, written down as features; designs stay original. Use footage you have t
 
 `features.json` (see `harness/features.py`): actors, and per reference cut `start`/`end`, `summary`, `motion`
 (pursuit | pass | cross | orbit | formation | still, used when there are no tracks) or `tracks`, `camera`
-(`match` = the reference camera's rotation and lens from the tracks; or over_shoulder | follow | orbit | fixed),
+(`match` = the reference camera's rotation and lens from the tracks; or over_shoulder | follow | side | front | orbit | fixed),
 `attacker` / `target` / `with`, `events` (fire), `fx`, `telop`, `state`. Each reference cut becomes one scene, so the
 finished clip keeps the reference's rhythm. Tracks from `lift3d` are turned into the harness world (z up) on load.
 
