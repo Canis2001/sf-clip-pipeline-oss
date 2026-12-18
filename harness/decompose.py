@@ -25,7 +25,7 @@ FX_DEFAULT = {  # white core, colored outer glow, ring; per type so a beam and a
 # footage). "auto" (default) applies AUTO_STAGE per scene; the director can override per clip or per scene.
 AUTO_STAGE = {"beam": "render", "shield": "render", "explosion": "edit",  # cel fireball laid over the ship
               "shockwave": "edit", "flash": "edit", "warp": "edit", "debris": "edit", "smoke": "edit"}
-OVER = {"explosion": 2.6, "smoke": 2.0}  # drawn OVER the picture (alpha); sprite size = this x the ship on screen
+OVER = {"explosion": 2.2, "smoke": 1.3}  # drawn OVER the picture (alpha); sprite size = this x the ship on screen
 FX_DUR = {"explosion": 1.4, "shockwave": 0.9, "flash": 0.35, "warp": 1.0, "debris": 1.5, "smoke": 2.5, "beam": 0.5, "shield": 0.6}
 
 
@@ -46,13 +46,18 @@ def overlay_events(sl, types, rw, rh):
     m = Motion(sl)
     ev = []
     fires = sl.get("fire", [])
+    hits = {}
+    for f in fires:
+        hits[f["to"]] = hits.get(f["to"], 0) + 1
+    victim = max(hits, key=hits.get) if hits else None  # the ship this scene is about; return fire never burns
+    on_victim = [i for i, f in enumerate(fires) if f["to"] == victim]
     for fi, f in enumerate(fires):
         for t in types:
             # the cheap anime explosion (step6_finish/fx_sprites.py): the fireball covers the ship on the last hit only;
             # smoke keeps pouring from the last two hits until the scene ends, hiding the damage (no broken hull to model)
-            if t == "explosion" and fi != len(fires) - 1:
+            if t == "explosion" and (not on_victim or fi != on_victim[-1]):
                 continue
-            if t == "smoke" and fi < len(fires) - 2:
+            if t == "smoke" and fi not in on_victim[-2:]:
                 continue
             if t not in ("explosion", "shockwave", "flash", "debris", "smoke"):
                 continue
@@ -80,7 +85,7 @@ def overlay_events(sl, types, rw, rh):
                 ev.append({"type": t, "t": round(th, 3), "dur": dur, "x": round(q[0] / rw, 4), "y": round(q[1] / rh, 4),
                            "size": round(size, 4), "blend": "over", "track": tr, "src": f"assets/fx/{t}_rgba"})
                 continue
-            size = 1.0 if t == "flash" else max(0.08, min(0.6, sl["actors"][f["to"]]["size"] * 1.5 * q[3] / q[2] / rw))
+            size = 0.45 if t == "flash" else max(0.08, min(0.6, sl["actors"][f["to"]]["size"] * 1.5 * q[3] / q[2] / rw))
             ev.append({"type": t, "t": round(th, 3), "dur": FX_DUR.get(t, 1.0), "x": round(q[0] / rw, 4), "y": round(q[1] / rh, 4),
                        "size": round(size, 4), "src": f"assets/fx/{t}.mp4"})
     if "warp" in types:
