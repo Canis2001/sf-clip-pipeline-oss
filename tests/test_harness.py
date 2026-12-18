@@ -83,6 +83,20 @@ class Decompose(unittest.TestCase):
         self.assertEqual({j["executor"] for j in r1}, {"colab"})
         self.assertEqual([s["blend"] for s in comp["scenes"][0]["sources"]], ["normal", "over", "add"])
 
+    def test_local_render_splits_per_cut(self):
+        _, h = cfg()
+        p, bundle, _ = decompose.decompose(self.run, copy.deepcopy(self.clip), h)
+        parts = [j for j in bundle["jobs"] if j["kind"] == "render.beauty" and j["scene"] == "S1"]
+        self.assertEqual(len(parts), 3)  # S1 has 3 cuts
+        n = p["scenes"][0]["frames"]
+        self.assertEqual(sum(j["args"]["frames"][1] - j["args"]["frames"][0] + 1 for j in parts), n)
+        join = next(j for j in bundle["jobs"] if j["id"] == "render:S1")
+        self.assertEqual((join["kind"], sorted(join["needs"])), ("frames.join", sorted(j["id"] for j in parts)))
+        self.assertTrue(all(j["args"]["preset"] == "cel_final" and j["args"]["threads"] >= 1 for j in parts))
+        _, h1 = cfg(render_split="none")
+        _, b1, _ = decompose.decompose(tempfile.mkdtemp(), copy.deepcopy(self.clip), h1)
+        self.assertEqual(next(j for j in b1["jobs"] if j["id"] == "render:S1")["kind"], "render.beauty")
+
     def test_bad_clip_is_reported(self):
         clip = copy.deepcopy(self.clip)
         clip["scenes"][0]["roles"]["ghost"] = "hero"
@@ -616,6 +630,58 @@ class Finishing(unittest.TestCase):
         tune.undo(d, h)
         tune.undo(d, h)
         self.assertEqual(tune.preview(d, h)["redo"], [])
+
+
+class CameraAndTracks(unittest.TestCase):
+    def sl(self):
+        sl = core.load_json(os.path.join(REPO, "stage1_motion", "shotlist_example.json"))
+        sl["fps"] = 24
+        return sl
+
+    def test_auto_cut_and_framing(self):
+        from harness import camera
+        sl = self.sl()
+        sl["shots"] = camera.auto_cut(sl)
+        lens = [round(s["end"] - s["start"], 2) for s in sl["shots"]]
+        self.assertGreater(len(set(lens)), 1, lens)  # not the same length over and over
+        self.assertAlmostEqual(sl["shots"][-1]["end"], sl["duration_s"])
+        rep = camera.report(camera.bake(sl))
+        for r, sh in zip(rep, sl["shots"]):
+            c = sh["camera"]
+            must = [c["target"]] + ([] if c["type"] == "over_shoulder" else c.get("with", []))
+            for a in must:  # the ship the shot is about never leaves the central 80 %
+                self.assertEqual(r["inside"][a], 1.0, (sh, r))
+
+    def test_follow_never_lags(self):
+        from harness import camera
+        sl = self.sl()
+        sl["shots"] = [{"name": "f", "start": 0, "end": sl["duration_s"], "camera": {"type": "follow", "target": "blue"}}]
+        self.assertEqual(camera.report(camera.bake(sl))[0]["inside"]["blue"], 1.0)
+
+    def test_tracks_formation_and_import(self):
+        from harness import tracks
+        N = 49
+        scene3d = {"W": 1280, "H": 720, "fps": 24, "lens": 35, "sensor": 36, "cams": [],
+                   "objects": {"ship1": {"shape": "ship", "size": 30, "pos": [[i * 5.0, 400 + i * 2.0, 0] for i in range(N)],
+                                         "lost": [i == 10 for i in range(N)]},
+                               "planet1": {"shape": "planet", "size": 900, "pos": [[0, 3000, -400]] * N}}}
+        d = tempfile.mkdtemp()
+        core.save_json(os.path.join(d, "scene3d.json"), scene3d)
+        tr = tracks.load(os.path.join(d, "scene3d.json"))
+        tr = tracks.formation(tr, "ship1", 3, lag_s=0.25)
+        self.assertEqual(len([n for n in tr["objects"] if n.startswith("ship1_w")]), 3)
+        dist = tracks.min_distance(tr)
+        self.assertGreater(min(r["min_m"] for r in dist if "planet1" not in (r["a"], r["b"])), 10)
+        keys = tracks.to_paths(tr)["ship1"]["keys"]
+        self.assertNotIn(round(10 / 24, 4), [k[0] for k in keys])  # lost frames dropped
+        clip = core.load_json(DEMO)
+        tracks.import_into_clip(clip, tr, scene="S1")
+        self.assertEqual(plan.validate_clip(clip), [])
+        _, h = cfg()
+        decompose.decompose(tempfile.mkdtemp(), clip, h)
+        sl = clip["scenes"][0]["shotlist"]
+        self.assertEqual(sl["duration_s"], 2.0)
+        self.assertEqual(len(tracks.retime(tr, speed=2.0)["objects"]["ship1"]["pos"]), 25)
 
 
 if __name__ == "__main__":

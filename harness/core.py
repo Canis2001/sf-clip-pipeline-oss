@@ -13,11 +13,13 @@ DEFAULT_HARNESS = {
     "routing": {                               # job kind -> executor (local | colab | openclaw | dry)
         "asset.build": "local", "asset.impostor": "local", "motion.block": "local",
         "scene.merge": "local", "scene.fx": "local", "render.beauty": "local", "render.layer": "local",
-        "upscale": "colab", "comp.scene": "local", "edit.timeline": "local", "rough.trajectory": "local",
+        "upscale": "colab", "comp.scene": "local", "edit.timeline": "local", "rough.trajectory": "local", "frames.join": "local",
     },
-    "rough_gate": True,                        # style jobs wait until the rough is locked (harness lock <run>)
+    "rough_gate": True,
+    "render_split": "cuts",                    # cuts = one render job per cut, run in parallel (limits.local); none = one job
+    "render_presets": {},                      # style pack -> preset override, e.g. {"cel": "cel_preview"}                        # style jobs wait until the rough is locked (harness lock <run>)
     "route_cycles_to": "colab",                # scenes with engine=cycles render on this executor
-    "limits": {"local": 1, "colab": 1, "openclaw": 2, "dry": 8},
+    "limits": {"local": 2, "colab": 1, "openclaw": 2, "dry": 8},  # local 2: two Blenders share the PC GPU (measured fastest for EEVEE)
     "openclaw": {
         "url": "http://127.0.0.1:18789",       # gateway; keep it on loopback (the token is an owner credential)
         "token_env": "OPENCLAW_GATEWAY_TOKEN", # the token is read from this env var, never from a file in the repo

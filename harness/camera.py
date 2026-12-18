@@ -1,0 +1,234 @@
+"""Camera work that keeps the subjects in frame: shot types solved per frame, auto lens, tension-based cutting.
+
+Generalised from the problems found on a real cut (v10): a pursuit shot where the pursued ship was off screen,
+a smoothed camera that lagged a fast ship until it slid out of frame, and cuts of the same length over and over.
+
+Shot camera types added on top of chase / orbit / fixed / dolly (shot list `camera.type`):
+
+  over_shoulder  {"attacker": "yellow", "target": "blue", "offset": [side, back, up] in attacker sizes, "fit": 0.8}
+                 rides behind the attacker's shoulder; attacker low in the foreground, target beyond it.
+  follow         {"target": "blue", "offset": [side, back, up] in target sizes, "smooth_s": 0.5, "with": ["yellow"]}
+                 follows the target in the target's own frame: only the heading is smoothed, never the position,
+                 so a fast ship cannot lag out of frame.
+  auto lens      any shot with "lens": "auto" (default for the two types above): the focal length is computed every
+                 frame so every subject (`subjects`, default target + attacker/with) fits inside the central `fit`
+                 (0.8) of the frame; it zooms out at once and in slowly.
+
+`solve(sl)` bakes every frame (pos, look_at, lens) once; harness.sketch and Blender (camera type "baked") read the
+same numbers, so the rough and the render frame alike. `report(sl)` measures, per shot and subject, the share of
+frames inside the central box. `auto_cut(sl)` writes shots whose length follows the tension (fire, closing distance).
+"""
+import math
+
+from .sketch import Motion, add, cross, dot, mul, norm, sub
+
+SMART = ("over_shoulder", "follow")
+SENSOR = 36.0
+
+
+def _basis(fwd):
+    f = norm(fwd)
+    side = norm(cross(f, [0, 0, 1]))
+    up = cross(side, f)
+    return f, side, up
+
+
+def _cam_axes(cp, la):
+    f = norm(sub(la, cp))
+    r = norm(cross(f, [0, 0, 1]))
+    return f, r, cross(r, f)
+
+
+def lens_to_fit(cp, la, subjects, fit=0.8, aspect=16 / 9, lo=18.0, hi=300.0):
+    """Longest focal length (mm, 36 mm sensor width) at which every (point, radius[, own fit]) lies inside the
+    central `fit` of the frame."""
+    f, r, u = _cam_axes(cp, la)
+    best = hi
+    for s_ in subjects:
+        p, rad = s_[0], s_[1]
+        ft = s_[2] if len(s_) > 2 else fit
+        d = sub(p, cp)
+        z = dot(d, f)
+        if z <= rad:  # behind or at the camera: as wide as allowed
+            return lo
+        x, y = abs(dot(d, r)) + rad, abs(dot(d, u)) + rad
+        best = min(best, ft * SENSOR / 2 * z / max(x, 1e-6), ft * SENSOR / 2 / aspect * z / max(y, 1e-6))
+    return max(lo, min(hi, best))
+
+
+class Solver:
+    def __init__(self, sl, fps=None):
+        self.sl, self.m = sl, Motion(sl)
+        self.fps = fps or sl.get("fps", 24)
+
+    def size(self, a):
+        return float(self.sl["actors"][a].get("size", 20))
+
+    def heading(self, a, t, win):
+        """Direction of travel averaged over +-win seconds (smooths the basis, not the position)."""
+        return norm(sub(self.m.pos(a, t + win), self.m.pos(a, t - win)))
+
+    def all_in_front(self, c, t):
+        cp, la, subj = self.raw(c, t)
+        f = norm(sub(la, cp))
+        return all(dot(sub(self.m.pos(a, t), cp), f) > 1.5 * self.size(a) for a in subj)
+
+    def settle(self, shot):
+        """Pick, once per shot, the side of the target the camera rides on, so that nobody is behind it
+        (following the pursued ship from behind would leave the pursuer behind the camera)."""
+        c = dict(shot["camera"])
+        if c["type"] != "follow" or "_flip" in c:
+            return c
+        ts = [shot["start"] + (shot["end"] - shot["start"]) * k / 4 for k in range(5)]
+        for flip in (1, -1):
+            c["_flip"] = flip
+            if all(self.all_in_front(c, t) for t in ts):
+                return c
+        c["_flip"] = 1
+        return c
+
+    def raw(self, c, t):
+        typ = c["type"]
+        self.edge_ok = set()
+        if typ == "over_shoulder":
+            at, tg = c["attacker"], c["target"]
+            s = self.size(at)
+            f, side, up = _basis(self.heading(at, t, c.get("smooth_s", 0.4)))
+            o = c.get("offset", [0.6, -2.2, 0.7])
+            pa = self.m.pos(at, t)
+            cp = add(pa, add(add(mul(side, o[0] * s), mul(f, o[1] * s)), mul(up, o[2] * s)))
+            pt = self.m.pos(tg, t)
+            w = c.get("bias", 0.7)  # look past the attacker toward the target: attacker low/near, target far
+            la = add(mul(pa, 1 - w), mul(pt, w))
+            subj = c.get("subjects") or [at, tg]
+            self.edge_ok = {at}  # the shoulder in the foreground may touch the frame edge
+        elif typ == "follow":
+            tg = c["target"]
+            s = self.size(tg)
+            f, side, up = _basis(self.heading(tg, t, c.get("smooth_s", 0.5)))
+            o = list(c.get("offset", [0.8, -3.0, 0.9]))
+            o[1] *= c.get("_flip", 1)  # in front of the target instead of behind (chosen once per shot)
+            pt = self.m.pos(tg, t)
+            cp = add(pt, add(add(mul(side, o[0] * s), mul(f, o[1] * s)), mul(up, o[2] * s)))
+            others = [n for n in c.get("with", [])]
+            pts = [pt] + [self.m.pos(n, t) for n in others]
+            la = mul([sum(p[k] for p in pts) for k in range(3)], 1 / len(pts))
+            subj = c.get("subjects") or [tg] + others
+        else:
+            return None
+        return cp, la, subj
+
+    def shot_frames(self, shot):
+        c = self.settle(shot)
+        n0, n1 = int(round(shot["start"] * self.fps)), int(round(shot["end"] * self.fps))
+        fit, out, lens_s, back_s = c.get("fit", 0.8), [], None, 1.0
+        zoom_in = c.get("zoom_in_per_s", 0.6)  # at most this fraction of the lens per second when zooming in
+        lo, hi = c.get("lens_min", 18), c.get("lens_max", 300)
+        for fr in range(n0, max(n1, n0 + 1)):
+            t = fr / self.fps
+            cp, la, subj = self.raw(c, t)
+            # the foreground shoulder only needs its centre on screen; everyone else fits whole in the central box
+            subjects = [(self.m.pos(a, t), 0.0, c.get("shoulder_fit", 0.95)) if a in self.edge_ok else
+                        (self.m.pos(a, t), self.size(a) / 2) for a in subj]
+            if c.get("lens", "auto") == "auto":
+                # if even the widest lens cannot hold everyone, pull the camera back along its line of sight
+                need_back = 1.0
+                while lens_to_fit(add(la, mul(sub(cp, la), need_back)), la, subjects, fit, lo=lo, hi=hi) <= lo + 1e-6 and need_back < 6:
+                    need_back *= 1.15
+                back_s = max(need_back, back_s * (1 - 0.5 / self.fps))  # back off at once, come in slowly
+                cp = add(la, mul(sub(cp, la), back_s))
+                need = lens_to_fit(cp, la, subjects, fit, lo=lo, hi=hi)
+                if lens_s is None or need < lens_s:
+                    lens_s = need  # out at once: nobody leaves the frame
+                else:
+                    lens_s = min(need, lens_s * (1 + zoom_in / self.fps))
+                lens = lens_s
+            else:
+                lens = float(c["lens"])
+            out.append({"f": fr, "pos": [round(v, 3) for v in cp], "look_at": [round(v, 3) for v in la], "lens": round(lens, 2)})
+        return out
+
+
+def solve(sl, fps=None):
+    """{shot index: [per-frame camera]} for every smart shot."""
+    s = Solver(sl, fps)
+    return {i: s.shot_frames(sh) for i, sh in enumerate(sl["shots"]) if sh["camera"]["type"] in SMART}
+
+
+def bake(sl, fps=None):
+    """Shot list with smart shots replaced by camera type "baked" (per-frame numbers inline) for Blender."""
+    import copy
+    out = copy.deepcopy(sl)
+    for i, frames in solve(sl, fps).items():
+        c = out["shots"][i]["camera"]
+        out["shots"][i]["camera"] = {"type": "baked", "frames": frames, "from": c["type"],
+                                     **({"shake": c["shake"]} if "shake" in c else {})}
+    return out
+
+
+def baked_at(c, t, fps):
+    fr = c["frames"]
+    i = min(len(fr) - 1, max(0, int(round(t * fps)) - fr[0]["f"]))
+    return fr[i]["pos"], fr[i]["look_at"], fr[i]["lens"]
+
+
+def report(sl, fit=0.8, fps=None, w=1920, h=1080):
+    """Per shot: share of frames each actor's centre is inside the central `fit` box, and mean screen size."""
+    from .sketch import project
+    m = Motion(sl)
+    fps = fps or sl.get("fps", 24)
+    out = []
+    for sh in sl["shots"]:
+        n0, n1 = int(round(sh["start"] * fps)), int(round(sh["end"] * fps))
+        stats = {a: [0, 0.0] for a in sl["actors"] if sl["actors"][a].get("shape") != "planet"}
+        frames = range(n0, max(n1, n0 + 1))
+        for fr in frames:
+            t = fr / fps
+            cp, la, lens = m.camera(sh, t)
+            for a in stats:
+                q = project(cp, la, lens, m.pos(a, t), w, h)
+                if q and abs(q[0] - w / 2) <= fit * w / 2 and abs(q[1] - h / 2) <= fit * h / 2:
+                    stats[a][0] += 1
+                if q:
+                    stats[a][1] += float(sl["actors"][a].get("size", 20)) * q[3] / q[2] / w
+        n = len(frames)
+        out.append({"shot": sh.get("name", ""), "camera": sh["camera"]["type"], "frames": n,
+                    "inside": {a: round(v[0] / n, 3) for a, v in stats.items()},
+                    "size": {a: round(v[1] / n, 3) for a, v in stats.items()}})
+    return out
+
+
+def tension(sl, t):
+    """0..1: near a shot fired (+-0.6 s) and how fast the two closest ships close in."""
+    fire = max([math.exp(-((t - f["t"]) / 0.6) ** 2) for f in sl.get("fire", [])] or [0.0])
+    m = Motion(sl)
+    ships = [a for a, v in sl["actors"].items() if v.get("shape") == "ship"]
+    close = 0.0
+    if len(ships) >= 2:
+        a, b = ships[0], ships[1]
+        d0 = math.dist(m.pos(a, t), m.pos(b, t))
+        d1 = math.dist(m.pos(a, t + 0.5), m.pos(b, t + 0.5))
+        close = max(0.0, min(1.0, (d0 - d1) / max(d0, 1e-6) * 4))
+    return max(0.0, min(1.0, 0.7 * fire + 0.5 * close))
+
+
+def auto_cut(sl, attacker=None, target=None, long_s=3.0, short_s=1.2, fps=None):
+    """Shots whose length follows the tension: calm = long, near fire / closing = short; alternates over the
+    attacker's shoulder, following the target with the attacker in frame, and a wide follow."""
+    fps = fps or sl.get("fps", 24)
+    ships = [a for a, v in sl["actors"].items() if v.get("shape") == "ship"]
+    fire = sl.get("fire", [])
+    attacker = attacker or (fire[0]["from"] if fire else ships[0])
+    target = target or (fire[0]["to"] if fire else (ships[1] if len(ships) > 1 else ships[0]))
+    pattern = [{"type": "over_shoulder", "attacker": attacker, "target": target},
+               {"type": "follow", "target": target, "with": [attacker], "offset": [1.2, -2.5, 0.8]},
+               {"type": "follow", "target": attacker, "with": [target], "offset": [-2.0, 1.5, 1.2]}]
+    shots, t, i, dur = [], 0.0, 0, sl["duration_s"]
+    while t < dur - 1e-6:
+        L = long_s - (long_s - short_s) * tension(sl, t + 0.5)
+        end = min(dur, round((t + L) * fps) / fps)
+        if dur - end < short_s * 0.6:  # no sliver at the end
+            end = dur
+        shots.append({"name": f"C{len(shots) + 1}", "start": round(t, 4), "end": round(end, 4), "camera": dict(pattern[i % 3])})
+        t, i = end, i + 1
+    return shots

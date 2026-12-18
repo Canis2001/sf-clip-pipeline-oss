@@ -126,6 +126,10 @@ def decompose(run, clip, cfg_h):
         sl = dict(sc["shotlist"])
         sl.setdefault("title", sc.get("summary", sid))
         sl["fps"], sl["resolution"] = fps, [rw, rh]
+        from . import camera as K
+        if sl.get("shots") == "auto" or sc.get("cutting") == "auto":  # cut lengths follow the tension
+            sl["shots"] = K.auto_cut(sl, **sc.get("cutting_opts", {}))
+        sl = K.bake(sl)  # over_shoulder / follow / auto lens -> per-frame numbers, same for sketch and Blender
         sl_path = os.path.join(run, "scenes", sid, "shotlist.json")
         save_json(sl_path, sl)
         n = scene_frames(sc, fps)
@@ -168,16 +172,33 @@ def decompose(run, clip, cfg_h):
                   outputs=[f"{w}/fx/fx.blend"], res=[rw, rh])
         rexec = cfg_h.get("route_cycles_to", "colab") if engine == "cycles" else None
         style = "realistic" if engine == "cycles" else look.get("style", "anime")
+        preset = cfg_h.get("render_presets", {}).get(pack["id"]) or pack.get("render_preset", "")
+        threads = max(1, (os.cpu_count() or 4) // max(1, int(cfg_h.get("limits", {}).get("local", 1))))
+        cuts = []
+        # split by cut only where several renders can really run at once (the PC); Colab is one GPU at a time
+        if cfg_h.get("render_split", "cuts") == "cuts" and not rexec and isinstance(sl.get("shots"), list) and len(sl["shots"]) > 1:
+            for k, shot in enumerate(sl["shots"]):
+                a_, b_ = int(shot["start"] * fps) + 1, min(n, int(round(shot["end"] * fps)))
+                if b_ >= a_:
+                    cuts.append((f"C{k + 1}", a_, b_))
+
+        def render(kind, jid, frames_out, **args):
+            """One job, or one per cut (run side by side within limits.local) plus a join into frames_out."""
+            args.update(res=[rw, rh], style=style, fx_render=fx_render, style_pack=pack["id"], preset=preset, threads=threads)
+            if len(cuts) < 2:
+                return add(kind, jid, needs=[fxj], scene=sid, executor=rexec, outputs=[frames_out], frames=[1, n], **args)
+            base = frames_out[: -len("/frames")]
+            parts = [add(kind, f"{jid}#{c}", needs=[fxj], scene=sid, executor=rexec, outputs=[f"{base}/parts/{c}/frames"],
+                         frames=[a_, b_], **args) for c, a_, b_ in cuts]
+            return add("frames.join", jid, needs=parts, scene=sid, outputs=[frames_out],
+                       parts=[f"{base}/parts/{c}/frames" for c, _, _ in cuts])
+
         if layered:
-            ren = [add("render.layer", f"render:{sid}:{L['id']}", needs=[fxj], scene=sid, executor=rexec,
-                       outputs=[f"{w}/layer_{L['id']}/frames"], layer=L["id"], frames=[1, n], res=[rw, rh], style=style,
-                       fx_render=fx_render, style_pack=pack["id"])
+            ren = [render("render.layer", f"render:{sid}:{L['id']}", f"{w}/layer_{L['id']}/frames", layer=L["id"])
                    for L in layers]
             sources = [{"layer": L["id"], "frames": f"{w}/layer_{L['id']}/frames", "blend": L["blend"]} for L in layers]
         else:
-            ren = [add("render.beauty", f"render:{sid}", needs=[fxj], scene=sid, executor=rexec,
-                       outputs=[f"{w}/render/frames"], frames=[1, n], res=[rw, rh], style=style, line=look.get("line", 1.4),
-                       fx_render=fx_render, style_pack=pack["id"])]
+            ren = [render("render.beauty", f"render:{sid}", f"{w}/render/frames", line=look.get("line", 1.4))]
             sources = [{"layer": "beauty", "frames": f"{w}/render/frames", "blend": "normal"}]
         cj = add("comp.scene", f"comp:{sid}", needs=ren, scene=sid, outputs=[f"{w}/comp/comp.mp4"])
         final = f"{w}/comp/comp.mp4"

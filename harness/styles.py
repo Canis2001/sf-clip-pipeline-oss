@@ -23,15 +23,15 @@ from .core import load_json, save_json, slug
 ROUGH_KINDS = ("asset.", "motion.", "scene.merge", "rough.")
 
 BUILTIN = {
-    "cel": {"name": "CGアニメ セル調", "engine": "eevee",
+    "cel": {"name": "CGアニメ セル調", "engine": "eevee", "render_preset": "cel_final",
             "look": {"style": "anime", "line": 1.4}, "upscale": 2},
-    "cel_bold": {"name": "太い線・2段影の劇場アニメ調", "engine": "eevee",
+    "cel_bold": {"name": "太い線・2段影の劇場アニメ調", "engine": "eevee", "render_preset": "cel_final",
                  "look": {"style": "anime", "line": 2.2, "shade_steps": 2, "grain": 0.15,
                           "fx_colors": {"beam": {"core": "#ffffff", "glow": "#ff5a3c", "gain": 1.4}}}, "upscale": 2},
-    "real": {"name": "写実（Cycles）", "engine": "cycles", "look": {"style": "realistic"}, "upscale": 2},
-    "mixed": {"name": "艦はセル調・惑星は写実", "engine": "eevee", "look": {"style": "mixed", "line": 1.4, "layered": True},
+    "real": {"name": "写実（Cycles）", "engine": "cycles", "render_preset": "real_final", "look": {"style": "realistic"}, "upscale": 2},
+    "mixed": {"name": "艦はセル調・惑星は写実", "engine": "eevee", "render_preset": "cel_final", "look": {"style": "mixed", "line": 1.4, "layered": True},
               "upscale": 2},
-    "painted": {"name": "AI清書（主役だけNano Bananaで描き直し）", "engine": "eevee", "look": {"style": "anime", "line": 1.2},
+    "painted": {"name": "AI清書（主役だけNano Bananaで描き直し）", "engine": "eevee", "render_preset": "cel_final", "look": {"style": "anime", "line": 1.2},
                 "ai_enhance": True,
                 "ai_prompt": "Repaint as a finished key frame of an original space-opera anime. Keep every silhouette, "
                              "position and camera angle exactly; change only surface rendering."},
@@ -84,6 +84,26 @@ def apply(clip, pack_id=None):
     return c, p
 
 
+def join_frames(run, job, tools=None, log=print):
+    """Built-in job: the per-cut parts of a parallel render -> one frames/ folder (Blender numbers frames absolutely)."""
+    out = os.path.join(run, job["outputs"][0])
+    os.makedirs(out, exist_ok=True)
+    n = 0
+    for part in job["args"]["parts"]:
+        src = os.path.join(run, part)
+        for f in sorted(os.listdir(src)) if os.path.isdir(src) else []:
+            if f.lower().endswith(".png"):
+                dst = os.path.join(out, f)
+                if os.path.exists(dst):
+                    os.remove(dst)
+                try:
+                    os.link(os.path.join(src, f), dst)
+                except OSError:
+                    shutil.copy2(os.path.join(src, f), dst)
+                n += 1
+    return f"{n} frames from {len(job['args']['parts'])} parts"
+
+
 def phase_of(kind):
     return "rough" if kind.startswith(ROUGH_KINDS) else "style"
 
@@ -97,22 +117,24 @@ def write_trajectory(run, job, tools=None, log=print):
     m = Motion(sl)
     fps, dur = sl.get("fps", 24), sl["duration_s"]
     n = int(round(dur * fps))
-    actors = {a: [] for a in sl["actors"]}
+    objs = {a: {"shape": v.get("shape", "ship"), "size": v.get("size", 20), "pos": []} for a, v in sl["actors"].items()}
     cams = []
     shots = sl["shots"]
     for f in range(n + 1):
         t = f / fps
-        for a in actors:
-            actors[a].append([round(v, 4) for v in m.pos(a, t)])
+        for a in objs:
+            objs[a]["pos"].append([round(v, 4) for v in m.pos(a, t)])
         sh = next((s for s in shots if s["start"] <= t < s["end"]), shots[-1])
         cp, la, lens = m.camera(sh, t)
         cams.append({"shot": sh.get("name", ""), "pos": [round(v, 4) for v in cp], "look_at": [round(v, 4) for v in la], "lens": lens})
     out = os.path.join(run, job["outputs"][0])
-    save_json(out, {"version": 1, "fps": fps, "frames": n + 1, "units": "m, scene axes (X right, Y forward, Z up)",
-                    "actors": actors, "camera": cams})
+    save_json(out, {"format": "sfcp.tracks/1", "fps": fps, "frames": n + 1,
+                    "units": "m, scene axes (X right, Y forward, Z up)", "objects": objs, "camera": cams})
+    from .camera import report
+    save_json(os.path.join(os.path.dirname(out), "framing.json"), report(sl))
     with open(os.path.join(os.path.dirname(out), "storyboard.svg"), "w", encoding="utf-8") as f:
         f.write(storyboard_svg(sl))
-    return f"{n + 1} frames x {len(actors)} actors + camera"
+    return f"{n + 1} frames x {len(objs)} objects + camera (framing.json)"
 
 
 def _scene_digests(run):

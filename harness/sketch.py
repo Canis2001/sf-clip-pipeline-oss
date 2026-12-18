@@ -67,6 +67,14 @@ class Motion:
     def camera(self, shot, t):
         c = shot["camera"]
         typ, ts = c["type"], t - shot["start"]
+        if typ in ("over_shoulder", "follow", "baked"):  # solved per frame by harness.camera
+            from . import camera as K
+            if typ != "baked":
+                key = ("cam", id(shot))
+                if key not in self.cache:
+                    self.cache[key] = {"type": "baked", "frames": K.Solver(self.sl).shot_frames(shot)}
+                c = self.cache[key]
+            return K.baked_at(c, t, self.sl.get("fps", 24))
         if typ == "fixed":
             cp = list(c["pos"])
         elif typ == "chase":

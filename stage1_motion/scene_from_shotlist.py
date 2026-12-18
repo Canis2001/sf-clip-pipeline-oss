@@ -108,6 +108,11 @@ def resolve(p, t):
 def camera_at(t):
     shot = next((s for s in SL["shots"] if s["start"] <= t < s["end"]), SL["shots"][-1])
     c = shot["camera"]; lens = c.get("lens", 35); typ = c["type"]; ts = t - shot["start"]
+    if typ == "baked":  # per-frame camera solved by harness/camera.py (over_shoulder, follow, auto lens)
+        fr = c["frames"]; k = min(len(fr) - 1, max(0, int(round(t * FPS)) - fr[0]["f"]))
+        cp, la = Vector(fr[k]["pos"]), Vector(fr[k]["look_at"])
+        if "shake" in c: cp += Vector((math.sin(t * 37), math.sin(t * 29 + 1), math.sin(t * 41 + 2))) * c["shake"]
+        return cp, (la - cp).to_track_quat("-Z", "Y"), fr[k]["lens"], shot
     if typ == "fixed":
         cp = Vector(c["pos"])
     elif typ == "chase":  # rides behind/above a ship in the ship's own frame

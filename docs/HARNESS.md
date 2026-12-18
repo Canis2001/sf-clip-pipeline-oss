@@ -242,6 +242,52 @@ The MCP server also serves an MCP Apps view (`ui://sfcp/viewer.html`, `text/html
 
 Save a clip as `name.sfclip` (same JSON as clip.json) to open it that way.
 
+## Camera work that keeps the ships in frame
+
+Two shot camera types are solved per frame by `harness/camera.py` and baked into the run's shot list (`"type":
+"baked"`), so the storyboard, the trajectory file and Blender all use the same numbers:
+
+| type | what | fixes |
+|---|---|---|
+| `over_shoulder` | behind the attacker's shoulder, looking past it at the target (`attacker`, `target`, `offset` in attacker sizes, `bias`) | a pursuit shot that showed only one ship |
+| `follow` | rides with the target in the target's own frame; only the heading is smoothed, never the position; picks once per shot the side from which every `with` ship is in front of the camera | a smoothed camera that lagged a fast ship out of frame |
+
+With `"lens": "auto"` (their default) the focal length is computed every frame so each subject fits inside the
+central `fit` (0.8) of the frame: it widens at once, narrows slowly, and when even the widest lens is not enough the
+camera pulls back along its line of sight. The foreground shoulder only needs its centre on screen.
+
+`"shots": "auto"` in a shot list (or `"cutting": "auto"` on the scene) writes the cuts: length follows the tension
+(shots fired, closing distance), from 3 s when calm to 1.2 s at the peak, alternating over-the-shoulder, follow the
+target, follow the attacker. `rough.trajectory` writes `framing.json` next to the trajectory, and
+`python -m harness camera report <run>` prints, per cut, the share of frames each ship's centre is inside the central
+80 % and its mean size.
+
+## Many objects at once: tracks
+
+`harness/tracks.py` keeps every object's path in one format, `sfcp.tracks/1`, which is a superset of the reference
+clip analysis output (`experimental/track/lift3d.py` → `scene3d.json` loads as is) and is what `rough.trajectory`
+writes. `objects: {name: {shape, size, pos: [[x, y, z] per frame], lost}}`, optional per-frame `camera`.
+
+```
+python -m harness tracks formation ref.json ship1 4 --out fleet.json   # 4 wingmen on the leader's path (offset, lag)
+python -m harness tracks check fleet.json                              # closest approach of every pair
+python -m harness tracks import fleet.json runs/x/clip.json --scene S1 # objects + keyed paths into a scene
+```
+
+`retime` (speed, delayed start) and `merge` (several clips side by side) are in the module.
+
+## Blender settings and parallel rendering
+
+Render settings are named presets in `config/render_presets.json` (`rough`, `cel_preview`, `cel_final`,
+`real_preview`, `real_final`, `layer_rgba`). Every stage script takes `--preset a,b` (applied by
+`lib/render_settings.py` just before rendering); each style pack names its preset and `harness.render_presets`
+overrides it per pack (`{"cel": "cel_preview"}` for quick looks).
+
+Local renders are split per cut (`harness.render_split: "cuts"`, the default) and run side by side within
+`limits.local` (2 by default: two Blenders on one PC GPU was the fastest measured for EEVEE); each gets
+`-t <cpu / jobs>` threads and a built-in `frames.join` puts the cuts back into one `frames/` folder. Renders routed
+to Colab (Cycles) stay whole, because Colab gives one GPU at a time.
+
 ## Finishing in the merge layer: telops, cut-ins, screen effects
 
 `clip.json -> finish` lists them in seconds on the final timeline (schema in `schemas/clip.schema.json`):

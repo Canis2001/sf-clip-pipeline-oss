@@ -301,6 +301,8 @@ def render_setup(argv, default_res=("1920", "1080"), default_samples="128"):
 def render_out(argv, out, tag):
     """--still F renders one PNG; otherwise the frame range into out/frames/."""
     sc = scene(); still = opt(argv, "--still")
+    if opt(argv, "--preset"):  # named render settings (config/render_presets.json), applied last so they win
+        import render_settings; render_settings.apply(sc, opt(argv, "--preset"))
     if "--save-only" in argv: return
     if still:
         sc.frame_set(int(still)); sc.render.filepath = os.path.join(out, f"{tag}_{int(still):04d}.png")

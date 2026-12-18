@@ -59,6 +59,17 @@ def main(argv=None):
     tn.add_argument("--reply", help="the AI's answer to tune_request.md (manual mount)")
     tn.add_argument("--undo", action="store_true")
     tn.add_argument("--go", action="store_true", help="run the jobs right after the patch")
+    tk = sub.add_parser("tracks", help="many objects' paths: import <tracks|scene3d.json> <clip.json> | formation <tracks> <leader> <n> | check <tracks>")
+    tk.add_argument("action", choices=["import", "formation", "check"])
+    tk.add_argument("src")
+    tk.add_argument("arg", nargs="?")
+    tk.add_argument("n", nargs="?", type=int, default=2)
+    tk.add_argument("--scene")
+    tk.add_argument("--every", type=float, default=0.25, help="seconds between keys when importing")
+    tk.add_argument("--out")
+    cm = sub.add_parser("camera", help="camera check: report <run> (share of frames each ship is inside the central 80%%)")
+    cm.add_argument("action", choices=["report"])
+    cm.add_argument("run")
     lk = sub.add_parser("lock", help="approve the rough (trajectory + storyboard) so the style phase may run")
     lk.add_argument("run")
     lk.add_argument("--note", default="")
@@ -205,6 +216,27 @@ def main(argv=None):
         if a.go:
             from .run import run_jobs
             return 1 if run_jobs(run, h, tools)[1]["failed"] else 0
+        return 0
+    if a.cmd == "tracks":
+        from . import tracks as T
+        tr = T.load(a.src)
+        if a.action == "check":
+            print(_j.dumps(T.min_distance(tr)[:10], ensure_ascii=False, indent=1))
+        elif a.action == "formation":
+            out = a.out or a.src
+            T.save(out, T.formation(tr, a.arg, a.n))
+            print(f"{a.n} followers of {a.arg} -> {out}")
+        else:
+            clip = load_json(a.arg)
+            T.save(a.out or a.arg, T.import_into_clip(clip, tr, a.scene, a.every))
+            print(f"{len(tr['objects'])} objects -> {a.out or a.arg}")
+        return 0
+    if a.cmd == "camera":
+        from .camera import report
+        plan_ = load_json(os.path.join(run, "scene_plan.json"))
+        for sc in plan_["scenes"]:
+            for r in report(load_json(os.path.join(run, sc["shotlist"]))):
+                print(sc["id"], r["shot"], r["camera"], "inside80:", r["inside"], "size:", r["size"])
         return 0
     if a.cmd == "lock":
         from .styles import lock

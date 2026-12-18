@@ -61,7 +61,7 @@ class LocalExecutor(Executor):
         if job["kind"] in commands.BUILTIN:
             from . import merge, styles
             fn = {"comp.scene": merge.comp_scene, "edit.timeline": merge.edit_timeline,
-                  "rough.trajectory": styles.write_trajectory}[job["kind"]]
+                  "rough.trajectory": styles.write_trajectory, "frames.join": styles.join_frames}[job["kind"]]
             note = fn(self.run, job, self.tools, log=self.log)
             return _ok(job, self.run, "done" if outputs_exist(self.run, job) else "failed", note=note)
         argv, missing = commands.build(self.run, job, self.tools, self.cfg.get("commands"))

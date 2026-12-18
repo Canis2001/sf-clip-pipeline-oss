@@ -13,6 +13,10 @@
   - `orbit` … `target` のまわりを回る。`radius`, `height`, `start_deg`, `deg_per_s`。
   - `fixed` … `pos` 固定。
   - `dolly` … `from` から `to` へ移動。
+  - `over_shoulder` … 攻撃側 `attacker` の肩越しに `target` を見る。焦点距離は毎コマ自動で、両艦が画面中央80%に入る。
+  - `follow` … `target` の向きに合わせて付いて飛ぶ（位置は平滑化しないので速い艦にも遅れない）。`with` の艦も画面に入れる。
+  - `baked` … ハーネスが上の2つを毎コマの数値にしたもの（手で書かない）。
+  - `shots` を `"auto"` にすると、緊張度（砲撃・接近）に応じた長さのカットを自動で割る。
   - 共通：`look_at`（艦名、艦名のリストなら中間点、座標も可）、`lens`（mm、小さいほど広角）、`shake`（揺れ）。
 
 ## 出力（-Out のフォルダ）
