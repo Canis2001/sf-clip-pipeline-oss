@@ -17,6 +17,10 @@ def main(argv=None):
     p.add_argument("--fps", type=int, default=24)
     p.add_argument("--res", default="1920x1080")
     p.add_argument("--style", default="anime")
+    x = sub.add_parser("explore", help="A0: questions -> stick-figure mocks in the browser -> pick and refine -> clip.json")
+    x.add_argument("run")
+    x.add_argument("--port", type=int, default=8765)
+    x.add_argument("--no-browser", action="store_true")
     v = sub.add_parser("validate", help="check clip.json")
     v.add_argument("run")
     d = sub.add_parser("decompose", help="B: clip.json -> scene_plan / jobs / comp_recipe")
@@ -44,6 +48,10 @@ def main(argv=None):
         if clip is not None:
             print(f"clip.json: {len(clip.get('scenes', []))} scenes" + ("" if not err else "\nproblems:\n  " + "\n  ".join(err)))
         return 1 if err else 0
+    if a.cmd == "explore":
+        from .explore_server import serve
+        serve(run, h, a.port, not a.no_browser)
+        return 0
     if a.cmd == "validate":
         from .plan import validate_clip
         clip = load_json(os.path.join(run, "clip.json"))

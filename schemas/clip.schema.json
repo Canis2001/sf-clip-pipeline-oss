@@ -4,31 +4,123 @@
   "title": "Clip config (harness stage A output, stage B input)",
   "description": "One clip = several scenes. Each scene carries a normal shot list (schemas/shotlist.schema.json) plus what the decision layer decided: who is hero/crowd, which damage state, which effects, which engine. Designs must be original.",
   "type": "object",
-  "required": ["version", "title", "output", "scenes"],
+  "required": [
+    "version",
+    "title",
+    "output",
+    "scenes"
+  ],
   "properties": {
-    "version": {"const": 1},
-    "title": {"type": "string"},
-    "prompt": {"type": "string", "description": "the original request, kept for traceability"},
+    "version": {
+      "const": 1
+    },
+    "title": {
+      "type": "string"
+    },
+    "prompt": {
+      "type": "string",
+      "description": "the original request, kept for traceability"
+    },
     "look": {
       "type": "object",
       "properties": {
-        "style": {"enum": ["anime", "realistic", "mixed"], "default": "anime"},
-        "line": {"type": "number", "default": 1.4, "description": "outline thickness (anime)"},
-        "layered": {"type": "boolean", "default": false, "description": "render background / ships / effects as separate layers and composite later (needs a layer renderer, see docs/HARNESS.md)"},
+        "style": {
+          "enum": [
+            "anime",
+            "realistic",
+            "mixed"
+          ],
+          "default": "anime"
+        },
+        "line": {
+          "type": "number",
+          "default": 1.4,
+          "description": "outline thickness (anime)"
+        },
+        "layered": {
+          "type": "boolean",
+          "default": false,
+          "description": "render background / ships / effects as separate layers and composite later (needs a layer renderer, see docs/HARNESS.md)"
+        },
         "fx_colors": {
           "type": "object",
           "description": "per effect type: white core, colored glow, gain",
-          "additionalProperties": {"type": "object", "properties": {"core": {"type": "string"}, "glow": {"type": "string"}, "gain": {"type": "number"}}}
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "core": {
+                "type": "string"
+              },
+              "glow": {
+                "type": "string"
+              },
+              "gain": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "fx_stage": {
+          "type": "object",
+          "propertyNames": {
+            "enum": [
+              "beam",
+              "explosion",
+              "shockwave",
+              "warp",
+              "shield",
+              "debris",
+              "smoke",
+              "flash"
+            ]
+          },
+          "additionalProperties": {
+            "enum": [
+              "render",
+              "edit",
+              "auto"
+            ]
+          },
+          "description": "which layer makes each effect: render (Blender, with the ships), edit (stock clip over the finished picture), auto (default rule in harness/decompose.py)"
         }
       }
     },
     "output": {
-      "type": "object", "required": ["fps", "resolution"],
+      "type": "object",
+      "required": [
+        "fps",
+        "resolution"
+      ],
       "properties": {
-        "fps": {"type": "integer", "minimum": 1},
-        "resolution": {"type": "array", "items": {"type": "integer", "minimum": 16}, "minItems": 2, "maxItems": 2, "description": "final size"},
-        "render_scale": {"type": "number", "exclusiveMinimum": 0, "maximum": 1, "default": 0.5, "description": "render at this fraction, AI upscale brings it back"},
-        "upscale": {"enum": [1, 2, 4], "default": 2}
+        "fps": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "resolution": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 16
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "final size"
+        },
+        "render_scale": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "default": 0.5,
+          "description": "render at this fraction, AI upscale brings it back"
+        },
+        "upscale": {
+          "enum": [
+            1,
+            2,
+            4
+          ],
+          "default": 2
+        }
       }
     },
     "assets": {
@@ -37,33 +129,145 @@
       "additionalProperties": {
         "type": "object",
         "properties": {
-          "spec": {"type": "string", "description": "ship spec JSON (step1_models/SHIP_SPEC.md), path relative to the repo or the clip file"},
-          "states": {"type": "array", "items": {"enum": ["intact", "damaged", "wreck"]}}
+          "spec": {
+            "type": "string",
+            "description": "ship spec JSON (step1_models/SHIP_SPEC.md), path relative to the repo or the clip file"
+          },
+          "states": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "intact",
+                "damaged",
+                "wreck"
+              ]
+            }
+          }
         }
       }
     },
     "scenes": {
-      "type": "array", "minItems": 1,
+      "type": "array",
+      "minItems": 1,
       "items": {
-        "type": "object", "required": ["id", "shotlist"],
+        "type": "object",
+        "required": [
+          "id",
+          "shotlist"
+        ],
         "properties": {
-          "id": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
-          "summary": {"type": "string"},
-          "shotlist": {"type": "object", "description": "inline shot list (schemas/shotlist.schema.json); fps/resolution are filled from output"},
-          "roles": {"type": "object", "additionalProperties": {"enum": ["hero", "support", "crowd", "far"]}, "description": "default: ships support, planets far"},
-          "states": {"type": "object", "additionalProperties": {"enum": ["intact", "damaged", "wreck"]}},
-          "fx": {"type": "array", "items": {"enum": ["beam", "explosion", "shockwave", "warp", "shield", "debris", "smoke"]}},
-          "engine": {"enum": ["eevee", "cycles"], "default": "eevee"},
-          "ai_enhance": {"type": "boolean", "default": false, "description": "showcase scene: allow an AI pass on hero actors"},
-          "transition": {"enum": ["cut", "fade"], "default": "cut"}
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "shotlist": {
+            "type": "object",
+            "description": "inline shot list (schemas/shotlist.schema.json); fps/resolution are filled from output"
+          },
+          "roles": {
+            "type": "object",
+            "additionalProperties": {
+              "enum": [
+                "hero",
+                "support",
+                "crowd",
+                "far"
+              ]
+            },
+            "description": "default: ships support, planets far"
+          },
+          "states": {
+            "type": "object",
+            "additionalProperties": {
+              "enum": [
+                "intact",
+                "damaged",
+                "wreck"
+              ]
+            }
+          },
+          "fx": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "beam",
+                "explosion",
+                "shockwave",
+                "warp",
+                "shield",
+                "debris",
+                "smoke",
+                "flash"
+              ]
+            }
+          },
+          "engine": {
+            "enum": [
+              "eevee",
+              "cycles"
+            ],
+            "default": "eevee"
+          },
+          "ai_enhance": {
+            "type": "boolean",
+            "default": false,
+            "description": "showcase scene: allow an AI pass on hero actors"
+          },
+          "transition": {
+            "enum": [
+              "cut",
+              "fade"
+            ],
+            "default": "cut"
+          },
+          "fx_stage": {
+            "type": "object",
+            "propertyNames": {
+              "enum": [
+                "beam",
+                "explosion",
+                "shockwave",
+                "warp",
+                "shield",
+                "debris",
+                "smoke",
+                "flash"
+              ]
+            },
+            "additionalProperties": {
+              "enum": [
+                "render",
+                "edit",
+                "auto"
+              ]
+            },
+            "description": "which layer makes each effect: render (Blender, with the ships), edit (stock clip over the finished picture), auto (default rule in harness/decompose.py)"
+          }
         }
       }
     },
     "budget": {
       "type": "object",
       "properties": {
-        "colab_gpu": {"enum": ["T4", "L4", "A100", "H100"]},
-        "ai_generation": {"enum": ["none", "hero_only", "allowed"], "default": "hero_only"}
+        "colab_gpu": {
+          "enum": [
+            "T4",
+            "L4",
+            "A100",
+            "H100"
+          ]
+        },
+        "ai_generation": {
+          "enum": [
+            "none",
+            "hero_only",
+            "allowed"
+          ],
+          "default": "hero_only"
+        }
       }
     }
   }

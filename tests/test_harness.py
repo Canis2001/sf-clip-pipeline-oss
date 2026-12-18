@@ -10,7 +10,7 @@ import threading
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from harness import core, decompose, executors, plan, run  # noqa: E402
+from harness import core, decompose, executors, explore, plan, refs, run  # noqa: E402
 
 REPO = core.REPO
 DEMO = os.path.join(REPO, "examples", "harness_demo", "clip.json")
@@ -216,6 +216,117 @@ class EndToEnd(unittest.TestCase):
         self.assertIn("edit", s["failed"])
         st = core.load_json(os.path.join(d, "run_state.json"))["jobs"]
         self.assertEqual(st["render:S1"]["status"], "blocked")
+
+
+class Explore(unittest.TestCase):
+    def test_every_question_combination_gives_a_valid_shot_list(self):
+        import itertools
+        opts = [q["options"] for q in explore.QUESTIONS]
+        for combo in itertools.product(*opts):
+            a = {q["id"]: v for q, v in zip(explore.QUESTIONS, combo)}
+            self.assertEqual(plan._shotlist_checker()(explore.template(a)), [], a)
+
+    def test_pick_refine_ai_finalize(self):
+        d = tempfile.mkdtemp()
+        st = explore.start(d, "a chase", {"cast": "主役と護衛の小艦隊"})
+        self.assertEqual(len(explore.children(st, "n1")), 3)
+        st = explore.pick(d, "n3")
+        kids = explore.children(st, "n3")
+        self.assertEqual(len(kids), 3)
+        self.assertEqual(len({k["label"] for k in kids}), 3)
+        st = explore.pick(d, "n3")  # again: three more, of other kinds
+        self.assertEqual(len({k["label"] for k in explore.children(st, "n3")}), 6)
+        self.assertIn("<svg", explore.svg(d, kids[0]["id"]))
+        good = copy.deepcopy(kids[0]["shotlist"])
+        bad = copy.deepcopy(good)
+        bad["shots"][0]["end"] = 999
+        reply = "ok\n```json\n" + json.dumps({"variants": [{"label": "AI1", "why": "w", "shotlist": good},
+                                                             {"label": "broken", "shotlist": bad}]}) + "\n```"
+        self.assertIn("Original request", explore.ai_request(d, kids[0]["id"], "darker"))
+        added, errs = explore.ai_ingest(d, kids[0]["id"], reply)
+        self.assertEqual(len(added), 1)
+        self.assertEqual(len(errs), 1)
+        explore.like(d, added[0], "blue", "long hull")
+        clip, req = explore.finalize(d, added[0])
+        self.assertEqual(plan.validate_clip(clip), [])
+        self.assertEqual(clip["scenes"][0]["roles"]["blue"], "hero")
+        self.assertIn("long hull", req)
+        self.assertTrue(os.path.exists(os.path.join(d, "storyboard.svg")))
+
+    def test_ui_server_round_trip(self):
+        from urllib.request import Request, urlopen
+        from harness.explore_server import ThreadingHTTPServer, make_handler
+        d = tempfile.mkdtemp()
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(d, cfg()[1]))
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        base = f"http://127.0.0.1:{srv.server_port}"
+        try:
+            def post(path, body):
+                return json.load(urlopen(Request(base + path, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})))
+            self.assertIn("ラフを選ぶ", urlopen(base + "/").read().decode())
+            st = post("/api/start", {"prompt": "p", "answers": {}})
+            self.assertEqual(len(st["nodes"]), 4)
+            self.assertIn(b"<svg", urlopen(base + "/svg/n2.svg?123").read())
+            st = post("/api/pick", {"node": "n2"})
+            self.assertEqual(st["picked"][-1], "n2")
+            self.assertTrue(post("/api/finalize", {"node": "n2"})["next"].endswith(d))
+        finally:
+            srv.shutdown()
+
+    def test_refs_with_fake_services(self):
+        def fetch(url):
+            if "polyhaven" in url:
+                return {"sci_fi_hull": {"name": "Sci-fi hull panel", "tags": ["spaceship", "panel"], "categories": ["props"]},
+                        "chair": {"name": "Chair", "tags": [], "categories": []}}
+            return {"items": [{"id": 7, "name": "Mecha LoRA", "type": "LORA", "allowCommercialUse": ["Image"],
+                               "allowDerivatives": False, "allowNoCredit": False, "modelVersions": [{"images": [{"url": "u"}]}]}]}
+        res, errs = refs.search("spaceship hull", fetch=fetch)
+        self.assertEqual(errs, [])
+        names = [r["name"] for r in res]
+        self.assertIn("Sci-fi hull panel", names)
+        self.assertNotIn("Chair", names)
+        lora = next(r for r in res if r["source"] == "civitai")
+        self.assertEqual(lora["license"], {"commercial": "Image", "derivatives": False, "credit_required": True})
+        res, errs = refs.search("x", fetch=lambda u: (_ for _ in ()).throw(OSError("offline")))
+        self.assertEqual(len(errs), 2)
+        self.assertEqual({r["source"] for r in res}, {"sketchfab", "blenderkit"})
+
+
+class FxStage(unittest.TestCase):
+    def test_auto_and_override(self):
+        _, h = cfg()
+        clip = core.load_json(DEMO)
+        clip["scenes"][0]["fx"] = ["beam", "explosion", "shockwave", "flash"]
+        clip["scenes"][0]["fx_stage"] = {"explosion": "edit"}
+        clip["look"]["layered"] = True
+        self.assertEqual(plan.validate_clip(clip), [])
+        d = tempfile.mkdtemp()
+        p, bundle, comp = decompose.decompose(d, clip, h)
+        self.assertEqual(p["scenes"][0]["fx_stage"], {"beam": "render", "explosion": "edit", "shockwave": "edit", "flash": "edit"})
+        fx_layer = next(L for L in p["scenes"][0]["layers"] if L["id"] == "fx")
+        self.assertEqual(fx_layer["types"], ["beam"])
+        ev = comp["scenes"][0]["overlay_fx"]
+        self.assertTrue(ev and all(0 <= e["x"] <= 1 and 0 <= e["y"] <= 1 for e in ev))
+        self.assertEqual({e["type"] for e in ev}, {"explosion", "shockwave", "flash"})
+        self.assertFalse(any(L["id"] == "fx" for L in p["scenes"][1]["layers"]))  # no effects -> no fx layer
+        clip["scenes"][0]["fx_stage"] = {"beam": "sometimes"}
+        self.assertTrue(any("fx_stage" in e for e in plan.validate_clip(clip)))
+
+    @unittest.skipUnless(HAVE_FFMPEG, "ffmpeg not installed")
+    def test_edit_layer_effects_are_added(self):
+        tools, h = cfg(commands=FAKE_COMMANDS)
+        h["routing"] = {k: "local" for k in h["routing"]}
+        d = tempfile.mkdtemp()
+        clip = core.load_json(DEMO)
+        clip["output"].update(resolution=[320, 180], upscale=1)
+        clip["scenes"][0]["fx"] = ["beam", "explosion", "shockwave"]
+        clip["scenes"][0]["fx_stage"] = {"explosion": "edit"}
+        decompose.decompose(d, clip, h)
+        logs = []
+        _, s = run.run_jobs(d, h, tools, log=logs.append)
+        self.assertEqual(s["failed"], [], "\n".join(logs))
+        self.assertTrue(os.path.exists(os.path.join(d, "assets/fx/explosion.mp4")))  # procedural stand-in was made
+        self.assertTrue(any("edit-layer effects" in line and "comp:S1" in line and "+ 0 " not in line for line in logs), logs)
 
 
 if __name__ == "__main__":

@@ -16,7 +16,49 @@ FX_DEFAULT = {  # white core, colored outer glow, ring; per type so a beam and a
     "shockwave": {"core": "#ffffff", "glow": "#9fd8ff", "gain": 0.8},
     "warp": {"core": "#ffffff", "glow": "#b28cff", "gain": 0.9},
     "shield": {"core": "#e8fbff", "glow": "#43e0ff", "gain": 0.7},
+    "flash": {"core": "#ffffff", "glow": "#fff0c0", "gain": 1.0},
 }
+
+
+# Which layer makes each effect. "render": drawn in Blender with the ships (it is hidden behind a ship or lights
+# a ship). "edit": stock clip laid over the finished picture in the edit layer (screen-wide flash, reusable
+# footage). "auto" (default) applies AUTO_STAGE per scene; the director can override per clip or per scene.
+AUTO_STAGE = {"beam": "render", "shield": "render", "explosion": "render",
+              "shockwave": "edit", "flash": "edit", "warp": "edit", "debris": "edit", "smoke": "edit"}
+FX_DUR = {"explosion": 1.2, "shockwave": 0.9, "flash": 0.35, "warp": 1.0, "debris": 1.5, "smoke": 2.5, "beam": 0.5, "shield": 0.6}
+
+
+def fx_stages(clip, sc, fx):
+    out = {}
+    for t in fx:
+        st = sc.get("fx_stage", {}).get(t) or clip.get("look", {}).get("fx_stage", {}).get(t) or "auto"
+        out[t] = AUTO_STAGE.get(t, "edit") if st == "auto" else st
+    return out
+
+
+def overlay_events(sl, types, rw, rh):
+    """Edit-layer effects as timed events at the hit point on screen (projected through the shot camera)."""
+    from .sketch import Motion, add as vadd, project
+    m = Motion(sl)
+    ev = []
+    for f in sl.get("fire", []):
+        for t in types:
+            if t not in ("explosion", "shockwave", "flash", "debris", "smoke"):
+                continue
+            th = f["t"] + 0.25  # beams take a moment to arrive
+            if th >= sl["duration_s"]:
+                continue
+            shot = next((s for s in sl["shots"] if s["start"] <= th < s["end"]), sl["shots"][-1])
+            cp, la, lens = m.camera(shot, th)
+            q = project(cp, la, lens, vadd(m.pos(f["to"], th), f.get("miss", [0, 0, 0])), rw, rh)
+            if not q or not (0 <= q[0] <= rw and 0 <= q[1] <= rh):
+                continue
+            size = 1.0 if t == "flash" else max(0.08, min(0.6, sl["actors"][f["to"]]["size"] * 1.5 * q[3] / q[2] / rw))
+            ev.append({"type": t, "t": round(th, 3), "dur": FX_DUR.get(t, 1.0), "x": round(q[0] / rw, 4), "y": round(q[1] / rh, 4),
+                       "size": round(size, 4), "src": f"assets/fx/{t}.mp4"})
+    if "warp" in types:
+        ev.append({"type": "warp", "t": 0.0, "dur": FX_DUR["warp"], "x": 0.5, "y": 0.5, "size": 1.0, "src": "assets/fx/warp.mp4"})
+    return ev
 
 
 def default_role(actor):
@@ -89,12 +131,16 @@ def decompose(run, clip, cfg_h):
                                    as_name=assets.get(a, {}).get("as", a), views=[12, 5],
                                    states=sorted({s for s in [states.get(a, "intact")]}))
         fx = sc.get("fx") or (["beam", "explosion"] if sl.get("fire") else [])
+        stages = fx_stages(clip, sc, fx)
+        fx_render = [t for t in fx if stages[t] == "render"]
+        fx_edit = [t for t in fx if stages[t] == "edit"]
         engine = sc.get("engine", "eevee")
         layers = [{"id": "bg", "items": [i["id"] for i in items if i["layer"] == "bg"], "blend": "normal"},
-                  {"id": "ships", "items": [i["id"] for i in items if i["layer"] == "ships"], "blend": "over", "holdout": True},
-                  {"id": "fx", "types": fx, "blend": "add"}]
+                  {"id": "ships", "items": [i["id"] for i in items if i["layer"] == "ships"], "blend": "over", "holdout": True}]
+        if fx_render:
+            layers.append({"id": "fx", "types": fx_render, "blend": "add"})
         plan["scenes"].append({"id": sid, "summary": sc.get("summary", ""), "frames": n, "engine": engine,
-                               "shotlist": f"scenes/{sid}/shotlist.json", "items": items, "layers": layers,
+                               "shotlist": f"scenes/{sid}/shotlist.json", "items": items, "layers": layers, "fx_stage": stages,
                                "transition": sc.get("transition", "cut")})
 
         w = f"work/{sid}"
@@ -108,12 +154,14 @@ def decompose(run, clip, cfg_h):
         style = "realistic" if engine == "cycles" else look.get("style", "anime")
         if layered:
             ren = [add("render.layer", f"render:{sid}:{L['id']}", needs=[fxj], scene=sid, executor=rexec,
-                       outputs=[f"{w}/layer_{L['id']}/frames"], layer=L["id"], frames=[1, n], res=[rw, rh], style=style)
+                       outputs=[f"{w}/layer_{L['id']}/frames"], layer=L["id"], frames=[1, n], res=[rw, rh], style=style,
+                       fx_render=fx_render)
                    for L in layers]
             sources = [{"layer": L["id"], "frames": f"{w}/layer_{L['id']}/frames", "blend": L["blend"]} for L in layers]
         else:
             ren = [add("render.beauty", f"render:{sid}", needs=[fxj], scene=sid, executor=rexec,
-                       outputs=[f"{w}/render/frames"], frames=[1, n], res=[rw, rh], style=style, line=look.get("line", 1.4))]
+                       outputs=[f"{w}/render/frames"], frames=[1, n], res=[rw, rh], style=style, line=look.get("line", 1.4),
+                       fx_render=fx_render)]
             sources = [{"layer": "beauty", "frames": f"{w}/render/frames", "blend": "normal"}]
         cj = add("comp.scene", f"comp:{sid}", needs=ren, scene=sid, outputs=[f"{w}/comp/comp.mp4"])
         final = f"{w}/comp/comp.mp4"
@@ -124,7 +172,8 @@ def decompose(run, clip, cfg_h):
             final = f"{w}/up/upscaled.mp4"
         comp_ids.append(last)
         comp["scenes"].append({"id": sid, "frames": n, "sources": sources, "comp": f"{w}/comp/comp.mp4",
-                               "final": final, "transition": sc.get("transition", "cut"), "fx": fx})
+                               "final": final, "transition": sc.get("transition", "cut"), "fx": fx_render,
+                               "overlay_fx": overlay_events(sl, fx_edit, rw, rh)})
     add("edit.timeline", "edit", needs=comp_ids, outputs=["edit/timeline.otio", "edit/final.mp4"])
 
     bundle = {"version": 1, "run": os.path.basename(os.path.abspath(run)), "jobs": jobs}

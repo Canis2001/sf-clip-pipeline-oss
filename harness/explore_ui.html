@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ラフを選ぶ — sfcp explorer</title>
+<style>
+  :root { --bg:#0c1016; --panel:#141a23; --line:#263042; --ink:#dfe6f0; --dim:#8794a8; --acc:#f0c040; --cy:#7fe0ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.55 system-ui, "Hiragino Sans", "Yu Gothic UI", sans-serif; }
+  header { display:flex; align-items:baseline; gap:16px; padding:14px 24px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:16px; margin:0; letter-spacing:.04em; }
+  .crumbs { color:var(--dim); font-size:13px; overflow-x:auto; white-space:nowrap; }
+  .crumbs b { color:var(--ink); font-weight:600; }
+  main { padding:20px 24px 60px; max-width:1500px; }
+  h2 { font-size:13px; color:var(--dim); font-weight:600; letter-spacing:.08em; margin:22px 0 10px; }
+  textarea, input, select { background:#0a0d12; color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:8px 10px; font:inherit; }
+  textarea { width:100%; min-height:70px; }
+  button { background:#1d2533; color:var(--ink); border:1px solid #33405a; border-radius:6px; padding:7px 12px; font:inherit; cursor:pointer; }
+  button:hover { border-color:var(--acc); }
+  button.go { background:var(--acc); color:#16130a; border-color:var(--acc); font-weight:600; }
+  .q { margin:12px 0; } .q .t { color:var(--dim); margin-bottom:6px; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; }
+  .chip { padding:6px 12px; border:1px solid var(--line); border-radius:999px; cursor:pointer; user-select:none; }
+  .chip.on { border-color:var(--acc); color:var(--acc); }
+  .current { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; }
+  .current .sv { overflow-x:auto; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(440px, 1fr)); gap:14px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; display:flex; flex-direction:column; gap:8px; }
+  .card .sv img { display:block; width:100%; height:auto; } .current .sv img { display:block; max-width:none; }
+  .label { font-weight:600; } .why { color:var(--dim); font-size:13px; }
+  .badge { font-size:11px; padding:1px 7px; border-radius:4px; border:1px solid var(--line); color:var(--dim); margin-left:6px; }
+  .badge.ai { color:var(--cy); border-color:#2b6070; } .badge.auto { color:var(--acc); border-color:#6a5a20; }
+  .pane { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; margin-top:14px; }
+  pre { white-space:pre-wrap; background:#0a0d12; border:1px solid var(--line); border-radius:6px; padding:10px; max-height:260px; overflow:auto; font-size:12px; }
+  .refs { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:10px; }
+  .ref { border:1px solid var(--line); border-radius:8px; padding:8px; font-size:13px; }
+  .ref img { width:100%; height:110px; object-fit:cover; border-radius:4px; background:#0a0d12; }
+  .ok { color:#8fd18f; } .warn { color:#e8a85a; }
+  .hist { display:flex; gap:6px; flex-wrap:wrap; } .hist button { font-size:12px; padding:4px 8px; }
+  .err { color:#ff8a8a; }
+  a { color:var(--cy); }
+</style>
+</head>
+<body>
+<header><h1>ラフを選ぶ</h1><div class="crumbs" id="crumbs"></div></header>
+<main id="app">読み込み中…</main>
+<script>
+const $ = (h) => { const t = document.createElement("template"); t.innerHTML = h.trim(); return t.content.firstChild; };
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+async function api(path, body) {
+  const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j;
+}
+let S = null, answers = {};
+const app = document.getElementById("app");
+const sourceName = { template: "質問から", auto: "自動", ai: "AI" };
+
+async function load() { S = await api("/api/state"); render(); }
+
+function render() {
+  app.innerHTML = "";
+  if (!S.nodes || !Object.keys(S.nodes).length) return renderStart();
+  const cur = S.nodes[S.picked[S.picked.length - 1]];
+  document.getElementById("crumbs").innerHTML = S.picked.map((id) => S.nodes[id]).map((n, i, a) =>
+    i === a.length - 1 ? `<b>${esc(n.label)}</b>` : esc(n.label)).join(" → ");
+  const kids = Object.values(S.nodes).filter((n) => n.parent === cur.id);
+  app.append($(`<h2>いまの案 · ${esc(cur.label)}</h2>`));
+  const c = $(`<section class="current"><div class="sv"><img src="/svg/${cur.id}.svg?${Date.now()}" alt="${esc(cur.label)}"></div>
+    <div class="why">${esc(cur.why)}</div>
+    <div class="row">
+      <button id="more">別の案を自動で3つ</button>
+      <input id="note" placeholder="AIへの一言（例：もっと絶望的に、主役を小さく）" size="36">
+      <button id="ai">AIに3案を頼む</button>
+      <button class="go" id="fin">この案で決定</button>
+    </div><div id="aiPane"></div><div id="finPane"></div></section>`);
+  app.append(c);
+  c.querySelector("#more").onclick = () => pick(cur.id);
+  c.querySelector("#ai").onclick = () => askAI(cur.id, c.querySelector("#note").value);
+  c.querySelector("#fin").onclick = () => finalize(cur.id);
+  app.append($(`<h2>次の候補 · 気に入ったものを選ぶと、そこからまた枝分かれします</h2>`));
+  const grid = $(`<div class="cards"></div>`); app.append(grid);
+  if (!kids.length) grid.append($(`<div class="why">まだ候補がありません。「別の案を自動で3つ」か「AIに3案を頼む」を押してください。</div>`));
+  for (const k of kids) grid.append(card(k));
+  const past = Object.values(S.nodes).filter((n) => n.id !== cur.id && n.parent !== cur.id);
+  if (past.length) {
+    app.append($(`<h2>これまでの案 · 押すとそこへ戻って枝分かれ</h2>`));
+    const h = $(`<div class="hist"></div>`);
+    for (const n of past) { const b = $(`<button>${esc(n.id)} ${esc(n.label)}</button>`); b.onclick = () => pick(n.id); h.append(b); }
+    app.append(h);
+  }
+  app.append($(`<div id="refsPane"></div>`));
+}
+
+function card(n) {
+  const ships = Object.entries(n.shotlist.actors).filter(([, a]) => a.shape === "ship").map(([k]) => k);
+  const el = $(`<article class="card">
+    <div><span class="label">${esc(n.label)}</span><span class="badge ${n.source}">${sourceName[n.source] || n.source}</span></div>
+    <div class="sv"><img src="/svg/${n.id}.svg" alt="${esc(n.label)}"></div>
+    <div class="why">${esc(n.why)}</div>
+    <div class="row"><button class="go">これにする</button><button class="png">PNG保存</button>
+      <select>${ships.map((s) => `<option>${esc(s)}</option>`).join("")}</select>
+      <input placeholder="気に入ったメカの特徴（例：細長い船体、艦首の大砲）" size="26"><button class="like">このメカが好き</button></div></article>`);
+  el.querySelector(".go").onclick = () => pick(n.id);
+  el.querySelector(".png").onclick = () => savePng(n);
+  el.querySelector(".like").onclick = () => like(n, el.querySelector("select").value, el.querySelector("input").value);
+  return el;
+}
+
+function renderStart() {
+  document.getElementById("crumbs").textContent = "指示を書いて、いくつかの質問に答えてください";
+  const f = $(`<section class="current"><h2 style="margin-top:0">何を作りたい？</h2>
+    <textarea id="prompt" placeholder="例：惑星の近くで、青い小型艦が大きな黄色い艦に追われて撃たれる。最後は護衛と合流して逃げ切る"></textarea>
+    <div id="qs"></div><div class="row"><button class="go" id="start">ラフを3案つくる</button></div></section>`);
+  app.append(f);
+  for (const q of S.questions) {
+    const box = $(`<div class="q"><div class="t">${esc(q.q)}</div><div class="chips"></div></div>`);
+    for (const o of q.options) {
+      const ch = $(`<span class="chip">${esc(o)}</span>`);
+      ch.onclick = () => { answers[q.id] = o; box.querySelectorAll(".chip").forEach((x) => x.classList.toggle("on", x === ch)); };
+      box.querySelector(".chips").append(ch);
+    }
+    f.querySelector("#qs").append(box);
+  }
+  f.querySelector("#start").onclick = async () => { S = await api("/api/start", { prompt: f.querySelector("#prompt").value, answers }); render(); };
+}
+
+async function pick(id) { S = await api("/api/pick", { node: id }); render(); window.scrollTo(0, 0); }
+
+async function askAI(id, note) {
+  const pane = document.getElementById("aiPane");
+  pane.innerHTML = "AIに依頼中…";
+  try {
+    const r = await api("/api/ai_request", { node: id, note });
+    if (r.mode === "openclaw") { S = r.state; render(); return; }
+    pane.replaceChildren($(`<div class="pane"><div>この依頼文を Gemini（AI Studio）に貼り、返事をそのまま下に貼ってください。</div>
+      <pre>${esc(r.request)}</pre><div class="row"><button id="copy">依頼文をコピー</button></div>
+      <textarea id="reply" placeholder="Gemini の返事を貼る"></textarea><div class="row"><button class="go" id="ingest">候補に加える</button></div><div id="aiMsg"></div></div>`));
+    pane.querySelector("#copy").onclick = () => navigator.clipboard.writeText(r.request);
+    pane.querySelector("#ingest").onclick = async () => {
+      try {
+        const res = await api("/api/ai_reply", { node: id, reply: pane.querySelector("#reply").value });
+        S = res.state; render();
+        if (res.bad.length) document.getElementById("aiPane").innerHTML = `<div class="warn">使えなかった案: ${esc(res.bad.join(" / "))}</div>`;
+      } catch (e) { pane.querySelector("#aiMsg").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+    };
+  } catch (e) { pane.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+}
+
+async function like(n, actor, note) {
+  await api("/api/like", { node: n.id, actor, note });
+  const pane = document.getElementById("refsPane");
+  const q = note || "spaceship";
+  pane.innerHTML = `<h2>参考になりそうなモデル · 「${esc(q)}」</h2><div class="why">探しています…</div>`;
+  const r = await api("/api/refs", { query: q });
+  const lic = (l) => l.commercial === "CC0" ? `<span class="ok">CC0（自由に使える）</span>`
+    : `<span class="warn">商用: ${esc(l.commercial)}${l.derivatives === false ? "・改変不可" : ""}${l.credit_required ? "・表記が必要" : ""}</span>`;
+  pane.innerHTML = `<h2>参考になりそうなモデル · 「${esc(q)}」</h2>
+    <div class="why">デザインはそのまま写さず、方向の参考にします。LoRA は Nano Banana には入らないので、使うなら Colab の SD/Flux 側です。</div>
+    ${r.errors.length ? `<div class="warn">つながらなかった所: ${esc(r.errors.map((e) => e.split(":")[0]).join(", "))}</div>` : ""}
+    <div class="refs">${r.results.map((x) => `<div class="ref">${x.thumb ? `<img src="${esc(x.thumb)}" alt="">` : ""}
+      <div><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a></div>
+      <div class="why">${esc(x.source)} · ${esc(x.type)} · ${esc(x.use)}</div><div>${lic(x.license)}</div></div>`).join("")}</div>`;
+  pane.scrollIntoView({ behavior: "smooth" });
+}
+
+async function finalize(id) {
+  const r = await api("/api/finalize", { node: id });
+  document.getElementById("finPane").replaceChildren($(`<div class="pane"><div class="ok">clip.json を書きました。この先はいつもの流れです：<code>${esc(r.next)}</code></div>
+    <div style="margin-top:8px">清書は Nano Banana（AI Studio Web）へ。下の依頼文と、この案の「PNG保存」した絵を一緒に送ってください。</div>
+    <pre>${esc(r.render_request)}</pre></div>`));
+}
+
+async function savePng(n) {  // SVG -> PNG in the browser (AI Studio takes PNG, not SVG)
+  const svg = await (await fetch(`/svg/${n.id}.svg`)).text();
+  const img = new Image(); const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+  img.onload = () => {
+    const k = 3, cv = document.createElement("canvas"); cv.width = img.width * k; cv.height = img.height * k;
+    const g = cv.getContext("2d"); g.scale(k, k); g.drawImage(img, 0, 0);
+    const a = document.createElement("a"); a.download = `rough_${n.id}.png`; a.href = cv.toDataURL("image/png"); a.click(); URL.revokeObjectURL(url);
+  };
+  img.src = url;
+}
+load().catch((e) => { app.innerHTML = `<div class="err">${esc(e.message)}</div>`; });
+</script>
+</body>
+</html>

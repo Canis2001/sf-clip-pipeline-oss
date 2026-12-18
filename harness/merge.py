@@ -8,9 +8,10 @@ import glob
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 
-from .core import load_json, save_json
+from .core import REPO, load_json, save_json
 
 
 def _recipe(run):
@@ -39,25 +40,82 @@ ENC = ["-c:v", "libx264", "-crf", "17", "-pix_fmt", "yuv420p"]
 
 
 def comp_scene(run, job, tools, log=print):
+    """Layers bottom to top (normal / over / add), then the edit-layer effects (stock clips added at screen points)."""
     rec = _recipe(run)
     sc = next(s for s in rec["scenes"] if s["id"] == job["scene"])
     fps = rec["fps"]
     out = os.path.join(run, sc["comp"])
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    src = sc["sources"]
-    if len(src) == 1:
-        rc = _ff(tools, [*seq_input(os.path.join(run, src[0]["frames"]), fps), *ENC, out], log)
-        return f"encoded {src[0]['layer']} (exit {rc})"
-    # layered: background, ships over it (ships carry alpha and already hold out the effects), effects added on top
-    by = {s["layer"]: s for s in src}
-    args, n = [], 0
-    for name in ("bg", "ships", "fx"):
-        args += seq_input(os.path.join(run, by[name]["frames"]), fps)
+    args, chain = [], []
+    for i, src in enumerate(sc["sources"]):
+        args += seq_input(os.path.join(run, src["frames"]), fps)
     gain = max([rec["fx_colors"].get(t, {}).get("gain", 1.0) for t in sc.get("fx", [])] or [1.0])
-    fc = (f"[0:v][1:v]overlay=format=auto[a];[2:v]format=gbrp,colorchannelmixer=rr={gain}:gg={gain}:bb={gain}[f];"
-          f"[a]format=gbrp[b];[b][f]blend=all_mode=addition,format=yuv420p[v]")
-    rc = _ff(tools, [*args, "-filter_complex", fc, "-map", "[v]", *ENC, out], log)
-    return f"composited bg+ships+fx gain {gain} (exit {rc})"
+    cur = "[0:v]"
+    for i, src in enumerate(sc["sources"][1:], 1):
+        if src["blend"] == "add":  # effects on black: add light (gain per effect type)
+            chain.append(f"[{i}:v]format=gbrp,colorchannelmixer=rr={gain}:gg={gain}:bb={gain}[f{i}];{cur}format=gbrp[b{i}];[b{i}][f{i}]blend=all_mode=addition[c{i}]")
+        else:  # ships carry alpha and already hold out the rendered effects
+            chain.append(f"{cur}[{i}:v]overlay=format=auto[c{i}]")
+        cur = f"[c{i}]"
+    W, H = probe_size(os.path.join(run, sc["sources"][0]["frames"]))
+    n_in = len(sc["sources"])
+    ev = [e for e in sc.get("overlay_fx", []) if _stock(run, e, rec, tools, log)]
+    if ev:  # one black layer holding every stock effect at its time and place, then added on top
+        dur = sc["frames"] / fps
+        chain.append(f"color=c=black:s={W}x{H}:r={fps}:d={dur:.3f}[ov0]")
+        for k, e in enumerate(ev):
+            j = n_in + k
+            args += ["-i", os.path.join(run, e["src"])]
+            px = max(2, int(e["size"] * W) // 2 * 2)
+            chain.append(f"[{j}:v]scale={px}:{px},setpts=PTS-STARTPTS+{e['t']}/TB[e{k}];"
+                         f"[ov{k}][e{k}]overlay=x={e['x'] * W - px / 2:.1f}:y={e['y'] * H - px / 2:.1f}:eof_action=pass:"
+                         f"enable='between(t,{e['t']},{e['t'] + e['dur']})'[ov{k + 1}]")
+        chain.append(f"{cur}format=gbrp[base];[ov{len(ev)}]format=gbrp[ovf];[base][ovf]blend=all_mode=addition[cx]")
+        cur = "[cx]"
+    chain.append(f"{cur}format=yuv420p[v]")
+    rc = _ff(tools, [*args, "-filter_complex", ";".join(chain), "-map", "[v]", "-frames:v", str(sc["frames"]), *ENC, out], log)
+    return f"{'+'.join(s['layer'] for s in sc['sources'])} + {len(ev)} edit-layer effects (exit {rc})"
+
+
+def probe_size(folder):
+    """Width and height of the first PNG of a sequence (reads the PNG header, no dependency)."""
+    f = sorted(glob.glob(os.path.join(folder, "*.png")))[0]
+    with open(f, "rb") as fh:
+        head = fh.read(24)
+    return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
+
+
+def _hex(c):
+    c = c.lstrip("#")
+    return [int(c[i:i + 2], 16) for i in (0, 2, 4)]
+
+
+def make_stock(path, kind, colors, tools, size=256, fps=24, dur=1.2, log=print):
+    """Procedural stand-in for a stock effect: white core + colored glow (explosion, flash, warp) or an expanding ring
+    (shockwave), on black so it is added. Replace assets/fx/<type>.mp4 with real footage any time."""
+    core, glow = _hex(colors.get("core", "#ffffff")), _hex(colors.get("glow", "#ff8a2a"))
+    d2 = "((X-W/2)*(X-W/2)+(Y-H/2)*(Y-H/2))"
+    R = f"(W*0.06+W*0.42*T/{dur})"
+    if kind == "shockwave":
+        shape = f"exp(-pow(sqrt{d2}-{R},2)/(2*pow(W*0.02,2)))*(1-T/{dur})"
+        glow_shape = shape
+    else:
+        shape = f"exp(-{d2}/(2*pow({R}*0.35,2)))*exp(-3*T/{dur})"
+        glow_shape = f"exp(-{d2}/(2*pow({R}*0.8,2)))*exp(-2.5*T/{dur})"
+    ch = [f"min(255,{core[i]}*{shape}+{glow[i]}*{glow_shape})" for i in range(3)]
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    return _ff(tools, ["-f", "lavfi", "-i", f"color=c=black:s={size}x{size}:r={fps}:d={dur}",
+                       "-vf", f"format=gbrp,geq=r='{ch[0]}':g='{ch[1]}':b='{ch[2]}',format=yuv420p", *ENC, path], log)
+
+
+def _stock(run, e, rec, tools, log):
+    p = os.path.join(run, e["src"])
+    if not os.path.exists(p):
+        shared = os.path.join(REPO, e["src"])  # a library in the repo (assets/fx/) wins over the stand-in
+        if os.path.exists(shared):
+            return shutil.copy(shared, p) if os.makedirs(os.path.dirname(p), exist_ok=True) is None else True
+        make_stock(p, e["type"], rec["fx_colors"].get(e["type"], {}), tools, dur=e["dur"], fps=rec["fps"], log=log)
+    return os.path.exists(p)
 
 
 def otio_timeline(name, fps, clips):

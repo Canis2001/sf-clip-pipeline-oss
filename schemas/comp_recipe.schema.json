@@ -3,32 +3,167 @@
   "$id": "https://github.com/Canis2001/sf-clip-pipeline/schemas/comp_recipe.schema.json",
   "title": "Compositing and edit recipe (harness stage B output, stage D input)",
   "type": "object",
-  "required": ["version", "fps", "final_res", "scenes", "edit"],
+  "required": [
+    "version",
+    "fps",
+    "final_res",
+    "scenes",
+    "edit"
+  ],
   "properties": {
-    "version": {"const": 1},
-    "fps": {"type": "integer"},
-    "final_res": {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2},
-    "fx_colors": {"type": "object", "description": "per effect type: core / glow color and gain; the layer renderer reads it too",
-                  "additionalProperties": {"type": "object"}},
+    "version": {
+      "const": 1
+    },
+    "fps": {
+      "type": "integer"
+    },
+    "final_res": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "fx_colors": {
+      "type": "object",
+      "description": "per effect type: core / glow color and gain; the layer renderer reads it too",
+      "additionalProperties": {
+        "type": "object"
+      }
+    },
     "scenes": {
       "type": "array",
       "items": {
-        "type": "object", "required": ["id", "frames", "sources", "comp", "final"],
+        "type": "object",
+        "required": [
+          "id",
+          "frames",
+          "sources",
+          "comp",
+          "final"
+        ],
         "properties": {
-          "id": {"type": "string"},
-          "frames": {"type": "integer"},
-          "sources": {"type": "array", "description": "bottom to top", "items": {
-            "type": "object", "required": ["layer", "frames", "blend"],
-            "properties": {"layer": {"enum": ["beauty", "bg", "ships", "fx"]}, "frames": {"type": "string"},
-                           "blend": {"enum": ["normal", "over", "add"]}}}},
-          "comp": {"type": "string", "description": "composited clip at render size"},
-          "final": {"type": "string", "description": "clip the edit uses (upscaled if an upscale job exists)"},
-          "transition": {"enum": ["cut", "fade"]},
-          "fx": {"type": "array", "items": {"type": "string"}}
+          "id": {
+            "type": "string"
+          },
+          "frames": {
+            "type": "integer"
+          },
+          "sources": {
+            "type": "array",
+            "description": "bottom to top",
+            "items": {
+              "type": "object",
+              "required": [
+                "layer",
+                "frames",
+                "blend"
+              ],
+              "properties": {
+                "layer": {
+                  "enum": [
+                    "beauty",
+                    "bg",
+                    "ships",
+                    "fx"
+                  ]
+                },
+                "frames": {
+                  "type": "string"
+                },
+                "blend": {
+                  "enum": [
+                    "normal",
+                    "over",
+                    "add"
+                  ]
+                }
+              }
+            }
+          },
+          "comp": {
+            "type": "string",
+            "description": "composited clip at render size"
+          },
+          "final": {
+            "type": "string",
+            "description": "clip the edit uses (upscaled if an upscale job exists)"
+          },
+          "transition": {
+            "enum": [
+              "cut",
+              "fade"
+            ]
+          },
+          "fx": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "overlay_fx": {
+            "type": "array",
+            "description": "edit-layer effects: stock clip (on black) added at a screen point",
+            "items": {
+              "type": "object",
+              "required": [
+                "type",
+                "t",
+                "dur",
+                "x",
+                "y",
+                "size",
+                "src"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "t": {
+                  "type": "number"
+                },
+                "dur": {
+                  "type": "number"
+                },
+                "x": {
+                  "type": "number",
+                  "description": "0..1 of width"
+                },
+                "y": {
+                  "type": "number",
+                  "description": "0..1 of height, from top"
+                },
+                "size": {
+                  "type": "number",
+                  "description": "fraction of width"
+                },
+                "src": {
+                  "type": "string"
+                }
+              }
+            }
+          }
         }
       }
     },
-    "edit": {"type": "object", "required": ["timeline", "final"],
-             "properties": {"timeline": {"type": "string"}, "final": {"type": "string"}, "fade_s": {"type": "number"}}}
+    "edit": {
+      "type": "object",
+      "required": [
+        "timeline",
+        "final"
+      ],
+      "properties": {
+        "timeline": {
+          "type": "string"
+        },
+        "final": {
+          "type": "string"
+        },
+        "fade_s": {
+          "type": "number"
+        }
+      }
+    }
   }
 }

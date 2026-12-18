@@ -11,7 +11,8 @@ from .core import REPO, extract_json, load_json, save_json
 
 ROLES = {"hero", "support", "crowd", "far"}
 STATES = {"intact", "damaged", "wreck"}
-FX = {"beam", "explosion", "shockwave", "warp", "shield", "debris", "smoke"}
+FX = {"beam", "explosion", "shockwave", "warp", "shield", "debris", "smoke", "flash"}
+STAGES = {"render", "edit", "auto"}
 
 REQUEST = """# Clip planning request
 
@@ -25,6 +26,8 @@ follows schemas/clip.schema.json. Rules:
    scene with no gaps.
 3. Per scene, decide `roles` (hero | support | crowd | far), damage `states` (intact | damaged | wreck),
    `fx` types and `engine` (eevee for the anime look, cycles only if it must be photoreal).
+   Optionally `fx_stage` per effect: "render" (drawn with the ships: hidden behind them or lighting them),
+   "edit" (stock clip laid over the finished picture), or "auto" (default rule).
 4. Designs, names and logos are original. Do not copy an existing film, game or series.
 5. Reply with the JSON only, in one ```json block.
 
@@ -90,6 +93,9 @@ def validate_clip(clip):
         for f in sc.get("fx", []):
             if f not in FX:
                 err.append(f"scene {sid}: unknown fx '{f}'")
+        for f, st in {**clip.get("look", {}).get("fx_stage", {}), **sc.get("fx_stage", {})}.items():
+            if f not in FX or st not in STAGES:
+                err.append(f"scene {sid}: fx_stage {f}={st} (effects {sorted(FX)}, stages {sorted(STAGES)})")
     for a, spec in clip.get("assets", {}).items():
         if spec.get("spec") and not _find(spec["spec"], clip.get("_dir", REPO)):
             err.append(f"assets.{a}: spec not found: {spec['spec']}")

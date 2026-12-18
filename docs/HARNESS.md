@@ -24,6 +24,28 @@ The three layers of the design map onto the stages: **decision** (A: what the cl
 state, which effects; Gemini + a person), **direction** (B: deterministic rules turn that into jobs; an OpenClaw
 director may also refine clip.json), **execution** (C/D: Blender, Colab, ffmpeg, or OpenClaw agents running them).
 
+## A0 explore: pick stick-figure mocks instead of writing the plan
+
+```bash
+python -m harness explore runs/demo        # opens http://127.0.0.1:8765/ (local only)
+```
+
+1. Type what you want and answer four core questions (cast, key moment, point of view, length).
+2. Three candidates appear, each a real shot list drawn as dots and lines: a top view of every path plus one
+   frame per shot through that shot's camera (same motion and camera rules as stage 1, no Blender).
+3. Pick one. It branches into three new candidates: **auto** (free, offline rules: closer, wider, from the front,
+   side-by-side, telephoto, shake, more fire, tighter pursuit, split the longest shot) or **AI** (the request is
+   shown to paste into Gemini Web and the reply pasted back, or sent to the OpenClaw director when `planner: openclaw`).
+   Invalid AI variants are reported and dropped. Any earlier node can be picked again; picking twice gives other kinds of change.
+4. "This mech" on a candidate records what you like and searches references with the license shown:
+   Poly Haven (CC0 3D models), Civitai (checkpoints / LoRAs with commercial / derivative / credit flags), and search
+   links for Sketchfab and BlenderKit. A LoRA runs in an SD / Flux setup (e.g. on Colab), not in Nano Banana;
+   for Nano Banana a reference is direction only, and the design stays original.
+5. "Decide" writes `clip.json` (stages B-D as usual), `storyboard.svg`, and `render_request.md` for a Nano Banana
+   finish in AI Studio Web; "PNG" saves the mock as the composition guide to attach.
+
+State is `explore.json` (every node with its parent, label, reason, source and shot list), so the tree survives restarts.
+
 ## Quick start
 
 ```bash
@@ -91,8 +113,16 @@ Job chain per scene: `motion.block → scene.merge → scene.fx → render.* →
 A failed job blocks only the jobs that need it; other scenes keep going. `run_state.json` is saved after every
 change; a re-run skips jobs that are done and whose outputs are still on disk.
 
+**Effects: render layer or edit layer, per effect.** `fx_stage` in `look` (whole clip) or in a scene sets each
+effect to `render` (drawn in Blender with the ships: it is hidden behind a ship or lights one), `edit` (a stock
+clip on black, added over the finished picture at the hit point, which B projects through the shot camera), or
+`auto` (default). The auto rule, which the director can override per scene: beam, shield, explosion → render;
+shockwave, flash, warp, debris, smoke → edit. Edit-layer clips come from `assets/fx/<type>.mp4` when present,
+otherwise a procedural stand-in (white core, colored glow or a ring, colors from `fx_colors`) is generated.
+
 **D merge** — in: `comp_recipe.json` + rendered frames. `comp.scene` encodes the beauty pass, or composites
-`bg`, `ships` (alpha, already holding out the effects) and `fx` (added, with the per-type gain). `edit.timeline` scales
+`bg`, `ships` (alpha, already holding out the effects) and `fx` (added, with the per-type gain), then adds the
+edit-layer effects (`overlay_fx`: type, time, screen point, size, clip). `edit.timeline` scales
 every scene to the final size, applies fades, concatenates with ffmpeg into `edit/final.mp4`, and writes the same
 cut list as OpenTimelineIO JSON (`edit/timeline.otio`) for an OSS editor that imports OTIO (Kdenlive; OTIO import
 there is still young, so the mp4 is the reference).
