@@ -259,7 +259,7 @@ CLASSIC = [  # (type, parameters in multiples of the ship sizes) in v4's order; 
     ("dolly", {"from": [5.0, -16.0, 2.0], "to": [5.5, -4.0, 1.6]}),          # approach from behind and to the side
     ("orbit", {"radius": 2.1, "height": 0.5, "deg_per_s": 15}),              # slow turn around the attacker
     ("chase", {"offset": [-1.2, 3.5, 0.6], "shake": 0.5}),                   # ahead of the target, looking back at both
-    ("chase", {"offset": [4.5, 0.8, 1.4], "shake": 0.25}),                  # pace alongside: the camera travels with them
+    ("chase", {"offset": [10.0, -3.0, 2.5], "shake": 0.25}),                  # pace alongside: the camera travels with them
     ("chase", {"offset": [-2.5, -17.0, 1.8], "shake": 0.35}),                # long lens from far behind
 ]
 
