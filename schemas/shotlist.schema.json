@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Canis2001/sf-clip-pipeline/schemas/shotlist.schema.json",
+  "title": "Shot list (director output, input of stage 1 blocking)",
+  "description": "Units: 1 Blender unit ~ 1 m, time in seconds, Z up. See stage1_motion/README_shotlist.md.",
+  "type": "object",
+  "required": ["duration_s", "actors", "shots"],
+  "properties": {
+    "title": {"type": "string"},
+    "fps": {"type": "integer", "minimum": 1, "default": 24},
+    "duration_s": {"type": "number", "exclusiveMinimum": 0},
+    "resolution": {"type": "array", "items": {"type": "integer", "minimum": 16}, "minItems": 2, "maxItems": 2, "default": [1280, 720]},
+    "actors": {
+      "type": "object", "minProperties": 1,
+      "additionalProperties": {
+        "type": "object", "required": ["shape", "size"],
+        "properties": {
+          "shape": {"enum": ["ship", "planet"]},
+          "size": {"type": "number", "exclusiveMinimum": 0, "description": "ship: overall length, planet: diameter"},
+          "color": {"$ref": "#/$defs/rgb"},
+          "bank": {"type": "number", "description": "ship only: how hard it rolls into turns"},
+          "pos": {"$ref": "#/$defs/vec3", "description": "fixed position for actors without a path"}
+        }
+      }
+    },
+    "paths": {
+      "type": "object",
+      "additionalProperties": {
+        "oneOf": [
+          {"type": "object", "required": ["type", "keys"],
+           "properties": {"type": {"const": "keys"},
+                          "keys": {"type": "array", "minItems": 2, "items": {"type": "array", "prefixItems": [{"type": "number"}, {"$ref": "#/$defs/vec3"}], "minItems": 2, "maxItems": 2}}}},
+          {"type": "object", "required": ["type", "target"],
+           "properties": {"type": {"const": "pursuit"}, "target": {"type": "string"}, "lag_s": {"type": "number"},
+                          "offset": {"$ref": "#/$defs/vec3"},
+                          "orbit": {"type": "object", "required": ["radius", "period_s"],
+                                    "properties": {"radius": {"type": "number"}, "period_s": {"type": "number", "exclusiveMinimum": 0}, "phase_deg": {"type": "number"}}}}}
+        ]
+      }
+    },
+    "fire": {
+      "type": "array",
+      "items": {"type": "object", "required": ["t", "from", "to"],
+                "properties": {"t": {"type": "number"}, "from": {"type": "string"}, "to": {"type": "string"},
+                               "miss": {"$ref": "#/$defs/vec3"}, "dur": {"type": "number"}, "width": {"type": "number"}, "color": {"$ref": "#/$defs/rgb"}}}
+    },
+    "shots": {
+      "type": "array", "minItems": 1,
+      "items": {"type": "object", "required": ["start", "end", "camera"],
+                "properties": {"name": {"type": "string"}, "start": {"type": "number"}, "end": {"type": "number"},
+                               "camera": {"type": "object", "required": ["type"],
+                                          "properties": {"type": {"enum": ["chase", "orbit", "fixed", "dolly"]},
+                                                         "target": {"type": "string"}, "offset": {"$ref": "#/$defs/vec3"},
+                                                         "radius": {"type": "number"}, "height": {"type": "number"},
+                                                         "start_deg": {"type": "number"}, "deg_per_s": {"type": "number"},
+                                                         "pos": {"$ref": "#/$defs/vec3"}, "from": {"$ref": "#/$defs/vec3"}, "to": {"$ref": "#/$defs/vec3"},
+                                                         "look_at": {"description": "actor name, list of actor names (midpoint) or [x,y,z]"},
+                                                         "lens": {"type": "number", "exclusiveMinimum": 0}, "shake": {"type": "number", "minimum": 0}}}}}
+    }
+  },
+  "$defs": {
+    "vec3": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+    "rgb": {"type": "array", "items": {"type": "number", "minimum": 0, "maximum": 1}, "minItems": 3, "maxItems": 3}
+  }
+}

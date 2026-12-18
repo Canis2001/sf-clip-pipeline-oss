@@ -1,0 +1,26 @@
+name: checks
+on: [push, pull_request]
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Python syntax (Blender scripts are compiled, not run)
+        run: python -m py_compile $(git ls-files '*.py')
+      - name: Shot lists (logic checks + JSON schema)
+        run: |
+          pip install -q jsonschema
+          python tools/validate_shotlist.py stage1_motion/shotlist_example.json examples/chase_demo/*.json
+          python -c "import json,glob,jsonschema; s=json.load(open('schemas/shotlist.schema.json')); [jsonschema.validate(json.load(open(f,encoding='utf-8-sig')),s) for f in ['stage1_motion/shotlist_example.json',*glob.glob('examples/chase_demo/*.json')]]; print('schema OK')"
+      - name: Harness (clip schema + unit and end-to-end tests with stand-in Blender, no GPU or network)
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg >/dev/null
+          pip install -q opentimelineio
+          python -c "import json,jsonschema; jsonschema.validate(json.load(open('examples/harness_demo/clip.json',encoding='utf-8')), json.load(open('schemas/clip.schema.json'))); print('clip schema OK')"
+          python -m unittest discover -v tests
+      - name: Shell syntax
+        run: for f in tools/*.sh; do bash -n "$f"; done
+      - name: No machine-specific paths
+        run: "! git grep -nE 'C:\\\\Users\\\\|/home/[a-z]+/|/mnt/c/Users' -- ':!.github' ':!CONTRIBUTING.md'"

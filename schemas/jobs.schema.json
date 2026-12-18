@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Canis2001/sf-clip-pipeline/schemas/jobs.schema.json",
+  "title": "Job list (harness stage B output, stage C input)",
+  "description": "Listed in dependency order. A job is done when every path in outputs exists (a folder must not be empty), whoever ran it.",
+  "type": "object",
+  "required": ["version", "jobs"],
+  "properties": {
+    "version": {"const": 1},
+    "run": {"type": "string"},
+    "jobs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "needs", "outputs", "executor"],
+        "properties": {
+          "id": {"type": "string"},
+          "phase": {"enum": ["rough", "style"], "description": "rough = trajectory and blocking, shared by every look; style = the look (waits for harness lock)"},
+          "kind": {"enum": ["asset.base", "asset.build", "asset.impostor", "motion.block", "rough.trajectory", "scene.merge", "scene.fx",
+                            "render.beauty", "render.layer", "comp.scene", "upscale", "edit.timeline"]},
+          "scene": {"type": ["string", "null"]},
+          "needs": {"type": "array", "items": {"type": "string"}},
+          "outputs": {"type": "array", "minItems": 1, "items": {"type": "string", "description": "relative to the run folder"}},
+          "executor": {"enum": ["local", "colab", "openclaw", "dry"]},
+          "args": {"type": "object", "description": "kind-specific: frames [a,b], res [w,h], layer, style, line, spec, as_name, scale, src ..."}
+        }
+      }
+    }
+  }
+}

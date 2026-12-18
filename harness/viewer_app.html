@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>SFクリップ ビューア</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#eef2f8;--ink:#1b2336;--sub:#5b6b82;--blue:#2747ff;--teal:#00a896;--line:#d5dcea}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 Bahnschrift,"BIZ UDPGothic",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#fff;border-bottom:1px solid var(--line)}
+header b{font-size:15px}#file{color:var(--sub)}header .sp{flex:1}
+button{font:inherit;border:0;border-radius:999px;padding:6px 14px;background:var(--blue);color:#fff;cursor:pointer}
+button.ghost{background:#fff;color:var(--blue);border:1px solid var(--blue)}button:disabled{opacity:.4;cursor:default}
+main{padding:14px;display:grid;gap:12px}
+.board{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;overflow-x:auto}
+.board svg{display:block;max-width:none;height:auto}.board h3{margin:2px 4px 8px;font-size:13px;color:var(--sub);font-weight:600}
+textarea{width:100%;min-height:220px;border:1px solid var(--line);border-radius:12px;padding:10px;font:12px/1.45 ui-monospace,Consolas,monospace;background:#fff}
+#msg{color:var(--sub);min-height:1.4em}#msg.err{color:#c62828}
+</style></head><body>
+<header><b>SFクリップ ビューア</b><span id="file"></span><span class="sp"></span>
+<button class="ghost" id="redraw">描き直す</button><button id="save" disabled>保存</button></header>
+<main><div id="msg">読み込み中…</div><div id="boards"></div>
+<details><summary>設定（JSON）を編集</summary><textarea id="src" spellcheck="false"></textarea></details></main>
+<script>
+// MCP Apps view (io.modelcontextprotocol/ui). Works in any host that renders MCP Apps (Antigravity App, Claude, VS Code...).
+// Opened on a .sfclip / .sfshot file in Antigravity, it reads the file through the host and can save it back.
+let seq = 0; const waiting = {}; let host = {}; let fileUri = null;
+const $ = id => document.getElementById(id);
+function rpc(method, params) { const id = ++seq; parent.postMessage({jsonrpc: "2.0", id, method, params}, "*");
+  return new Promise((ok, ng) => { waiting[id] = {ok, ng}; setTimeout(() => { if (waiting[id]) { delete waiting[id]; ng(new Error(method + " timed out")); } }, 30000); }); }
+function note(method, params) { parent.postMessage({jsonrpc: "2.0", method, params}, "*"); }
+function say(t, err) { $("msg").textContent = t; $("msg").className = err ? "err" : ""; }
+function size() { note("ui/notifications/size-changed", {height: document.documentElement.scrollHeight}); }
+window.addEventListener("message", ev => { const m = ev.data; if (!m || m.jsonrpc !== "2.0") return;
+  if (m.id && waiting[m.id] && !m.method) { const w = waiting[m.id]; delete waiting[m.id]; m.error ? w.ng(new Error(m.error.message)) : w.ok(m.result); return; }
+  if (m.method === "ui/notifications/tool-input") onInput(m.params.arguments || {});
+  if (m.method === "ui/notifications/tool-result") onResult(m.params); });
+function textOf(res) { return (res && res.content || []).filter(c => c.type === "text").map(c => c.text).join(""); }
+function show(out) {
+  $("boards").innerHTML = ""; (out.scenes || []).forEach(sc => { const d = document.createElement("div"); d.className = "board";
+    d.innerHTML = `<h3>${sc.id}　${sc.summary || ""}　${sc.duration_s}s・${sc.shots}カット</h3>` + sc.svg; $("boards").appendChild(d); });
+  say(out.scenes && out.scenes.length ? "点と線のラフです。設定を直して「描き直す」で更新できます。" : "場面がありません。"); size(); }
+async function draw() { try { say("描いています…"); const r = await rpc("tools/call", {name: "storyboard", arguments: {text: $("src").value}});
+  if (r.isError) throw new Error(textOf(r)); show(JSON.parse(textOf(r))); } catch (e) { say("描けませんでした: " + e.message, true); } }
+async function onInput(args) {
+  if (args.file && args.file.resourceUri) { fileUri = args.file.resourceUri; $("file").textContent = args.file.name || "";
+    try { const r = await rpc("resources/read", {uri: fileUri}); const c = (r.contents || [])[0] || {};
+      $("src").value = c.text != null ? c.text : new TextDecoder().decode(Uint8Array.from(atob(c.blob || ""), ch => ch.charCodeAt(0)));
+      $("save").disabled = !(host["com.google.antigravity/resources"] || {}).write; await draw();
+    } catch (e) { say("ファイルを読めませんでした: " + e.message, true); } }
+  else if (args.text) { $("src").value = args.text; } }
+function onResult(res) { if (fileUri) return; try { const out = JSON.parse(textOf(res)); if (out.source) $("src").value = out.source; show(out); } catch (e) { say(textOf(res), true); } }
+$("redraw").onclick = draw;
+$("save").onclick = async () => { try { JSON.parse($("src").value); await rpc("com.google.antigravity/resources/write", {uri: fileUri, text: $("src").value}); say("保存しました。"); }
+  catch (e) { say("保存できませんでした: " + e.message, true); } };
+$("src").addEventListener("blur", () => { if (fileUri && !$("save").disabled) $("save").click(); }); // no teardown event: save eagerly
+rpc("ui/initialize", {protocolVersion: "2025-06-18", appInfo: {name: "sfcp-viewer", version: "0.1.0"}, appCapabilities: {}})
+  .then(r => { host = (r && r.hostContext) || {}; note("ui/notifications/initialized", {}); size(); })
+  .catch(e => say("ホストに接続できません（MCP Apps 非対応の画面かもしれません）: " + e.message, true));
+</script></body></html>

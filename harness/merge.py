@@ -1,0 +1,181 @@
+"""Stage D: composite each scene's layers, then join the scenes with open-source tools.
+
+ffmpeg does the pixels (layer overlay, additive effects, scaling, concat). The cut list is also written as an
+OpenTimelineIO file (edit/timeline.otio) so it can be opened and refined in an OSS editor that imports OTIO
+(Kdenlive; or any OTIO-aware tool), instead of locking the edit inside this script.
+"""
+import glob
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+
+from .core import REPO, load_json, save_json
+
+
+def _recipe(run):
+    return load_json(os.path.join(run, "comp_recipe.json"))
+
+
+def seq_input(folder, fps):
+    """ffmpeg input args for a numbered PNG sequence (Blender writes 0001.png ...; glob is not available on Windows)."""
+    files = sorted(glob.glob(os.path.join(folder, "*.png")))
+    if not files:
+        raise FileNotFoundError(f"no PNG frames in {folder}")
+    m = re.match(r"^(.*?)(\d+)\.png$", os.path.basename(files[0]))
+    prefix, num = m.group(1), m.group(2)
+    return ["-framerate", str(fps), "-start_number", str(int(num)), "-i", os.path.join(folder, f"{prefix}%0{len(num)}d.png")]
+
+
+def _ff(tools, args, log):
+    cmd = [tools["ffmpeg"], "-y", "-loglevel", "error", *args]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode:
+        log("ffmpeg failed: " + " ".join(cmd) + "\n" + r.stderr[-1500:])
+    return r.returncode
+
+
+ENC = ["-c:v", "libx264", "-crf", "17", "-pix_fmt", "yuv420p"]
+
+
+def comp_scene(run, job, tools, log=print):
+    """Layers bottom to top (normal / over / add), then the edit-layer effects (stock clips added at screen points)."""
+    rec = _recipe(run)
+    sc = next(s for s in rec["scenes"] if s["id"] == job["scene"])
+    fps = rec["fps"]
+    out = os.path.join(run, sc["comp"])
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    args, chain = [], []
+    for i, src in enumerate(sc["sources"]):
+        args += seq_input(os.path.join(run, src["frames"]), fps)
+    gain = max([rec["fx_colors"].get(t, {}).get("gain", 1.0) for t in sc.get("fx", [])] or [1.0])
+    cur = "[0:v]"
+    for i, src in enumerate(sc["sources"][1:], 1):
+        if src["blend"] == "add":  # effects on black: add light (gain per effect type)
+            chain.append(f"[{i}:v]format=gbrp,colorchannelmixer=rr={gain}:gg={gain}:bb={gain}[f{i}];{cur}format=gbrp[b{i}];[b{i}][f{i}]blend=all_mode=addition[c{i}]")
+        else:  # ships carry alpha and already hold out the rendered effects
+            chain.append(f"{cur}[{i}:v]overlay=format=auto[c{i}]")
+        cur = f"[c{i}]"
+    W, H = probe_size(os.path.join(run, sc["sources"][0]["frames"]))
+    n_in = len(sc["sources"])
+    ev = [e for e in sc.get("overlay_fx", []) if _stock(run, e, rec, tools, log)]
+    if ev:  # one black layer holding every stock effect at its time and place, then added on top
+        dur = sc["frames"] / fps
+        chain.append(f"color=c=black:s={W}x{H}:r={fps}:d={dur:.3f}[ov0]")
+        for k, e in enumerate(ev):
+            j = n_in + k
+            args += ["-i", os.path.join(run, e["src"])]
+            px = max(2, int(e["size"] * W) // 2 * 2)
+            chain.append(f"[{j}:v]scale={px}:{px},setpts=PTS-STARTPTS+{e['t']}/TB[e{k}];"
+                         f"[ov{k}][e{k}]overlay=x={e['x'] * W - px / 2:.1f}:y={e['y'] * H - px / 2:.1f}:eof_action=pass:"
+                         f"enable='between(t,{e['t']},{e['t'] + e['dur']})'[ov{k + 1}]")
+        chain.append(f"{cur}format=gbrp[base];[ov{len(ev)}]format=gbrp[ovf];[base][ovf]blend=all_mode=addition[cx]")
+        cur = "[cx]"
+    chain.append(f"{cur}format=yuv420p[v]")
+    rc = _ff(tools, [*args, "-filter_complex", ";".join(chain), "-map", "[v]", "-frames:v", str(sc["frames"]), *ENC, out], log)
+    return f"{'+'.join(s['layer'] for s in sc['sources'])} + {len(ev)} edit-layer effects (exit {rc})"
+
+
+def probe_size(folder):
+    """Width and height of the first PNG of a sequence (reads the PNG header, no dependency)."""
+    f = sorted(glob.glob(os.path.join(folder, "*.png")))[0]
+    with open(f, "rb") as fh:
+        head = fh.read(24)
+    return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
+
+
+def _hex(c):
+    c = c.lstrip("#")
+    return [int(c[i:i + 2], 16) for i in (0, 2, 4)]
+
+
+def make_stock(path, kind, colors, tools, size=256, fps=24, dur=1.2, log=print):
+    """Procedural stand-in for a stock effect: white core + colored glow (explosion, flash, warp) or an expanding ring
+    (shockwave), on black so it is added. Replace assets/fx/<type>.mp4 with real footage any time."""
+    core, glow = _hex(colors.get("core", "#ffffff")), _hex(colors.get("glow", "#ff8a2a"))
+    d2 = "((X-W/2)*(X-W/2)+(Y-H/2)*(Y-H/2))"
+    R = f"(W*0.06+W*0.42*T/{dur})"
+    if kind == "shockwave":
+        shape = f"exp(-pow(sqrt{d2}-{R},2)/(2*pow(W*0.02,2)))*(1-T/{dur})"
+        glow_shape = shape
+    else:
+        shape = f"exp(-{d2}/(2*pow({R}*0.35,2)))*exp(-3*T/{dur})"
+        glow_shape = f"exp(-{d2}/(2*pow({R}*0.8,2)))*exp(-2.5*T/{dur})"
+    ch = [f"min(255,{core[i]}*{shape}+{glow[i]}*{glow_shape})" for i in range(3)]
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    return _ff(tools, ["-f", "lavfi", "-i", f"color=c=black:s={size}x{size}:r={fps}:d={dur}",
+                       "-vf", f"format=gbrp,geq=r='{ch[0]}':g='{ch[1]}':b='{ch[2]}',format=yuv420p", *ENC, path], log)
+
+
+def _stock(run, e, rec, tools, log):
+    p = os.path.join(run, e["src"])
+    if not os.path.exists(p):
+        shared = os.path.join(REPO, e["src"])  # a library in the repo (assets/fx/) wins over the stand-in
+        if os.path.exists(shared):
+            return shutil.copy(shared, p) if os.makedirs(os.path.dirname(p), exist_ok=True) is None else True
+        make_stock(p, e["type"], rec["fx_colors"].get(e["type"], {}), tools, dur=e["dur"], fps=rec["fps"], log=log)
+    return os.path.exists(p)
+
+
+def otio_timeline(name, fps, clips):
+    """Plain OpenTimelineIO JSON (no dependency). clips: [(name, path, frames)]"""
+    def rt(v):
+        return {"OTIO_SCHEMA": "RationalTime.1", "rate": float(fps), "value": float(v)}
+
+    def tr(start, dur):
+        return {"OTIO_SCHEMA": "TimeRange.1", "start_time": rt(start), "duration": rt(dur)}
+
+    children = [{
+        "OTIO_SCHEMA": "Clip.2", "name": n, "metadata": {}, "enabled": True, "effects": [], "markers": [],
+        "source_range": tr(0, f), "active_media_reference_key": "DEFAULT_MEDIA",
+        "media_references": {"DEFAULT_MEDIA": {"OTIO_SCHEMA": "ExternalReference.1", "name": n, "metadata": {},
+                                               "available_range": tr(0, f), "available_image_bounds": None,
+                                               "target_url": pathlib.Path(os.path.abspath(p)).as_uri()}},
+    } for n, p, f in clips]
+    track = {"OTIO_SCHEMA": "Track.1", "name": "V1", "kind": "Video", "metadata": {}, "enabled": True,
+             "effects": [], "markers": [], "source_range": None, "children": children}
+    stack = {"OTIO_SCHEMA": "Stack.1", "name": "tracks", "metadata": {}, "enabled": True,
+             "effects": [], "markers": [], "source_range": None, "children": [track]}
+    return {"OTIO_SCHEMA": "Timeline.1", "name": name, "metadata": {"generator": "sfcp harness"},
+            "global_start_time": None, "tracks": stack}
+
+
+def edit_timeline(run, job, tools, log=print):
+    rec = _recipe(run)
+    fps, (W, H) = rec["fps"], rec["final_res"]
+    fade = rec["edit"].get("fade_s", 0.5)
+    clips, args, parts = [], [], []
+    for i, sc in enumerate(rec["scenes"]):
+        p = os.path.join(run, sc["final"])
+        if not os.path.exists(p):
+            p = os.path.join(run, sc["comp"])  # upscale skipped or not done: use the composite
+        clips.append((sc["id"], p, sc["frames"]))
+        args += ["-i", p]
+        f = f"[{i}:v]scale={W}:{H}:flags=lanczos,setsar=1,fps={fps}"
+        if sc.get("transition") == "fade":
+            d = sc["frames"] / fps
+            f += f",fade=t=in:st=0:d={fade},fade=t=out:st={max(0, d - fade):.3f}:d={fade}"
+        parts.append(f + f"[v{i}]")
+    items = rec.get("finish", [])
+    fc = ";".join(parts) + ";" + "".join(f"[v{i}]" for i in range(len(clips))) + f"concat=n={len(clips)}:v=1:a=0"
+    out = "[out]"
+    if items:  # telops, cut-ins and screen effects on the joined picture (harness/finish.py)
+        from . import finish
+        extra, fin, _ = finish.build(items, W, H, fps, run, "[base]")
+        n0 = len(clips)
+        fin = re.sub(r"\[(\d+):v\]", lambda m: f"[{int(m.group(1)) - 1 + n0}:v]", fin)  # cut-in inputs come after the scenes
+        args += extra
+        fc += "[base];" + fin
+        out = "[fin]"
+    else:
+        fc += "[out]"
+    final = os.path.join(run, rec["edit"]["final"])
+    os.makedirs(os.path.dirname(final), exist_ok=True)
+    rc = _ff(tools, [*args, "-filter_complex", fc, "-map", out, *ENC, final], log)
+    tl = otio_timeline(os.path.basename(os.path.abspath(run)), fps, clips)
+    if items:
+        from .finish import markers
+        tl["tracks"]["children"][0]["markers"] = markers(items, fps)
+    save_json(os.path.join(run, rec["edit"]["timeline"]), tl)
+    return f"{len(clips)} scenes + {len(items)} finishing items -> {rec['edit']['final']} (exit {rc}) + {rec['edit']['timeline']}"

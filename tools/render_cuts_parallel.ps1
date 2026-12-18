@@ -7,7 +7,9 @@
 param([Parameter(Mandatory)][string]$Fx, [Parameter(Mandatory)][string]$Shotlist, [Parameter(Mandatory)][string]$Out,
       [int]$PcJobs = 2, [switch]$UseColab, [string]$Res = "1280 720")
 $ErrorActionPreference = "Stop"
-$B = "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"; $R = Split-Path $PSScriptRoot
+$R = Split-Path $PSScriptRoot
+# Blender comes from SFCP_BLENDER (set by pipeline.ps1 from sfcp.config.json), else blender on PATH
+$B = if ($env:SFCP_BLENDER) { $env:SFCP_BLENDER } else { "blender" }
 New-Item -ItemType Directory -Force $Out | Out-Null
 $sl = Get-Content $Shotlist -Raw -Encoding utf8 | ConvertFrom-Json
 $fps = if ($sl.fps) { [double]$sl.fps } else { 24 }

@@ -1,7 +1,0 @@
-﻿監督へ: v5 のC5で、10.4秒付近(250コマ前後)に青艦が画面の下へはみ出します(中心は画面内でも、機体の大半が外)。
-代表コマ: C:\Users\Public\cgi_recon\runs\anime_v5\contact_v5.jpg 、各コマ: C:\Users\Public\cgi_recon\runs\anime_v5\render\frames\
-runs\director\shotlist_v5.json をコピーして runs\director\shotlist_v6.json を作り、C5だけ直す:
-- 青艦の機体全体が全コマで画面内に入るよう、カメラを少し引く(offset の距離を伸ばす、lens を広げる)、shake を 0.35 から 0.15 に下げる。青艦の大きさは 0.22 以上を保つ。
-- 確認: powershell -ExecutionPolicy Bypass -File C:\Users\Public\cgi_recon\pipeline.ps1 blocking -Shotlist C:\Users\Public\cgi_recon\runs\director\shotlist_v6.json -Out C:\Users\Public\cgi_recon\runs\director\v6
-  runs\director\v6\preview の 230〜336 番の画像を見て、青艦が切れていないことを自分の目で確認する。
-- runs\director\v6\director_notes.md に変更点を書き、FRAMING の C5 の行を返答する。

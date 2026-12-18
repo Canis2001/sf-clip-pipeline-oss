@@ -1,5 +1,0 @@
-﻿You are running a video-to-3D motion reconstruction prototype. Do exactly this, then report.
-1. Run in PowerShell: powershell -ExecutionPolicy Bypass -File C:\Users\Public\cgi_recon\run_all.ps1 -Synth -Out C:\Users\Public\cgi_recon\runs\synth
-   (it renders a synthetic spaceship clip in Blender, tracks the tagged objects, lifts them to 3D, rebuilds them in Blender and checks the motion match; takes about 1 minute)
-2. Then run: Get-Content C:\Users\Public\cgi_recon\runs\synth\check\report.json
-3. Reply with: the exact last 5 lines printed by step 1, the full report.json, and whether "all_match" is true. If any step errors, reply with the exact error text. Do not modify any files.

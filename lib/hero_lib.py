@@ -1,5 +1,5 @@
 ﻿# Shared pieces for the 5-stage pipeline: materials, procedural ship models, render setup.
-# Imported by stage2_models/build_models.py, stage3_merge/merge.py, stage4_fx/effects.py.
+# Imported by step1_models/build_models.py, step3_merge/merge.py, stage4_fx/effects.py.
 import bpy, bmesh, sys, os, math, random
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree

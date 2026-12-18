@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sfcp-harness"
+version = "0.1.0"
+description = "Prompt -> clip config -> jobs -> GPU/Colab/agent -> OSS edit, for reusable-asset SF clips"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "GPL-3.0-or-later"
+dependencies = []
+
+[project.optional-dependencies]
+keychain = ["keyring"]
+edit = ["opentimelineio"]
+
+[project.scripts]
+sfcp-harness = "harness.cli:main"
+
+[tool.setuptools]
+packages = ["harness"]
+
+[tool.setuptools.package-data]
+harness = ["*.html"]

@@ -2,12 +2,24 @@
 # AI Studio saves every chat as a JSON file in "My Drive/Google AI Studio"; images are embedded as base64.
 # NOTE: AI Studio stops saving a chat to Drive once it grows past ~15 MB (about 2 images at 2K),
 #       so make ONE design per chat.
+# The synced folder is taken from --drive-dir DIR, else $AISTUDIO_DRIVE_DIR, else common Drive for desktop locations.
 # usage: python -X utf8 aistudio_extract.py "<chat title>" <out_dir> [prefix]
 #        python -X utf8 aistudio_extract.py --since "2026-12-17 20:40" <out_dir> [prefix]   (every chat modified since then)
 import json, base64, os, sys, glob, datetime
 
-DRIVE_DIR = r"G:\マイドライブ\Google AI Studio"
 args = sys.argv[1:]
+def find_drive_dir():
+    if "--drive-dir" in args:
+        i = args.index("--drive-dir"); d = args[i + 1]; del args[i:i + 2]; return d
+    if os.environ.get("AISTUDIO_DRIVE_DIR"): return os.environ["AISTUDIO_DRIVE_DIR"]
+    home = os.path.expanduser("~")
+    guesses = [os.path.join(f"{L}:\\", my, "Google AI Studio") for L in "GHIJ" for my in ("My Drive", "マイドライブ")]
+    guesses += glob.glob(os.path.join(home, "Library", "CloudStorage", "GoogleDrive-*", "*", "Google AI Studio"))  # macOS
+    guesses += [os.path.join(home, "Google Drive", "My Drive", "Google AI Studio")]
+    for g in guesses:
+        if os.path.isdir(g): return g
+    sys.exit("AI Studio folder not found: pass --drive-dir or set AISTUDIO_DRIVE_DIR")
+DRIVE_DIR = find_drive_dir()
 if args[0] == "--since":
     since = datetime.datetime.strptime(args[1], "%Y-%m-%d %H:%M").timestamp()
     files = sorted((f for f in glob.glob(os.path.join(DRIVE_DIR, "*")) if os.path.getmtime(f) >= since), key=os.path.getmtime)

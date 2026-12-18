@@ -1,0 +1,274 @@
+# Harness: prompt → clip config → jobs → GPU / Colab / OpenClaw → OSS edit
+
+**Why.** CG today takes either one person's skill plus a GPU, or video AI that costs per try and is tedious to
+steer. This harness is a third way: an AI that works with you from the tuning stage. You say what is wrong in plain
+words, it turns that into a small change of settings, and only what changed is recomputed, so steering costs
+seconds. It only connects existing tools (Blender, ffmpeg/libass, OpenTimelineIO, MCP, NullClaw, vendor APIs/CLIs).
+
+`python -m harness` turns the manual workflow into four stages. Each stage reads and writes plain JSON in one
+run folder, so any stage can be redone by hand, by Gemini, or by an agent, and the next stage does not care who did it.
+
+```mermaid
+flowchart LR
+  P[prompt] -->|A plan| C[clip.json]
+  C -->|B decompose| SP[scene_plan.json]
+  C --> J[jobs.json]
+  C --> CR[comp_recipe.json]
+  J -->|C run| X{executor per job}
+  X -->|local| PC[PC GPU: Blender EEVEE, ffmpeg]
+  X -->|colab| CO[Colab GPU x1: Cycles, AI upscale]
+  X -->|openclaw| OC[OpenClaw agent via gateway API]
+  PC --> W[work/...]
+  CO --> W
+  OC --> W
+  W -->|D merge| E[edit/final.mp4 + edit/timeline.otio]
+  E --> K[Kdenlive or any OTIO editor]
+```
+
+The three layers of the design map onto the stages: **decision** (A: what the clip is, who is hero, which damage
+state, which effects; Gemini + a person), **direction** (B: deterministic rules turn that into jobs; an OpenClaw
+director may also refine clip.json), **execution** (C/D: Blender, Colab, ffmpeg, or OpenClaw agents running them).
+
+## A0 explore: pick stick-figure mocks instead of writing the plan
+
+```bash
+python -m harness explore runs/demo        # opens http://127.0.0.1:8765/ (local only)
+```
+
+1. Type what you want and answer four core questions (cast, key moment, point of view, length).
+2. Three candidates appear, each a real shot list drawn as dots and lines: a top view of every path plus one
+   frame per shot through that shot's camera (same motion and camera rules as stage 1, no Blender).
+3. Pick one. It branches into three new candidates: **auto** (free, offline rules: closer, wider, from the front,
+   side-by-side, telephoto, shake, more fire, tighter pursuit, split the longest shot) or **AI** (the request is
+   shown to paste into Gemini Web and the reply pasted back, or sent to the OpenClaw director when `planner: openclaw`).
+   Invalid AI variants are reported and dropped. Any earlier node can be picked again; picking twice gives other kinds of change.
+4. "This mech" on a candidate records what you like and searches references with the license shown:
+   Poly Haven (CC0 3D models), Civitai (checkpoints / LoRAs with commercial / derivative / credit flags), and search
+   links for Sketchfab and BlenderKit. A LoRA runs in an SD / Flux setup (e.g. on Colab), not in Nano Banana;
+   for Nano Banana a reference is direction only, and the design stays original.
+5. "Decide" writes `clip.json` (stages B-D as usual), `storyboard.svg`, and `render_request.md` for a Nano Banana
+   finish in AI Studio Web; "PNG" saves the mock as the composition guide to attach.
+
+State is `explore.json` (every node with its parent, label, reason, source and shot list), so the tree survives restarts.
+
+## Quick start
+
+```bash
+# A. write the planning request, paste it into Gemini (AI Studio, Web), save the reply as reply.txt
+python -m harness plan runs/demo --prompt @examples/harness_demo/prompt.txt
+python -m harness plan runs/demo --from reply.txt          # -> runs/demo/clip.json (validated)
+#    (or start from the sample: cp examples/harness_demo/clip.json runs/demo/)
+# B. split into scenes, layers and jobs
+python -m harness decompose runs/demo
+# C. look first, then run (resumable: finished jobs are skipped)
+python -m harness run runs/demo --dry-run
+python -m harness run runs/demo
+python -m harness status runs/demo
+# D. (part of run) composite + join; redo only this part after a manual fix:
+python -m harness merge runs/demo
+```
+
+On Windows: `pipeline.ps1 harness <same arguments>` (uses the configured Python; run folders are relative to the repo).
+
+## Run folder
+
+| file | written by | read by |
+|---|---|---|
+| `plan_request.md`, `plan_reply.md` | A | person / Gemini / director agent |
+| `clip.json` ([schema](../schemas/clip.schema.json)) | A (or by hand) | B |
+| `scenes/<S>/shotlist.json` ([schema](../schemas/shotlist.schema.json)) | B | motion.block |
+| `scene_plan.json` ([schema](../schemas/scene_plan.schema.json)) | B | people, layer renderer |
+| `jobs.json` ([schema](../schemas/jobs.schema.json)) | B | C |
+| `comp_recipe.json` ([schema](../schemas/comp_recipe.schema.json)) | B | D, layer renderer (effect colors) |
+| `work/<S>/<step>/...`, `work/assets/...` | C | later jobs |
+| `run_state.json` | C | `status`, resume |
+| `edit/final.mp4`, `edit/timeline.otio` | D | you, an OSS editor |
+
+## Stage contracts
+
+**A plan** — in: a prompt. out: `clip.json`. A clip is a list of scenes; each scene carries an ordinary shot list plus
+the decisions: `roles` (hero / support / crowd / far), `states` (intact / damaged / wreck), `fx` types, `engine`
+(eevee for the anime look, cycles only when it must be photoreal), `ai_enhance` (showcase scene only), `transition`.
+`planner: manual` writes the request for Gemini Web (no API key needed); `planner: openclaw` sends it to the director agent.
+Replies are accepted with prose around them; the last fenced JSON block is used, then validated
+(schema-level checks plus the shot-list logic checks from `tools/validate_shotlist.py`).
+
+**B decompose** — in: `clip.json`. out: the three plan files. Deterministic, so the same clip always gives the same jobs:
+
+| decision | becomes |
+|---|---|
+| role hero / support / crowd / far | representation mesh / proxy / impostor / image (hero + `ai_enhance` → mesh+ai) |
+| a crowd actor | one `asset.impostor` job (12 azimuths × 5 elevations, per state), shared by every scene |
+| `engine: cycles` | its render jobs go to `route_cycles_to` (Colab by default) |
+| `look.layered: true` | three `render.layer` jobs (bg, ships with holdout, fx on black) instead of one `render.beauty` |
+| `output.upscale > 1` | one `upscale` job per scene, after compositing (one AI pass on the finished picture) |
+| assets with `spec` | chained `asset.build` jobs into one `models.blend` (Gemini-written ship specs) |
+
+Job chain per scene: `motion.block → scene.merge → scene.fx → render.* → comp.scene → upscale`, then one `edit.timeline`.
+
+**C run** — in: `jobs.json`. Each job names an executor (from `routing`, overridable with `--executor`):
+
+| executor | runs | notes |
+|---|---|---|
+| `local` | the command template on this machine | default for Blender (EEVEE on the PC GPU is far faster than a Colab T4) |
+| `colab` | `tools/colab_cgi.sh` (Google Colab CLI; through WSL on Windows) | limit 1: Colab grants one GPU session at a time. Opens a session if none, **stops it when the run ends** (billing) |
+| `openclaw` | sends the job to an agent through the gateway | the agent gets the exact command, the expected output paths and the job JSON; it may fix failures. It replies with a JSON report, and the harness **checks the files exist** before calling the job done |
+| `dry` | prints the command | `run --dry-run` |
+
+A failed job blocks only the jobs that need it; other scenes keep going. `run_state.json` is saved after every
+change; a re-run skips jobs that are done and whose outputs are still on disk.
+
+**Effects: render layer or edit layer, per effect.** `fx_stage` in `look` (whole clip) or in a scene sets each
+effect to `render` (drawn in Blender with the ships: it is hidden behind a ship or lights one), `edit` (a stock
+clip on black, added over the finished picture at the hit point, which B projects through the shot camera), or
+`auto` (default). The auto rule, which the director can override per scene: beam, shield, explosion → render;
+shockwave, flash, warp, debris, smoke → edit. Edit-layer clips come from `assets/fx/<type>.mp4` when present,
+otherwise a procedural stand-in (white core, colored glow or a ring, colors from `fx_colors`) is generated.
+
+**D merge** — in: `comp_recipe.json` + rendered frames. `comp.scene` encodes the beauty pass, or composites
+`bg`, `ships` (alpha, already holding out the effects) and `fx` (added, with the per-type gain), then adds the
+edit-layer effects (`overlay_fx`: type, time, screen point, size, clip). `edit.timeline` scales
+every scene to the final size, applies fades, concatenates with ffmpeg into `edit/final.mp4`, and writes the same
+cut list as OpenTimelineIO JSON (`edit/timeline.otio`) for an OSS editor that imports OTIO (Kdenlive; OTIO import
+there is still young, so the mp4 is the reference).
+
+## OpenClaw over the API
+
+The harness uses the gateway's OpenAI-compatible endpoint
+([docs](https://docs.openclaw.ai/gateway/openai-http-api.md)): `POST /v1/chat/completions`, model `openclaw/<agentId>`,
+`Authorization: Bearer <token>`, and `x-openclaw-session-key: sfcp:<run>:<scene>` so each scene keeps one agent session.
+
+- The endpoint is **off by default**: set `gateway.http.endpoints.chatCompletions.enabled: true` in the OpenClaw config.
+- The token is an **owner credential**. It is read from the env var named in `harness.openclaw.token_env`
+  (default `OPENCLAW_GATEWAY_TOKEN`), never from a file in the repo. Non-loopback URLs are refused unless
+  `allow_remote: true`.
+- Output paths are absolute paths on the machine the gateway runs on, so the harness and OpenClaw normally run on
+  the same PC (set `verify_outputs: false` only if they do not share a disk).
+
+## Command templates and what is still a contract
+
+`harness/commands.py` holds one argv template per job kind; override any of them in `sfcp.config.json → harness.commands`.
+Two kinds point at scripts that do not exist yet; the harness reports them as *not implemented* instead of failing halfway,
+and an OpenClaw agent receiving such a job is told to write the script first:
+
+- `step1_models/render_impostor.py -- <out> --as <name> --views 12 5` → `<out>/meta.json` plus color and depth
+  atlases per state (see the impostor chapter of DESIGN.ja.md).
+- `step4_fx/render_layer.py -- <out> --layer bg|ships|fx --frames a b --res w h` → RGBA PNGs in `<out>/frames/`;
+  ships hold out the effects, effects render on black, colors per type from `comp_recipe.json → fx_colors`.
+
+Stages 3–4 scripts (`merge.py`, `effects.py`) are still written for the demo cast; see the roadmap in ARCHITECTURE.md.
+
+## Rough first, then the look (style packs)
+
+Each prompt runs in two phases. Jobs carry `phase` in jobs.json.
+
+| Phase | Jobs | Depends on the look? |
+|---|---|---|
+| rough | `asset.*`, `motion.block`, `rough.trajectory`, `scene.merge` | no |
+| style | `scene.fx`, `render.*`, `comp.scene`, `upscale`, `edit.timeline` | yes: one style pack |
+
+`rough.trajectory` writes `work/<scene>/rough/trajectory.json` (every actor and the camera, per frame) and
+`storyboard.svg`. Style jobs wait (`status: waiting`) until a person locks the rough:
+
+```
+python -m harness run runs/x            # rough only, until locked
+python -m harness lock runs/x           # approve trajectory + storyboard
+python -m harness run runs/x            # now the look
+python -m harness restyle runs/x real   # runs/x@real: same rough reused, only the new look renders
+python -m harness style list            # cel, cel_bold, real, mixed, painted + your own (style add pack.json)
+```
+
+A style pack is look settings only (`look`, `engine`, `upscale`, optional `ai_enhance` + `ai_prompt`), stored in
+the person's library (kind `style_pack`). Names describe the look, never an existing work.
+
+**Changing something later recomputes only that part.** Every job has a fingerprint: its own settings, the files
+it reads (shot list, ship spec) and the fingerprints of the jobs it needs (`run.fingerprints`). Move a planet or
+edit a trajectory in one scene, run `decompose` and `run` again: that scene's rough and look are redone with the
+same style pack, and the final edit is re-joined. Other scenes and the shared assets are kept. Switching only the
+pack changes only style jobs. The first lock is the only gate.
+
+## Providers: any key, any proxy, any CLI
+
+`harness.mounts` in sfcp.config.json lists what is plugged in; `python -m harness mounts` shows which are ready and
+`python -m harness ask <mount> "text"` tries one.
+
+| provider | what | key |
+|---|---|---|
+| `openai_compat` | any OpenAI-compatible `/chat/completions`: presets `openai`, `openrouter`, `anthropic`, `gemini`, `dashscope_intl`, `dashscope_cn`, `deepseek`, `ollama`, `litellm`, or your own `base_url` (a proxy, a gateway, a token plan) | env var named in `key_env`, or `harness key set <mount>` (OS keychain) |
+| `cli` | an AI CLI already signed in on this machine: presets `nullclaw`, `opencode`, `gemini`, `codex`, `claude`, `qwen`, or your own `command` with `{prompt}` | the CLI's own login |
+| `gemini_api`, `nano_banana_api` | Google AI APIs | `GEMINI_API_KEY` |
+| `web_via_agent` | a web app (AI Studio, ...) driven by an agent with a browser (OpenClaw, NullClaw). Opt-in: automated use of a web UI may break that site's terms; prefer an API or CLI mount | the agent's |
+
+```json
+"mounts": [
+  {"name": "qwen", "provider": "openai_compat", "preset": "dashscope_intl", "model": "<model>", "key_env": "DASHSCOPE_API_KEY"},
+  {"name": "opencode", "provider": "cli", "preset": "opencode"}
+]
+```
+
+An Alibaba Model Studio plan that opencode already uses works with no key handling here: the `opencode` CLI mount
+runs `opencode run "<prompt>"` with opencode's own provider setup. Keys are never written to files by the harness.
+
+## Foundation: NullClaw as the agent runtime
+
+The harness does not run its own agent loop. [NullClaw](https://github.com/nullclaw/nullclaw) (MIT) is the
+suggested runtime: a single static binary (its authors state about 678 KB and about 1 MB of RAM) with 50+ LLM
+providers, any OpenAI-compatible endpoint, channels, memory and MCP. The harness plugs into it as an MCP server:
+
+```
+python -m harness nullclaw            # print the mcp_servers entry
+python -m harness nullclaw --write    # add it to ~/.nullclaw/config.json (keys there are left untouched; .bak kept)
+nullclaw agent -m "青い艦が黄色い艦を追うラフを3案"
+```
+
+Any other MCP client (OpenClaw, Claude, Antigravity, VS Code) can use the same server. Size figures are the
+projects' own claims. Alternatives looked at: ZeroClaw (Rust), PicoClaw (Go), nanobot (Python), Gray (Rust).
+
+## Plugin and viewer (MCP Apps, Antigravity file viewer)
+
+`plugin/` is one package for several agent tools: `plugin.json` + `mcp_config.json` (Antigravity, Agent Plugins
+spec), `.claude-plugin/plugin.json` + `.mcp.json` (Claude Code), and a director skill. It needs
+`pip install -e .` (gives the `sfcp-harness` command).
+
+The MCP server also serves an MCP Apps view (`ui://sfcp/viewer.html`, `text/html;profile=mcp-app`):
+
+- the `storyboard` tool shows the stick-figure rough of a clip.json or shot list inline in hosts that render MCP
+  Apps (Antigravity App, Claude, VS Code Insiders, ...);
+- the `open_sfcp_file` tool claims `.sfclip` / `.sfshot` through Antigravity's `file` entrypoint, so opening such a
+  file shows the storyboard; edit the JSON, redraw, and save back (local files only).
+
+Save a clip as `name.sfclip` (same JSON as clip.json) to open it that way.
+
+## Finishing in the merge layer: telops, cut-ins, screen effects
+
+`clip.json -> finish` lists them in seconds on the final timeline (schema in `schemas/clip.schema.json`):
+
+```json
+"finish": [
+  {"type": "telop", "t": 0.5, "dur": 2.5, "text": "第一艦隊、接敵", "style": "title"},
+  {"type": "cutin", "t": 3.0, "dur": 1.4, "src": "assets/cutin/pilot.png", "text": "撃て！", "from": "left"},
+  {"type": "flash", "t": 6.0, "dur": 0.3}, {"type": "shake", "t": 6.0, "dur": 0.5},
+  {"type": "zoom_punch", "t": 7.0, "dur": 0.4}, {"type": "impact", "t": 8.0, "dur": 0.1}, {"type": "letterbox", "t": 9, "dur": 2}
+]
+```
+
+Telops go through libass (`edit/telops.ass`, editable in Aegisub); the rest are ffmpeg filters. Each item is also an
+OTIO marker. Japanese text in cut-ins needs a CJK font: `SFCP_FONT`, else fontconfig, else Windows fonts. Changing
+only `finish` re-runs only the `edit` job.
+
+## The tuning companion
+
+```
+python -m harness tune runs/x "テロップ小さい"      # planner mount -> clip.json patch -> preview of redo / keep
+python -m harness tune runs/x --reply answer.txt    # manual: paste tune_request.md into any AI, save the answer
+python -m harness tune runs/x --undo                # history/clip.NNN.json
+python -m harness tune runs/x "..." --go            # patch and run
+```
+
+The remark is also recorded in the critique log and wiki. The MCP tool `tune` does the same for an agent.
+
+## Tests
+
+`python -m unittest discover tests` runs without Blender, GPU or network: a stand-in job script makes the files each
+job promises, ffmpeg does the real compositing and joining, and a fake gateway checks the OpenClaw request
+(path, bearer token, model, session header) and that a "done" without files is rejected.

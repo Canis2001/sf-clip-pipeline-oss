@@ -1,0 +1,43 @@
+{
+  "_doc": "Copy to sfcp.config.json (git-ignored) and edit. Every key can also be set as an environment variable (name in brackets). Empty = auto-detect.",
+  "blender": "",
+  "_blender_env": "[SFCP_BLENDER] path to blender(.exe). Auto: blender on PATH, else the newest C:\\Program Files\\Blender Foundation\\Blender *\\blender.exe",
+  "python": "",
+  "_python_env": "[SFCP_PYTHON] Python for the non-Blender tools (OpenCV/NumPy). Auto: Blender's bundled Python, so every OS user (e.g. an agent account) can run it",
+  "pylib": "pylib",
+  "_pylib_env": "[SFCP_PYLIB] extra site-packages for that Python (pip install --target pylib opencv-python-headless numpy scipy)",
+  "colab_cli": "colab",
+  "_colab_cli_env": "[COLAB_CLI] Google Colab CLI (pip install google-colab-cli). Linux/macOS only -> on Windows it runs inside WSL",
+  "colab_session": "cgi",
+  "_colab_session_env": "[COLAB_SESSION]",
+  "colab_gpu": "L4",
+  "aistudio_drive_dir": "",
+  "_aistudio_drive_dir_env": "[AISTUDIO_DRIVE_DIR] local folder where Google Drive for desktop syncs 'My Drive/Google AI Studio'",
+  "harness": {
+    "_doc": "python -m harness (docs/HARNESS.md). Only list what you change; the rest uses the defaults in harness/core.py.",
+    "planner": "manual",
+    "_planner": "manual = paste plan_request.md into Gemini (AI Studio Web) | openclaw = ask the director agent through the gateway",
+    "routing": {
+      "render.beauty": "local",
+      "upscale": "colab",
+      "asset.impostor": "openclaw"
+    },
+    "_routing": "job kind -> local | colab | openclaw | dry",
+    "limits": {
+      "local": 1,
+      "colab": 1,
+      "openclaw": 2
+    },
+    "openclaw": {
+      "url": "http://127.0.0.1:18789",
+      "token_env": "OPENCLAW_GATEWAY_TOKEN",
+      "agent": "main",
+      "director_agent": "main"
+    },
+    "_openclaw": "needs gateway.http.endpoints.chatCompletions.enabled: true in the OpenClaw config. The token is read from the env var named in token_env; never put it in this file. Keep the gateway on loopback.",
+    "colab": {
+      "gpu": "L4",
+      "stop_when_done": true
+    }
+  }
+}

@@ -1,6 +1,8 @@
 #!/bin/bash
-# Colab CLI controller for the external-GPU render. Run from Windows as:
-#   wsl bash /mnt/c/Users/Public/cgi_recon/tools/colab_cgi.sh <cmd> ...
+# Colab controller for the external-GPU render, built on the Google Colab CLI
+# (https://github.com/googlecolab/google-colab-cli, `pip install google-colab-cli`; Linux/macOS only, so on Windows run it in WSL:
+#   pipeline.ps1 colab ...   or   wsl bash "$(wslpath -a <repo>/tools/colab_cgi.sh)" <cmd> ...)
+# env: COLAB_CLI (default: colab on PATH, else ~/.local/bin/colab)  COLAB_SESSION (default cgi)
 # cmds:
 #   new [GPU]                 start session "cgi" (GPU: T4|L4|A100|H100, default L4) and make /content/w
 #   send <shotlist.json>      pack code + shot list (tiny) and upload with the remote job script
@@ -11,10 +13,12 @@
 #   upvideo <mp4> [SCALE]     upload a rendered clip (e.g. local EEVEE anime render) and AI-upscale it -> /content/w/vup/upscaled.mp4
 #   stop                      end the session (stops GPU billing)
 set -u
-C=/home/USER/.local/bin/colab; S=${COLAB_SESSION:-cgi}; R=/mnt/c/Users/Public/cgi_recon
+TMPF=$(mktemp --suffix=.py 2>/dev/null || mktemp); trap 'rm -f "$TMPF"' EXIT
+C=${COLAB_CLI:-$(command -v colab || echo "$HOME/.local/bin/colab")}; S=${COLAB_SESSION:-cgi}
+R=$(cd "$(dirname "$0")/.." && pwd)   # repo root, wherever it is checked out
 ex() {  # run a small python snippet remotely with retries (exec has a hard timeout)
-  printf "%s\n" "$1" > /tmp/cgi_ex.py
-  for i in 1 2 3 4; do o=$(timeout 200 $C exec -s $S --timeout 150 -f /tmp/cgi_ex.py 2>&1)
+  printf "%s\n" "$1" > "$TMPF"
+  for i in 1 2 3 4; do o=$(timeout 200 $C exec -s $S --timeout 150 -f "$TMPF" 2>&1)
     echo "$o" | grep -qE "colab_cli/|Connection was lost|socket is already closed" && { sleep 15; continue; }
     echo "$o" | grep -v '^\[colab\]'; return 0; done; echo EXEC_FAILED; return 1; }
 up() { for i in 1 2 3; do o=$($C upload -s $S "$1" "/content/w/$(basename "$1")" 2>&1)
@@ -35,6 +39,6 @@ subprocess.Popen([\"bash\", \"-c\", \"nohup bash -c \x27\" + cmd + \"\x27 >> /co
 print(\"UPVIDEO_LAUNCHED\")" ;;
 status) ex "import subprocess; print(subprocess.run('tail -n ${2:-25} /content/w/job.log; ls /content/w/out/fx/frames 2>/dev/null | wc -l', shell=True, capture_output=True, text=True).stdout)" ;;
 get) for i in 1 2 3; do $C download -s $S "/content/w/$2" "$3" 2>&1 | grep -q Downloaded && { echo "DL_OK $2 -> $3"; exit 0; }; echo "dl retry $i"; sleep 5; done; echo DL_FAIL ;;
-stop) $C sessions 2>&1 | grep -qw "$S" && $C stop -s $S 2>&1 | tail -3 || echo "no session $S (not stopping anything)" ;;
-*) sed -n 2,13p "$0" ;;
+stop) $C sessions 2>&1 | grep -qw "$S" && $C stop -s $S 2>&1 | tail -3 || echo "no session $S (not stopping anything)" ;;   # `colab sessions` lists sessions; `colab ls` lists files
+*) sed -n 2,16p "$0" ;;
 esac
