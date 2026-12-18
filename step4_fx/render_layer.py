@@ -15,11 +15,26 @@ LAYER = argv[argv.index("--layer") + 1] if "--layer" in argv else "ships"
 if LAYER not in ("bg", "ships", "fx"):
     sys.exit(f"render_layer: unknown layer {LAYER!r} (bg | ships | fx)")
 # what counts as an effect: the objects step4_fx/effects.py creates (prefix match, numeric suffixes allowed)
+# which 3D effect objects belong to which effect type; types staged in the edit layer are hidden here
+TYPE_PREFIX = {"beam": ("beam",), "shield": ("shield",), "explosion": ("fireball", "flash", "shock"),
+               "smoke": ("smoke",), "debris": ("debris",)}
+ALWAYS = ("breach", "wound", "spark", "impact")  # the burning wound itself stays with the hull
+FX_TYPES = None
+if "--fx-types" in argv:
+    _v = argv[argv.index("--fx-types") + 1]
+    FX_TYPES = set() if _v == "none" else set(_v.split(","))
 FX_PREFIX = ("beam", "breach", "fireball", "smoke", "spark", "shield", "wound", "impact", "flash", "shock", "debris")
 
 
 def is_fx(o):
     return o.name.lower().startswith(FX_PREFIX)
+
+
+def staged_elsewhere(o):
+    """An effect object whose type is composited in the edit layer: never rendered here."""
+    if FX_TYPES is None or not is_fx(o) or o.name.lower().startswith(ALWAYS):
+        return False
+    return not any(o.name.lower().startswith(TYPE_PREFIX[t]) for t in FX_TYPES if t in TYPE_PREFIX)
 
 
 def is_bg(o):
@@ -51,6 +66,9 @@ def setup(sc):
         if o.type not in ("MESH", "CURVE", "POINTCLOUD", "VOLUME", "GPENCIL", "GREASEPENCIL", "EMPTY"):
             continue
         if o.type == "EMPTY" and o.instance_type != "COLLECTION":
+            continue
+        if staged_elsewhere(o):
+            hide(o)
             continue
         if LAYER == "bg":
             if not is_bg(o):
@@ -86,6 +104,7 @@ def render_out(av, out, tag):
 
 
 H.render_out = render_out
-rest = [a for i, a in enumerate(argv) if a != "--layer" and (i == 0 or argv[i - 1] != "--layer")]
+OWN = ("--layer", "--fx-types")
+rest = [a for i, a in enumerate(argv) if a not in OWN and (i == 0 or argv[i - 1] not in OWN)]
 sys.argv = [sys.argv[0], "--"] + rest
 runpy.run_path(os.path.join(HERE, "anime_look.py"), run_name="__main__")

@@ -111,7 +111,8 @@ def build(items, W, H, fps, run, src_label="[base]"):
             n -= 1
         if it.get("text"):
             ff = cjk_font()
-            chain.append(f"[cc{k}]drawtext=text='{_esc(str(it['text']))}':{f"fontfile='{_esc(ff)}':" if ff else ''}fontcolor=white:fontsize={round(bh * 0.3)}:"
+            font = f"fontfile='{_esc(ff)}':" if ff else ""  # (nested f-strings need Python 3.12; keep 3.10 working)
+            chain.append(f"[cc{k}]drawtext=text='{_esc(str(it['text']))}':{font}fontcolor=white:fontsize={round(bh * 0.3)}:"
                          f"x={'w*0.22' if it.get('from') == 'right' else 'w-tw-w*0.22'}:y=(h-th)/2:borderw=3:bordercolor=black@0.6[ct{k}]")
         ang = f"{float(it.get('tilt_deg', -6)) * 3.14159 / 180:.4f}"
         chain.append(f"[{'ct' if it.get('text') else 'cc'}{k}]rotate={ang}:c=none:ow=rotw({ang}):oh=roth({ang})[cr{k}]")
