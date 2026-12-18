@@ -316,7 +316,21 @@ python -m harness tune runs/x "..." --go            # patch and run
 
 The remark is also recorded in the critique log and wiki. The MCP tool `tune` does the same for an agent.
 
-## Tests
+## Benchmarks
+
+`python -m harness bench` (CI runs it with `--check`) needs no Blender or GPU:
+
+- **camera**: four hard scenarios (crossing at speed, head-on pass, weaving pursuit, a five-ship fleet with a raider),
+  auto-cut and solved: share of frames the ship each cut is about stays in the central 80 %, mean target size,
+  biggest frame-to-frame lens change, number of distinct cut lengths;
+- **recompute**: the demo is run with a stand-in Blender, then edited (nothing, a telop, a planet in S1, line width,
+  restyle) and the planned redo set must be exactly the expected one;
+- **speed**: decompose and rough trajectory per scene.
+
+Floors live in `harness/bench.py` (`FLOORS`); raise them as things improve. The first run found the auto lens
+snapping wider in one frame (log ratio 1.09) on the pursuit scenario; the lens now widens ahead of need, so the worst
+change is 0.07 per frame with every target still inside the box.
+
 
 `python -m unittest discover tests` runs without Blender, GPU or network: a stand-in job script makes the files each
 job promises, ffmpeg does the real compositing and joining, and a fake gateway checks the OpenClaw request

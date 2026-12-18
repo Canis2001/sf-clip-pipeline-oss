@@ -121,32 +121,40 @@ class Solver:
     def shot_frames(self, shot):
         c = self.settle(shot)
         n0, n1 = int(round(shot["start"] * self.fps)), int(round(shot["end"] * self.fps))
-        fit, out, lens_s, back_s = c.get("fit", 0.8), [], None, 1.0
-        zoom_in = c.get("zoom_in_per_s", 0.6)  # at most this fraction of the lens per second when zooming in
+        fit = c.get("fit", 0.8)
+        zoom_in = c.get("zoom_in_per_s", 0.6)    # lens may grow at most this fraction per second (slow push-in)
+        zoom_out = c.get("zoom_out_per_s", 1.8)  # and shrink at most this much per second, started early enough
         lo, hi = c.get("lens_min", 18), c.get("lens_max", 300)
-        for fr in range(n0, max(n1, n0 + 1)):
+        frames = list(range(n0, max(n1, n0 + 1)))
+        raw = []
+        for fr in frames:
             t = fr / self.fps
             cp, la, subj = self.raw(c, t)
             # the foreground shoulder only needs its centre on screen; everyone else fits whole in the central box
             subjects = [(self.m.pos(a, t), 0.0, c.get("shoulder_fit", 0.95)) if a in self.edge_ok else
                         (self.m.pos(a, t), self.size(a) / 2) for a in subj]
-            if c.get("lens", "auto") == "auto":
-                # if even the widest lens cannot hold everyone, pull the camera back along its line of sight
-                need_back = 1.0
-                while lens_to_fit(add(la, mul(sub(cp, la), need_back)), la, subjects, fit, lo=lo, hi=hi) <= lo + 1e-6 and need_back < 6:
-                    need_back *= 1.15
-                back_s = max(need_back, back_s * (1 - 0.5 / self.fps))  # back off at once, come in slowly
-                cp = add(la, mul(sub(cp, la), back_s))
-                need = lens_to_fit(cp, la, subjects, fit, lo=lo, hi=hi)
-                if lens_s is None or need < lens_s:
-                    lens_s = need  # out at once: nobody leaves the frame
-                else:
-                    lens_s = min(need, lens_s * (1 + zoom_in / self.fps))
-                lens = lens_s
-            else:
-                lens = float(c["lens"])
-            out.append({"f": fr, "pos": [round(v, 3) for v in cp], "look_at": [round(v, 3) for v in la], "lens": round(lens, 2)})
-        return out
+            back = 1.0  # if even the widest lens cannot hold everyone, pull back along the line of sight
+            while lens_to_fit(add(la, mul(sub(cp, la), back)), la, subjects, fit, lo=lo, hi=hi) <= lo + 1e-6 and back < 6:
+                back *= 1.15
+            raw.append((cp, la, subjects, back))
+        # pull-back: ramp up ahead of need (backward pass), ease out slowly afterwards (forward pass)
+        backs = [r[3] for r in raw]
+        for i in range(len(backs) - 2, -1, -1):
+            backs[i] = max(backs[i], backs[i + 1] / (1 + 1.5 / self.fps))
+        for i in range(1, len(backs)):
+            backs[i] = max(backs[i], backs[i - 1] * (1 - 0.5 / self.fps))
+        cps = [add(la, mul(sub(cp, la), bk)) for (cp, la, _, _), bk in zip(raw, backs)]
+        if c.get("lens", "auto") == "auto":
+            need = [lens_to_fit(cp, r[1], r[2], fit, lo=lo, hi=hi) for cp, r in zip(cps, raw)]
+            lens = list(need)
+            for i in range(len(lens) - 2, -1, -1):  # widen early so a coming need is met without a snap
+                lens[i] = min(lens[i], lens[i + 1] * (1 + zoom_out / self.fps))
+            for i in range(1, len(lens)):  # push in slowly
+                lens[i] = min(lens[i], lens[i - 1] * (1 + zoom_in / self.fps))
+        else:
+            lens = [float(c["lens"])] * len(raw)
+        return [{"f": fr, "pos": [round(v, 3) for v in cp], "look_at": [round(v, 3) for v in r[1]], "lens": round(L, 2)}
+                for fr, cp, r, L in zip(frames, cps, raw, lens)]
 
 
 def solve(sl, fps=None):

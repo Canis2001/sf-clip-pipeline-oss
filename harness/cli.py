@@ -70,6 +70,9 @@ def main(argv=None):
     cm = sub.add_parser("camera", help="camera check: report <run> (share of frames each ship is inside the central 80%%)")
     cm.add_argument("action", choices=["report"])
     cm.add_argument("run")
+    bn = sub.add_parser("bench", help="benchmarks (camera framing, recompute correctness, speed); --check fails under the floors")
+    bn.add_argument("--check", action="store_true")
+    bn.add_argument("--out", default="bench_results.json")
     lk = sub.add_parser("lock", help="approve the rough (trajectory + storyboard) so the style phase may run")
     lk.add_argument("run")
     lk.add_argument("--note", default="")
@@ -238,6 +241,9 @@ def main(argv=None):
             for r in report(load_json(os.path.join(run, sc["shotlist"]))):
                 print(sc["id"], r["shot"], r["camera"], "inside80:", r["inside"], "size:", r["size"])
         return 0
+    if a.cmd == "bench":
+        from .bench import main as bench_main
+        return bench_main(a.check, a.out)
     if a.cmd == "lock":
         from .styles import lock
         print(f"rough locked ({lock(run, a.note)}); the style phase can run: python -m harness run {run} --phase style")

@@ -20,6 +20,8 @@ jobs:
           pip install -q opentimelineio
           python -c "import json,jsonschema; jsonschema.validate(json.load(open('examples/harness_demo/clip.json',encoding='utf-8')), json.load(open('schemas/clip.schema.json'))); print('clip schema OK')"
           python -m unittest discover -v tests
+      - name: Benchmarks (camera framing, recompute correctness, speed; fails under the floors in harness/bench.py)
+        run: python -m harness bench --check
       - name: Shell syntax
         run: for f in tools/*.sh; do bash -n "$f"; done
       - name: No machine-specific paths
