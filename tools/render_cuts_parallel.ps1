@@ -33,7 +33,8 @@ $running = @()
 foreach ($c in $cuts) {
   while (@($running | Where-Object { -not $_.HasExited }).Count -ge $PcJobs) { Start-Sleep 2 }
   $d = Join-Path $Out $c.name
-  $p = Start-Process -WindowStyle Hidden -PassThru $B -ArgumentList @('-b', $Fx, '-P', "$R\step4_fx\anime_look.py", '--', $d, '--frames', $c.a, $c.b, '--res') + $Res.Split(' ') `
+  $al = @('-b', $Fx, '-P', "$R\step4_fx\anime_look.py", '--', $d, '--frames', "$($c.a)", "$($c.b)", '--res') + $Res.Split(' ')
+  $p = Start-Process -WindowStyle Hidden -PassThru $B -ArgumentList $al `
          -RedirectStandardOutput "$d.log" -RedirectStandardError "$d.err"
   $p.PriorityClass = 'BelowNormal'; $running += $p; "PC " + $c.name
 }

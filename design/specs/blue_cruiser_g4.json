@@ -1,0 +1,218 @@
+{
+  "name": "高速巡洋艦 ラピス・ストライダー",
+  "length_m": 180,
+  "concept": "鋭利な細身の船体と大型後退翼・翼下高出力ブースターを備え、最小限の自衛火器のみで戦場を高速離脱する青き機動巡洋艦。",
+  "palette": {
+    "paint": [28, 102, 210],
+    "trim": [215, 228, 242],
+    "glow": [70, 225, 255]
+  },
+  "parts": [
+    {
+      "id": "hull_fuselage",
+      "type": "loft",
+      "mat": "paint",
+      "greeble": true,
+      "stations": [
+        [-0.50, 0.035, -0.028, 0.030, 0.30],
+        [-0.36, 0.052, -0.038, 0.042, 0.35],
+        [-0.15, 0.055, -0.040, 0.045, 0.35],
+        [0.05, 0.048, -0.036, 0.042, 0.35],
+        [0.22, 0.038, -0.030, 0.032, 0.40],
+        [0.36, 0.025, -0.022, 0.020, 0.40],
+        [0.46, 0.012, -0.012, 0.010, 0.45],
+        [0.50, 0.004, -0.005, 0.005, 0.45]
+      ]
+    },
+    {
+      "id": "fore_sensor_fin",
+      "type": "box",
+      "mat": "trim",
+      "pos": [0.0, 0.32, 0.026],
+      "size": [0.006, 0.09, 0.020],
+      "rot_deg": [-35, 0, 0]
+    },
+    {
+      "id": "fore_canard",
+      "type": "wing",
+      "mat": "trim",
+      "mirror": true,
+      "planform": [
+        [0.025, 0.20],
+        [0.095, 0.16],
+        [0.095, 0.20],
+        [0.020, 0.30]
+      ],
+      "z": 0.0,
+      "thickness": 0.010
+    },
+    {
+      "id": "dorsal_spine",
+      "type": "box",
+      "mat": "trim",
+      "pos": [0.0, -0.05, 0.045],
+      "size": [0.036, 0.48, 0.020]
+    },
+    {
+      "id": "bridge_fairing",
+      "type": "box",
+      "mat": "paint",
+      "pos": [0.0, 0.04, 0.058],
+      "size": [0.030, 0.14, 0.018]
+    },
+    {
+      "id": "bridge_canopy",
+      "type": "box",
+      "mat": "window",
+      "pos": [0.0, 0.08, 0.061],
+      "size": [0.024, 0.07, 0.012],
+      "rot_deg": [-8, 0, 0]
+    },
+    {
+      "id": "turret_dorsal_fore",
+      "type": "turret",
+      "mat": "trim",
+      "pos": [0.0, 0.16, 0.052],
+      "scale": 0.65,
+      "barrels": 2,
+      "facing": "fore"
+    },
+    {
+      "id": "turret_dorsal_aft",
+      "type": "turret",
+      "mat": "trim",
+      "pos": [0.0, -0.18, 0.052],
+      "scale": 0.65,
+      "barrels": 1,
+      "facing": "aft"
+    },
+    {
+      "id": "main_wing",
+      "type": "wing",
+      "mat": "paint",
+      "mirror": true,
+      "planform": [
+        [0.042, -0.26],
+        [0.240, -0.33],
+        [0.240, -0.24],
+        [0.040, 0.08]
+      ],
+      "z": -0.005,
+      "thickness": 0.016
+    },
+    {
+      "id": "wing_booster_pod",
+      "type": "cyl",
+      "mat": "trim",
+      "mirror": true,
+      "pos": [0.140, -0.21, -0.005],
+      "r": 0.018,
+      "r2": 0.014,
+      "depth": 0.22,
+      "axis": "Y"
+    },
+    {
+      "id": "wing_booster_nozzle",
+      "type": "engine",
+      "mat": "dark",
+      "mirror": true,
+      "spots": [
+        [0.140, -0.32, -0.005]
+      ],
+      "r": 0.015,
+      "depth": 0.025
+    },
+    {
+      "id": "wing_vernier_strake",
+      "type": "box",
+      "mat": "dark",
+      "mirror": true,
+      "pos": [0.140, -0.16, -0.020],
+      "size": [0.012, 0.12, 0.018]
+    },
+    {
+      "id": "wingtip_stabilizer",
+      "type": "box",
+      "mat": "trim",
+      "mirror": true,
+      "pos": [0.238, -0.285, 0.008],
+      "size": [0.008, 0.11, 0.042],
+      "rot_deg": [0, 20, 0]
+    },
+    {
+      "id": "side_attitude_thruster",
+      "type": "box",
+      "mat": "dark",
+      "mirror": true,
+      "pos": [0.050, -0.10, 0.0],
+      "size": [0.018, 0.10, 0.028]
+    },
+    {
+      "id": "ventral_keel_intake",
+      "type": "box",
+      "mat": "dark",
+      "pos": [0.0, 0.02, -0.038],
+      "size": [0.036, 0.30, 0.018]
+    },
+    {
+      "id": "dorsal_tail_fin",
+      "type": "box",
+      "mat": "paint",
+      "mirror": true,
+      "pos": [0.032, -0.38, 0.058],
+      "size": [0.008, 0.16, 0.065],
+      "rot_deg": [0, 22, 0]
+    },
+    {
+      "id": "ventral_strake",
+      "type": "box",
+      "mat": "trim",
+      "mirror": true,
+      "pos": [0.028, -0.36, -0.042],
+      "size": [0.007, 0.18, 0.032],
+      "rot_deg": [0, -25, 0]
+    },
+    {
+      "id": "aft_overdrive_cowl",
+      "type": "box",
+      "mat": "dark",
+      "pos": [0.0, -0.43, 0.002],
+      "size": [0.088, 0.13, 0.064]
+    },
+    {
+      "id": "main_drive_engines",
+      "type": "engine",
+      "mat": "dark",
+      "spots": [
+        [0.0, -0.50, 0.012],
+        [-0.024, -0.50, -0.008],
+        [0.024, -0.50, -0.008]
+      ],
+      "r": 0.019,
+      "depth": 0.045
+    }
+  ],
+  "greebles": {
+    "count": 65,
+    "seed": 7729
+  },
+  "damage": {
+    "breach_points": [
+      [-0.048, -0.14, 0.005],
+      [-0.042, -0.32, 0.025],
+      [0.015, -0.22, 0.043]
+    ],
+    "lose_on_damage": [
+      "turret_dorsal_aft",
+      "fore_sensor_fin"
+    ],
+    "detach_on_wreck": [
+      "main_wing_L",
+      "wing_booster_pod_L",
+      "wing_booster_nozzle_L",
+      "wing_vernier_strake_L",
+      "wingtip_stabilizer_L"
+    ]
+  },
+  "views_note": "全長180.0m、最大全幅87.1m（後退翼端スタビライザー間／主船体最大幅19.8m）、全高25.9m（下部ベントラルストレーキ下端-10.1m〜V字尾翼上端+15.8m）。上面：艦首+28.8m〜+54.0mに小型カナード翼（全幅34.2m）、中央+14.4mから後方-59.4mにかけて大きく後退した主翼を展開し、左右±25.2mの翼中腹に長さ39.6mのブースターポッドと推進ノズルを懸架。側面・正面：流線型キャノピー式艦橋を+7.2m〜+14.4mに低く一体化し、武装は背面の小型連装砲塔（+28.8m）と後向き単装砲塔（-32.4m）の2基のみに絞り、艦尾-90.0mに高出力3連メインスラスターを集中配置。"
+}

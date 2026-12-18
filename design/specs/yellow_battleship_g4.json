@@ -1,0 +1,271 @@
+{
+  "name": "重装甲戦艦 ソル・バスティオン",
+  "length_m": 320,
+  "concept": "山吹色の重厚な装甲と艦首連装主砲・多連装砲塔群を備え、敵弾を正面から受け止めつつ圧倒的火力で戦線を切り拓く主力重戦艦。",
+  "palette": {
+    "paint": [242, 175, 18],
+    "trim": [75, 82, 95],
+    "glow": [255, 130, 30]
+  },
+  "parts": [
+    {
+      "id": "hull_main",
+      "type": "loft",
+      "mat": "paint",
+      "greeble": true,
+      "stations": [
+        [-0.50, 0.080, -0.050, 0.060, 0.25],
+        [-0.38, 0.120, -0.070, 0.080, 0.30],
+        [-0.18, 0.130, -0.080, 0.085, 0.25],
+        [0.05, 0.125, -0.080, 0.080, 0.25],
+        [0.22, 0.110, -0.075, 0.070, 0.20],
+        [0.36, 0.095, -0.065, 0.058, 0.20],
+        [0.44, 0.055, -0.050, 0.042, 0.25],
+        [0.50, 0.035, -0.035, 0.028, 0.30]
+      ]
+    },
+    {
+      "id": "bow_casemate",
+      "type": "box",
+      "mat": "dark",
+      "pos": [0.0, 0.37, 0.0],
+      "size": [0.16, 0.10, 0.065]
+    },
+    {
+      "id": "main_cannon_jacket",
+      "type": "cyl",
+      "mat": "trim",
+      "mirror": true,
+      "pos": [0.060, 0.41, 0.0],
+      "r": 0.020,
+      "depth": 0.08,
+      "axis": "Y"
+    },
+    {
+      "id": "main_cannon_barrel",
+      "type": "cyl",
+      "mat": "dark",
+      "mirror": true,
+      "pos": [0.060, 0.45, 0.0],
+      "r": 0.013,
+      "r2": 0.010,
+      "depth": 0.10,
+      "axis": "Y"
+    },
+    {
+      "id": "prow_chin_armor",
+      "type": "box",
+      "mat": "trim",
+      "pos": [0.0, 0.41, -0.048],
+      "size": [0.07, 0.14, 0.028],
+      "rot_deg": [10, 0, 0]
+    },
+    {
+      "id": "side_sponson",
+      "type": "box",
+      "mat": "paint",
+      "mirror": true,
+      "pos": [0.135, -0.06, -0.01],
+      "size": [0.07, 0.46, 0.08]
+    },
+    {
+      "id": "sponson_bumper",
+      "type": "box",
+      "mat": "trim",
+      "mirror": true,
+      "pos": [0.165, -0.06, -0.01],
+      "size": [0.02, 0.38, 0.045]
+    },
+    {
+      "id": "heavy_stub_wing",
+      "type": "wing",
+      "mat": "trim",
+      "mirror": true,
+      "planform": [
+        [0.15, -0.24],
+        [0.20, -0.26],
+        [0.20, -0.10],
+        [0.15, -0.02]
+      ],
+      "z": -0.01,
+      "thickness": 0.024
+    },
+    {
+      "id": "fore_deck_tier",
+      "type": "box",
+      "mat": "trim",
+      "pos": [0.0, 0.12, 0.075],
+      "size": [0.13, 0.36, 0.030]
+    },
+    {
+      "id": "fore_barbette",
+      "type": "cyl",
+      "mat": "dark",
+      "pos": [0.0, 0.13, 0.095],
+      "r": 0.035,
+      "depth": 0.022,
+      "axis": "Z"
+    },
+    {
+      "id": "aft_superstructure",
+      "type": "box",
+      "mat": "paint",
+      "pos": [0.0, -0.20, 0.088],
+      "size": [0.14, 0.26, 0.036]
+    },
+    {
+      "id": "bridge_base",
+      "type": "box",
+      "mat": "trim",
+      "pos": [0.0, -0.22, 0.112],
+      "size": [0.09, 0.14, 0.028]
+    },
+    {
+      "id": "bridge_citadel",
+      "type": "box",
+      "mat": "paint",
+      "pos": [0.0, -0.21, 0.132],
+      "size": [0.065, 0.08, 0.022]
+    },
+    {
+      "id": "bridge_window",
+      "type": "box",
+      "mat": "window",
+      "pos": [0.0, -0.172, 0.133],
+      "size": [0.052, 0.012, 0.010]
+    },
+    {
+      "id": "sensor_dome",
+      "type": "cyl",
+      "mat": "dark",
+      "pos": [0.0, -0.23, 0.146],
+      "r": 0.020,
+      "r2": 0.012,
+      "depth": 0.016,
+      "axis": "Z"
+    },
+    {
+      "id": "turret_fore_low",
+      "type": "turret",
+      "mat": "trim",
+      "pos": [0.0, 0.25, 0.088],
+      "scale": 1.0,
+      "barrels": 3,
+      "facing": "fore"
+    },
+    {
+      "id": "turret_fore_high",
+      "type": "turret",
+      "mat": "trim",
+      "pos": [0.0, 0.13, 0.104],
+      "scale": 1.1,
+      "barrels": 3,
+      "facing": "fore"
+    },
+    {
+      "id": "turret_flank_fore",
+      "type": "turret",
+      "mat": "paint",
+      "mirror": true,
+      "pos": [0.135, 0.08, 0.028],
+      "scale": 0.85,
+      "barrels": 2,
+      "facing": "fore"
+    },
+    {
+      "id": "turret_flank_aft",
+      "type": "turret",
+      "mat": "paint",
+      "mirror": true,
+      "pos": [0.135, -0.18, 0.028],
+      "scale": 0.85,
+      "barrels": 2,
+      "facing": "aft"
+    },
+    {
+      "id": "turret_aft",
+      "type": "turret",
+      "mat": "trim",
+      "pos": [0.0, -0.36, 0.075],
+      "scale": 0.95,
+      "barrels": 3,
+      "facing": "aft"
+    },
+    {
+      "id": "ventral_keel",
+      "type": "box",
+      "mat": "dark",
+      "pos": [0.0, -0.04, -0.082],
+      "size": [0.10, 0.56, 0.030]
+    },
+    {
+      "id": "ventral_reactor_bulge",
+      "type": "cyl",
+      "mat": "trim",
+      "pos": [0.0, -0.12, -0.085],
+      "r": 0.025,
+      "depth": 0.24,
+      "axis": "Y"
+    },
+    {
+      "id": "side_radiator_vane",
+      "type": "box",
+      "mat": "dark",
+      "mirror": true,
+      "pos": [0.085, -0.38, 0.050],
+      "size": [0.020, 0.14, 0.040],
+      "rot_deg": [0, 25, 0]
+    },
+    {
+      "id": "engine_housing",
+      "type": "box",
+      "mat": "dark",
+      "pos": [0.0, -0.455, 0.005],
+      "size": [0.16, 0.09, 0.09]
+    },
+    {
+      "id": "main_engines",
+      "type": "engine",
+      "mat": "dark",
+      "spots": [
+        [-0.05, -0.50, 0.005],
+        [0.0, -0.50, 0.015],
+        [0.05, -0.50, 0.005]
+      ],
+      "r": 0.025,
+      "depth": 0.04
+    },
+    {
+      "id": "aux_engines",
+      "type": "engine",
+      "mat": "dark",
+      "spots": [
+        [-0.135, -0.29, -0.01],
+        [0.135, -0.29, -0.01]
+      ],
+      "r": 0.018,
+      "depth": 0.03
+    }
+  ],
+  "greebles": {
+    "count": 140,
+    "seed": 4108
+  },
+  "damage": {
+    "breach_points": [
+      [0.105, 0.18, 0.035],
+      [-0.122, -0.05, 0.020],
+      [0.035, 0.30, 0.062]
+    ],
+    "lose_on_damage": [
+      "sensor_dome",
+      "turret_fore_low"
+    ],
+    "detach_on_wreck": [
+      "heavy_stub_wing_R",
+      "sponson_bumper_R",
+      "turret_flank_fore_L"
+    ]
+  },
+  "views_note": "全長320.0m、最大全幅128.0m（安定翼端間／舷側スポンソン幅108.8m・主船体幅83.2m）、全高84.5m（下部炉心バルジ下端-35.2m〜艦橋上部ドーム上端+49.3m）。上面・正面：艦首+118m〜+160mの左右±19.2m位置に大口径連装主砲を並列内蔵し、中央背面に3連装主砲塔3基（前部背負式+80.0m・+41.6m、後部-115.2m）、左右スポンソン（±43.2m）上に連装副砲塔計4基を配置。側面：艦橋は後方寄りの-67.2m（艦尾から92.8m）に低く抑えて配置され、艦尾-160.0mに大型3連主推進ノズルとスポンソン後端補助ノズル2基を備える。"
+}
