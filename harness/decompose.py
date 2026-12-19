@@ -219,6 +219,11 @@ def decompose(run, clip, cfg_h):
                 sl.update(cut)
             else:
                 sl["shots"] = cut
+        # real units first: true ship lengths, spacing, a far planet (harness/world.py -> scenes/<S>/world.json)
+        from . import world as WD
+        from .core import REPO as _REPO
+        for note in WD.world(sl, WD.lengths_of(clip, _REPO), sid, run):
+            print(f"world {sid}: {note}")
         # the OpenClaw director's shot design for this scene (harness/director.py, look/director.json)
         from . import director as DR
         for note in DR.apply(sl, DR.load(run).get(sc["id"])):

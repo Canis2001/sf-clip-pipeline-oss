@@ -109,6 +109,6 @@ rl.rotation_euler = (Vector((0, 0, 0)) - Vector(rl.location)).to_track_quat("-Z"
 # ---- render + camera
 H.render_setup(argv)
 for c in [o for o in sc.objects if o.type == "CAMERA"]:
-    c.data.clip_end = 50000; c.data.dof.use_dof = "--lookdev" not in argv; c.data.dof.aperture_fstop = 5.6; c.data.dof.focus_object = blue_proxy
+    c.data.clip_end = 500000; c.data.dof.use_dof = "--lookdev" not in argv; c.data.dof.aperture_fstop = 5.6; c.data.dof.focus_object = blue_proxy
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "merged.blend")); print("MERGE_SAVED", os.path.join(OUT, "merged.blend"))
 H.render_out(argv, OUT, "merge")
