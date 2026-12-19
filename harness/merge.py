@@ -83,7 +83,12 @@ def comp_scene(run, job, tools, log=print):
             chain.append(f"{cur}[{i}:v]overlay=format=auto[c{i}]")
         cur = f"[c{i}]"
     W, H = probe_size(os.path.join(run, sc["sources"][0]["frames"]))
-    n_in = len(sc["sources"])
+    hz = make_haze(run, W, H, tools, log)  # background glow measured from the reference (harness/palette.py)
+    if hz:
+        args += ["-loop", "1", "-i", hz]
+        chain.append(f"{cur}format=gbrp[hb];[{len(sc['sources'])}:v]format=gbrp[hz];[hb][hz]blend=all_mode=lighten[hzo]")
+        cur = "[hzo]"
+    n_in = len(sc["sources"]) + (1 if hz else 0)
     allev = [e for e in sc.get("overlay_fx", []) if _stock(run, e, rec, tools, log)]  # may downgrade over -> add
     ev = [e for e in allev if e.get("blend") != "over"]
     over = sorted([e for e in allev if e.get("blend") == "over"], key=lambda e: e["type"] != "smoke")  # smoke under fire
@@ -116,6 +121,27 @@ def comp_scene(run, job, tools, log=print):
     chain.append(f"{cur}format=yuv420p[v]")
     rc = _ff(tools, [*args, "-filter_complex", ";".join(chain), "-map", "[v]", "-frames:v", str(sc["frames"]), *ENC, out], log)
     return f"{'+'.join(s['layer'] for s in sc['sources'])} + {len(ev) + len(over)} edit-layer effects (exit {rc})"
+
+
+def make_haze(run, W, H, tools, log=print):
+    """A soft cloudy glow in the reference's haze colour, as one still the size of the frame; laid under nothing,
+    blended with 'lighten' so it only lifts what is darker than it (empty space, night side). None when the palette
+    asks for no haze."""
+    from . import palette as PAL
+    pal = PAL.load(run)
+    hz = (pal or {}).get("haze") or {}
+    k = float(hz.get("strength", 0))
+    if k <= 0.01 or not hz.get("rgb"):
+        return None
+    r, g, b = [min(255, v * (0.6 + 2.5 * k)) / 255 for v in hz["rgb"]]
+    out = os.path.join(run, "look", f"haze_{W}x{H}_{k:.3f}.png")
+    if os.path.isfile(out):
+        return out
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    vf = (f"format=gray,noise=alls=100:allf=u,scale={W}:{H}:flags=bicubic,gblur=sigma={max(4, W // 24)},"
+          f"eq=contrast=2.2,format=rgb24,colorchannelmixer=rr={r * 1.6:.3f}:rg=0:rb=0:gr=0:gg={g * 1.6:.3f}:gb=0:br=0:bg=0:bb={b * 1.6:.3f}")
+    rc = _ff(tools, ["-f", "lavfi", "-i", f"color=c=gray:s=24x14", "-vf", vf, "-frames:v", "1", out], log)
+    return out if rc == 0 and os.path.isfile(out) else None
 
 
 def probe_size(folder):
@@ -239,7 +265,11 @@ def edit_timeline(run, job, tools, log=print):
     items = rec.get("finish", [])
     fc = ";".join(parts) + ";" + "".join(f"[v{i}]" for i in range(len(clips))) + f"concat=n={len(clips)}:v=1:a=0"
     k = float(rec["edit"].get("grade", {}).get("contrast", 1.0))
-    if abs(k - 1.0) > 0.01:  # contrast gain about the picture's own dark level: space stays black, lit parts spread
+    from . import palette as PAL
+    tone = ((PAL.load(run) or {}).get("tone") or {}).get("curves")
+    if tone:  # per-channel histogram match onto the reference (harness/palette.py); replaces the contrast gain
+        fc += f",curves=r='{tone['r']}':g='{tone['g']}':b='{tone['b']}'"
+    elif abs(k - 1.0) > 0.01:  # contrast gain about the picture's own dark level: space stays black, lit parts spread
         fc += f",lutyuv=y='clip((val-16)*{k:.3f}+16\\,16\\,235)'"  # stretch from black up: eq pivots at mid grey and darkens a dark frame
     out = "[out]"
     if items:  # telops, cut-ins and screen effects on the joined picture (harness/finish.py)

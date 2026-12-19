@@ -295,7 +295,15 @@ def decompose(run, clip, cfg_h):
             if msg:
                 print(msg)
             plan.setdefault("occlusion", {})[sid] = occ["savings"]
-        occ_args = {"hide": occ["hidden"] if occ else {}, "skip_frames": occ["all_ships_hidden"] if False else [],
+        from . import palette as PAL   # planet colours measured from the reference; the hash makes a new palette redo renders
+        pal = PAL.load(run)
+        if pal:
+            import hashlib as _hl, json as _js
+            occ_extra = {"planet": "real", "planet_json": "look/palette.json",
+                         "palette": _hl.sha256(_js.dumps(pal["planet"], sort_keys=True).encode()).hexdigest()[:12]}
+        else:
+            occ_extra = {}
+        occ_args = {**occ_extra, "hide": occ["hidden"] if occ else {}, "skip_frames": occ["all_ships_hidden"] if False else [],
                     "hide_s": OC.arg_string(occ["hidden"]) if occ else "-", "skip_s": "-"}
         occj = add("scene.occlusion", f"occl:{sid}", needs=[fxj], scene=sid, outputs=[f"{w}/occlusion.json"],
                    scene_id=sid) if occ_on else fxj

@@ -19,7 +19,8 @@ TEMPLATES = {
                     "--res", "{rw}", "{rh}"],
     "scene.fx": ["{blender}", "-b", "{merged}", "-P", "{repo}/step4_fx/effects.py", "--", "{work}", "--save-only", "--res", "{rw}", "{rh}"],
     "render.beauty": ["{blender}", "-b", "{fx}", "-t", "{threads}", "-P", "{repo}/step4_fx/anime_look.py", "--", "{work}",
-                      "--frames", "{fa}", "{fb}", "--res", "{rw}", "{rh}", "--line", "{line}", "--preset", "{preset}", "--hide", "{hide_s}", "--skip-frames", "{skip_s}"],
+                      "--frames", "{fa}", "{fb}", "--res", "{rw}", "{rh}", "--line", "{line}", "--preset", "{preset}", "--hide", "{hide_s}", "--skip-frames", "{skip_s}",
+                      "--planet", "{planet}", "--planet-json", "{planet_json}"],
     "render.beauty.realistic": ["{blender}", "-b", "{merged}", "-t", "{threads}", "-P", "{repo}/step4_fx/effects.py", "--", "{work}",
                                 "--frames", "{fa}", "{fb}", "--res", "{rw}", "{rh}", "--preset", "{preset}"],
     # contract only: --layer bg|ships|fx -> RGBA PNGs in {work}/frames (ships hold out the fx, fx on black)
@@ -52,7 +53,9 @@ def context(run, job, tools, scene_of=None):
            "work": os.path.abspath(work_dir(run, job)), "models": os.path.abspath(os.path.join(run, "work/assets/models.blend")),
            "fa": fr[0], "fb": fr[1], "rw": res[0], "rh": res[1], "spec": spec or "",
            "preset": a.get("preset", ""), "threads": a.get("threads", 0), "hide_s": a.get("hide_s") or "-", "skip_s": a.get("skip_s") or "-",
-           "fx_types": ",".join(job.get("args", {}).get("fx_render") or []) or "none"}
+           "fx_types": ",".join(job.get("args", {}).get("fx_render") or []) or "none",
+           "planet": a.get("planet") or "toon",
+           "planet_json": os.path.abspath(os.path.join(run, a["planet_json"])) if a.get("planet_json") else "-"}
     if a.get("shotlist"):
         ctx["shotlist"] = os.path.abspath(os.path.join(run, a["shotlist"]))
     if w:

@@ -65,7 +65,8 @@ def plan_jobs(run, only=None):
         rel = lambda x: "run/" + os.path.relpath(x, os.path.abspath(run)).replace("\\", "/")
         blend = rel(argv[2])
         rest = argv[argv.index("--") + 1:]
-        rest = [rel(rest[0])] + rest[1:]  # the work dir, frames go to <work>/frames
+        root = os.path.abspath(run)
+        rest = [rel(x) if isinstance(x, str) and os.path.isabs(x) and x.startswith(root) else x for x in rest]  # work dir, palette
         out.append({"id": j["id"], "scene": j["scene"], "blend": blend, "script": script, "args": rest,
                     "frames_out": j["outputs"][0]})
     return out
@@ -77,6 +78,9 @@ def pack(run, jobs, dst):
             t.add(os.path.join(REPO, d), arcname=d, filter=lambda ti: None if "__pycache__" in ti.name else ti)
         for s in sorted({j["scene"] for j in jobs}):
             t.add(os.path.join(run, "work", s, "fx"), arcname=f"run/work/{s}/fx")
+        pal = os.path.join(run, "look", "palette.json")
+        if os.path.isfile(pal):
+            t.add(pal, arcname="run/look/palette.json")
         js = os.path.join(os.path.dirname(dst), "batch_jobs.json")
         json.dump(jobs, open(js, "w", encoding="utf-8"))
         t.add(js, arcname="batch_jobs.json")

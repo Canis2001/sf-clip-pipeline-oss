@@ -82,7 +82,12 @@ for ob in sc.objects:
 # --planet real: realistic planet (ocean, clouds, city lights, atmosphere) behind cel-shaded ships
 if H.opt(argv, "--planet", 1, "toon") == "real":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import planet_real
-    planet_real.apply(sc)
+    _pj_path = H.opt(argv, "--planet-json", 1, "-")   # colours measured from the reference (harness/palette.py)
+    _pov = None
+    if _pj_path not in ("-", "") and os.path.isfile(_pj_path):
+        import json as _json
+        _pov = {k: (tuple(v) if isinstance(v, list) else v) for k, v in _json.load(open(_pj_path, encoding="utf-8")).get("planet", {}).items()}
+    planet_real.apply(sc, _pov)
 
 # flat, saturated glows (anime beams / engines): just emission colour, no physical intensity
 for name, col, st in (("beam_core", (1.0, 1.0, 0.85), 6), ("engine", srgb((120, 200, 255)), 4), ("spinal_glow", srgb((255, 170, 80)), 4), ("spark", srgb((255, 200, 90)), 6)):
