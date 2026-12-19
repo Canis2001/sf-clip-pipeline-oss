@@ -51,6 +51,9 @@ class Motion:
             fwd = norm(sub(self.pos(tgt, t - lag + 0.05, depth + 1), self.pos(tgt, t - lag - 0.05, depth + 1)))
             side = norm(cross(fwd, [0, 0, 1]))
             up = norm(cross(side, fwd))
+            if path.get("formation"):  # offset in the leader's own frame: the formation turns with it
+                o = path.get("offset", [0, 0, 0])
+                p = add(self.pos(tgt, t - lag, depth + 1), add(add(mul(side, o[0]), mul(fwd, o[1])), mul(up, o[2])))
             orb = path.get("orbit")
             if orb:
                 ang = 2 * math.pi * t / orb["period_s"] + math.radians(orb.get("phase_deg", 0))

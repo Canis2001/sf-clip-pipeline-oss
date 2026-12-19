@@ -32,9 +32,14 @@ for pre, proxy in (("yellow", yellow_proxy), ("blue", blue_proxy)):
     proxy.hide_render = True; proxy.display_type = "WIRE"
     proxy["hero_size"] = s
 # escorts and other extra ships in the shotlist (esc1, esc2, ...): a copy of the yellow hull at the proxy's size, same faction
-for proxy in [o for o in sc.objects if o.type == "MESH" and o.name.lower().startswith(("esc", "wing", "fighter"))]:
+import re
+def _faction(name):  # yellow2 / blue_3 -> that side's hull; esc / wing / fighter -> the yellow side
+    m = re.match(r"^(yellow|blue)[_\-]?\d+$", name.lower())
+    return m.group(1) if m else ("yellow" if name.lower().startswith(("esc", "wing", "fighter")) else None)
+for proxy in [o for o in sc.objects if o.type == "MESH" and _faction(o.name)]:
     s = max(proxy.dimensions)
-    for n in ("yellow_hero", "yellow_engine_glow"):
+    fac = _faction(proxy.name)
+    for n in (f"{fac}_hero", f"{fac}_engine_glow"):
         if n in ships:
             c = ships[n].copy(); c.animation_data_clear(); col.objects.link(c); c.name = f"{proxy.name}_{n}"
             c.parent = proxy; c.matrix_parent_inverse = Matrix.Identity(4)

@@ -56,6 +56,49 @@ def motion_paths(kind, dur, att, tgt, others=(), speed=120.0):
     return P
 
 
+FORMATIONS = {  # member k (1..n-1) -> offset from the leader in leader sizes: [side, along travel, up]
+    "line": lambda k: [(-1) ** k * 2.2 * ((k + 1) // 2), -0.4 * ((k + 1) // 2), 0.15 * k],      # line abreast
+    "column": lambda k: [0.25 * (-1) ** k, -2.6 * k, 0.2 * k],                                # line ahead
+    "wedge": lambda k: [(-1) ** k * 1.8 * ((k + 1) // 2), -1.6 * ((k + 1) // 2), 0.1 * k],    # V behind the leader
+    "echelon": lambda k: [1.6 * k, -1.4 * k, 0.1 * k],
+}
+
+
+def fleets(acts):
+    """{"yellow": {"fleet": 5, "formation": "line"}} -> members yellow, yellow2..yellow5. Returns {leader: [members]}
+    and adds the members to `acts` (same shape and size as the leader; merge gives them the leader's hull)."""
+    out = {}
+    for a, v in list(acts.items()):
+        n = int(v.get("fleet", 1) or 1)
+        out[a] = [a] + [f"{a}{k + 1}" for k in range(1, n)]
+        for m in out[a][1:]:
+            acts.setdefault(m, {k: v[k] for k in ("shape", "size", "color", "bank") if k in v})
+    return out
+
+
+def member_paths(fl, acts, leaders):
+    """Members fly in formation with their leader (rigid offset, no lag), whatever the leader does."""
+    P = {}
+    for lead in leaders:
+        ms = fl.get(lead, [lead])
+        kind = acts.get(lead, {}).get("formation", "line")
+        s = float(acts.get(lead, {}).get("size", 30)) * float(acts.get(lead, {}).get("spacing", 1.0))
+        for k, m in enumerate(ms[1:], start=1):
+            o = FORMATIONS.get(kind, FORMATIONS["line"])(k)
+            P[m] = {"type": "pursuit", "target": lead, "lag_s": 0.0, "offset": [round(o[0] * s, 1), round(o[1] * s, 1), round(o[2] * s, 1)],
+                    "formation": True}
+    return P
+
+
+def volley(e, fl, t0, stagger=0.07):
+    """One volley event -> a shot from every ship of the firing fleet, at the ships of the target fleet in turn."""
+    src, dst = fl.get(e["from"], [e["from"]]), fl.get(e["to"], [e["to"]])
+    out = []
+    for k, a in enumerate(src):
+        out.append({"t": round(t0 + stagger * k, 3), "from": a, "to": dst[k % len(dst)]})
+    return out
+
+
 def _match_camera(tr, fps_out):
     """Reference camera (rotation per frame at the origin + lens) -> baked frames."""
     from .tracks import z_up
@@ -68,7 +111,8 @@ def _match_camera(tr, fps_out):
 
 
 def to_clip(features, run, fps=24, res=(1920, 1080)):
-    acts = features.get("actors", {})
+    acts = dict(features.get("actors", {}))
+    fl = fleets(acts)
     scenes = []
     for c in features["cuts"]:
         dur = round(max(1.0, c["end"] - c["start"]), 3)
@@ -76,6 +120,7 @@ def to_clip(features, run, fps=24, res=(1920, 1080)):
         att = c.get("attacker")
         others = [a for a in c.get("with", []) if a not in (tgt, att)]
         used = [a for a in [tgt, att, *others] if a]
+        used += [m for a in list(used) for m in fl.get(a, [a])[1:] if m not in used]  # a fleet comes with its leader
         actors = {a: {k: v for k, v in acts.get(a, {"shape": "ship", "size": 30}).items() if k in ("shape", "size", "color", "bank")}
                   for a in used}
         for a, v in acts.items():  # planets and other scenery appear in every cut
@@ -92,8 +137,12 @@ def to_clip(features, run, fps=24, res=(1920, 1080)):
             sl["duration_s"] = dur = round((tr["frames"] - 1) / tr["fps"], 3)
         else:
             sl["paths"].update(motion_paths(c.get("motion", "pursuit"), dur, att, tgt, others))
+            sl["paths"].update(member_paths(fl, acts, [a for a in (tgt, att, *others) if a]))
         for e in c.get("events", []):
-            if e.get("type", "fire") == "fire" and e.get("from") in sl["actors"] and e.get("to") in sl["actors"]:
+            if e.get("type") == "volley" and e.get("from") in sl["actors"] and e.get("to") in sl["actors"]:
+                t0 = max(0.0, min(dur, e["t"] - c["start"] if e["t"] >= c["start"] else e["t"]))
+                sl["fire"] += [f for f in volley(e, fl, t0) if f["t"] < dur]
+            elif e.get("type", "fire") == "fire" and e.get("from") in sl["actors"] and e.get("to") in sl["actors"]:
                 sl["fire"].append({"t": round(max(0.0, min(dur, e["t"] - c["start"] if e["t"] >= c["start"] else e["t"])), 3),
                                    "from": e["from"], "to": e["to"]})
         cam = None

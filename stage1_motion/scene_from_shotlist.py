@@ -35,6 +35,8 @@ def pos(name, t):
         fwd = (pos(tgt, t - lag + 0.05) - pos(tgt, t - lag - 0.05)); fwd = fwd.normalized() if fwd.length > 1e-6 else Vector((0, 1, 0))
         side = fwd.cross(Vector((0, 0, 1))); side = side.normalized() if side.length > 1e-6 else Vector((1, 0, 0))
         up = side.cross(fwd).normalized()
+        if path.get("formation"):  # offset in the leader's own frame (harness.sketch does the same)
+            o = path.get("offset", (0, 0, 0)); base = pos(tgt, t - lag) + side * o[0] + fwd * o[1] + up * o[2]
         orb = path.get("orbit")
         if orb:
             ang = 2 * math.pi * t / orb["period_s"] + math.radians(orb.get("phase_deg", 0))
