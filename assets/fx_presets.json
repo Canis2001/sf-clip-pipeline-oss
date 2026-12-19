@@ -2,8 +2,8 @@
  "_doc": "エフェクトのつまみ。effects.py --fx-preset <名前> で選ぶ（既定 default）。名前に無い値は default のまま。監督(OpenClaw)は scene_plan.json の fx_preset と fx_overrides でここを選び・上書きする。大きさは青い艦の全長=1 の単位、時間はコマ数(24fps)。",
  "default": {
   "beam": {
-   "core_width": 0.3,
-   "sheath_width": 1.2,
+   "core_width": 0.4,
+   "sheath_width": 1.8,
    "core_color": [
     1.0,
     0.92,

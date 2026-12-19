@@ -65,7 +65,9 @@ one = G.new("ShaderNodeMath"); one.operation = "SUBTRACT"; one.inputs[0].default
 ge = G.new("ShaderNodeEmission"); ge.inputs["Color"].default_value = (*FX["beam"]["sheath_color"], 1); ge.inputs["Strength"].default_value = FX["beam"]["sheath_strength"]
 tr = G.new("ShaderNodeBsdfTransparent"); mx = G.new("ShaderNodeMixShader")
 link(gnt, one.outputs[0], mx.inputs["Fac"]); link(gnt, tr.outputs["BSDF"], mx.inputs[1]); link(gnt, ge.outputs["Emission"], mx.inputs[2])
-link(gnt, mx.outputs["Shader"], go.inputs["Surface"]); gm.blend_method = "BLEND" if hasattr(gm, "blend_method") else None
+link(gnt, mx.outputs["Shader"], go.inputs["Surface"])
+if hasattr(gm, "surface_render_method"): gm.surface_render_method = "BLENDED"   # EEVEE Next: see-through glow, not a solid tube
+elif hasattr(gm, "blend_method"): gm.blend_method = "BLEND"
 beams = [o for o in sc.objects if o.name.startswith("beam_") and o.type == "MESH"]
 for b in beams:
     sheath = b.copy(); sheath.data = b.data.copy(); sheath.name = b.name + "_sheath"; sc.collection.objects.link(sheath)
@@ -76,6 +78,10 @@ for b in beams:
     b.data.materials.clear(); b.data.materials.append(core)
     for v in b.data.vertices: v.co.x *= FX["beam"]["core_width"]; v.co.y *= FX["beam"]["core_width"]           # core: thin white-hot line
     for o in (b, sheath): o.visible_shadow = False
+    # the sheath is parented (follows the beam) but hide_render does not inherit: copy the beam's on/off keys
+    for fc in [f for f in H.fcurves_of(b) if f.data_path == "hide_render"]:
+        for kp in fc.keyframe_points:
+            sheath.hide_render = kp.co[1] > 0.5; sheath.keyframe_insert("hide_render", frame=int(kp.co[0]))
 print("FX_BEAMS", len(beams))
 
 # ---- final hit: fireball + debris at the last beam's impact; camera shake on the shot that sees it
