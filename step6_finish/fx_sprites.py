@@ -67,10 +67,28 @@ def ease(x):
     return 1 - (1 - min(max(x, 0.0), 1.0)) ** 3
 
 
+def spike(img, c, ang, r0, r1, w, col, a=1.0):
+    """A tapered flame streak from radius r0 to r1 (a thin kite), for the burst's radial spikes and debris trails."""
+    d = np.array([math.cos(ang), math.sin(ang)]); n = np.array([-d[1], d[0]])
+    p0, p1 = np.array(c) + d * r0, np.array(c) + d * r1
+    pts = [p0 + n * w * 0.25, p0 + d * (r1 - r0) * 0.3 + n * w, p1, p0 + d * (r1 - r0) * 0.3 - n * w, p0 - n * w * 0.25]
+    m = np.zeros(img.shape[:2], np.uint8)
+    cv2.fillPoly(m, [np.array([[q[0] * SS, q[1] * SS] for q in pts], np.int32)], 255, cv2.LINE_AA)
+    k = (m.astype(np.float32) / 255 * a)[..., None]
+    img[..., :3] = img[..., :3] * (1 - k) + np.array(col, np.float32) * k
+    img[..., 3:] = img[..., 3:] * (1 - k) + k
+
+
 def explosion():
-    """Flash -> fireball that swallows the ship -> it cools into dark smoke from the outside in and thins away."""
+    """Flash -> a lumpy fireball (many small cumulus lobes with red rims, hot core) that swallows the ship, radial
+    flame spikes and flying debris with burning trails, behind it a darker irregular smoke cloud; it cools into smoke
+    from the outside in and thins away. (Layering learned from a high-detail AI re-render of our own mock.)"""
     c0 = np.array([S / 2, S / 2])
-    lobes = [(rng.uniform(0, 2 * math.pi), rng.uniform(0.25, 0.5), rng.uniform(0.45, 0.75)) for _ in range(9)]
+    lobes = [(rng.uniform(0, 2 * math.pi), rng.uniform(0.35, 0.75), rng.uniform(0.22, 0.42)) for _ in range(22)]
+    inner = [(rng.uniform(0, 2 * math.pi), rng.uniform(0.0, 0.4), rng.uniform(0.25, 0.4)) for _ in range(8)]
+    smoke_l = [(rng.uniform(0, 2 * math.pi), rng.uniform(0.55, 0.95), rng.uniform(0.25, 0.45)) for _ in range(16)]
+    spikes = [(rng.uniform(0, 2 * math.pi), rng.uniform(0.8, 1.3), rng.uniform(0.03, 0.055)) for _ in range(14)]
+    debris = [(rng.uniform(0, 2 * math.pi), rng.uniform(0.6, 1.0), rng.uniform(0.008, 0.016)) for _ in range(10)]
     for i in range(N):
         t = i / (N - 1)
         img = canvas()
@@ -82,19 +100,39 @@ def explosion():
         cool = min(max((t - 0.30) / 0.55, 0), 1)          # 0 hot ... 1 all smoke
         fade = 1 - min(max((t - 0.78) / 0.22, 0), 1)      # thin away at the end
         rise = np.array([0, -S * 0.08 * t])
-        for ang, off, rr in lobes:                        # outer lobes: smoke first, then fire
+        for ang, off, rr in smoke_l:                      # dark smoke behind, wider than the fire
+            p = c0 + rise * 1.3 + np.array([math.cos(ang), math.sin(ang)]) * g * off * (0.8 + 0.4 * t)
+            puff(img, p, g * rr * (0.7 + 0.5 * t), (CHAR, SMOKE_LO, SMOKE_MID), a=fade * min(1.0, t * 4))
+        if t < 0.5:                                       # radial flame spikes, longest early
+            u = t / 0.5
+            for ang, ln, w in spikes:
+                spike(img, c0, ang, g * 0.5, g * ln * (1.0 + 0.6 * ease(u)), S * w * (1 - u), ORANGE, a=1 - u)
+                spike(img, c0, ang, g * 0.5, g * ln * (0.85 + 0.5 * ease(u)), S * w * 0.5 * (1 - u), YELLOW, a=1 - u)
+        for ang, sp, sz in debris:                        # debris: dark chunks with a burning trail
+            d = g * (0.6 + 1.4 * sp * ease(t))
+            q = c0 + np.array([math.cos(ang), math.sin(ang)]) * d
+            if t < 0.8 and d < S * 0.49:
+                spike(img, c0, ang, d * 0.55, d, S * sz * 1.4, ORANGE, a=(1 - t) * 0.9)
+                disc(img, q, S * sz, CHAR, fade)
+        for ang, off, rr in lobes:                        # outer lobes: smoke first, then fire bands
             p = c0 + rise + np.array([math.cos(ang), math.sin(ang)]) * g * off
             r = g * rr
             puff(img, p, r, (SMOKE_LO, SMOKE_MID, SMOKE_HI), a=fade)
             if cool < 0.85:
                 hot = 1 - cool
-                disc(img, p, r * 0.9 * hot, RED, fade)
-                disc(img, p, r * 0.7 * hot, ORANGE, fade)
-        core = g * 0.75 * (1 - cool) ** 1.3               # core bands shrink as it cools
+                disc(img, p, r * 0.95 * hot, RED, fade)
+                disc(img, p, r * 0.78 * hot, ORANGE, fade)
+                disc(img, p, r * 0.45 * hot ** 1.5, YELLOW, fade)
+        for ang, off, rr in inner:                        # hot inner lobes
+            p = c0 + rise + np.array([math.cos(ang), math.sin(ang)]) * g * off
+            r = g * rr * (1 - cool) ** 1.2
+            if r > 1:
+                disc(img, p, r, ORANGE, fade)
+                disc(img, p, r * 0.7, YELLOW, fade)
+        core = g * 0.55 * (1 - cool) ** 1.3               # core bands shrink as it cools
         if core > 1:
-            disc(img, c0 + rise, core, ORANGE, fade)
-            disc(img, c0 + rise, core * 0.72, YELLOW, fade)
-            disc(img, c0 + rise, core * 0.40, WHITE, fade)
+            disc(img, c0 + rise, core, YELLOW, fade)
+            disc(img, c0 + rise, core * 0.6, WHITE, fade)
         save(img, i)
 
 
