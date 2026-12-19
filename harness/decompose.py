@@ -297,12 +297,22 @@ def decompose(run, clip, cfg_h):
             plan.setdefault("occlusion", {})[sid] = occ["savings"]
         from . import palette as PAL   # planet colours measured from the reference; the hash makes a new palette redo renders
         pal = PAL.load(run)
+        import hashlib as _hl, json as _js
         if pal:
-            import hashlib as _hl, json as _js
             occ_extra = {"planet": "real", "planet_json": "look/palette.json",
                          "palette": _hl.sha256(_js.dumps(pal["planet"], sort_keys=True).encode()).hexdigest()[:12]}
         else:
             occ_extra = {}
+        _pv = os.path.join(run, "look", "planet_views.json")   # photoreal stills per view (harness/planet_views.py)
+        if os.path.isfile(_pv):
+            _views = load_json(_pv).get("views", {})
+            _st = sorted(os.path.join(run, v["still"]) for v in _views.values()
+                         if v.get("method") == "still" and os.path.isfile(os.path.join(run, v.get("still", ""))))
+            if _st:
+                _h = _hl.sha256()
+                for f in _st:
+                    _h.update(open(f, "rb").read())
+                occ_extra = {"planet": "still", "planet_json": "look/planet_views.json", "palette": _h.hexdigest()[:12]}
         occ_args = {**occ_extra, "hide": occ["hidden"] if occ else {}, "skip_frames": occ["all_ships_hidden"] if False else [],
                     "hide_s": OC.arg_string(occ["hidden"]) if occ else "-", "skip_s": "-"}
         occj = add("scene.occlusion", f"occl:{sid}", needs=[fxj], scene=sid, outputs=[f"{w}/occlusion.json"],

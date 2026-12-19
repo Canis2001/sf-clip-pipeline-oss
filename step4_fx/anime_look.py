@@ -79,6 +79,11 @@ for ob in sc.objects:
         base = slot.material.name.rsplit(".", 1)[0] if slot.material.name.rsplit(".", 1)[-1].isdigit() else slot.material.name   # appended ships get ".001"
         if base in swap: slot.material = swap[base]
 
+# --planet still: photoreal stills chosen per phase and turned to the sun inside the shader (planet_still.py)
+if H.opt(argv, "--planet", 1, "toon") == "still":
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import planet_still
+    if not planet_still.apply(sc, H.opt(argv, "--planet-json", 1, "-")):
+        argv[argv.index("--planet") + 1] = "real"   # no still ready yet: the realistic procedural planet instead
 # --planet real: realistic planet (ocean, clouds, city lights, atmosphere) behind cel-shaded ships
 if H.opt(argv, "--planet", 1, "toon") == "real":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import planet_real

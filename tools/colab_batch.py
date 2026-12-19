@@ -38,7 +38,12 @@ def cgi(*args, timeout=900):
     argv = (["wsl", "env", "COLAB_SESSION=batch", "bash", script] if os.name == "nt"
             else ["env", "COLAB_SESSION=batch", "bash", script]) + list(args)
     r = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, creationflags=NOWIN)
-    return (r.stdout or "") + (r.stderr or "")
+    out = (r.stdout or "") + (r.stderr or "")
+    if args and args[0] in ("new", "stop"):
+        from colab_ledger import record
+        record(args[0], "batch", args[1] if args[0] == "new" and len(args) > 1 else None,
+               ok=("W_OK" in out) if args[0] == "new" else True, note=out.strip()[-160:])
+    return out
 
 
 def log(msg):
@@ -79,9 +84,12 @@ def pack(run, jobs, dst):
             t.add(os.path.join(REPO, d), arcname=d, filter=lambda ti: None if "__pycache__" in ti.name else ti)
         for s in sorted({j["scene"] for j in jobs}):
             t.add(os.path.join(run, "work", s, "fx"), arcname=f"run/work/{s}/fx")
-        pal = os.path.join(run, "look", "palette.json")
-        if os.path.isfile(pal):
-            t.add(pal, arcname="run/look/palette.json")
+        for f in ["palette.json", "planet_views.json"]:   # look inputs the render scripts read
+            if os.path.isfile(os.path.join(run, "look", f)):
+                t.add(os.path.join(run, "look", f), arcname=f"run/look/{f}")
+        import glob as _g
+        for f in _g.glob(os.path.join(run, "look", "planet", "*", "still.png")):
+            t.add(f, arcname="run/" + os.path.relpath(f, run).replace("\\", "/"))
         js = os.path.join(os.path.dirname(dst), "batch_jobs.json")
         json.dump(jobs, open(js, "w", encoding="utf-8"))
         t.add(js, arcname="batch_jobs.json")
@@ -108,6 +116,10 @@ def main():
     pack(run, jobs, tgz)
     log(f"packed {os.path.getsize(tgz) / 1e6:.1f} MB")
     started = False
+    from colab_ledger import open_sessions
+    for s_ in open_sessions():  # a runtime this harness started and never released: release it before asking again
+        log(f"releasing a runtime left open since {s_['time']}: {s_['session']}")
+        cgi("stop", timeout=300)
     try:
         for k in range(a.retries):  # Colab answers 503 when it has no GPU of that kind free: wait and ask again
             out = cgi("new", a.gpu, timeout=600)

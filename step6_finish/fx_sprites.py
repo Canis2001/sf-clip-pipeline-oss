@@ -28,6 +28,15 @@ rng = np.random.default_rng(opt("--seed", 1))
 # palette (sRGB, BGR order for OpenCV): cel bands
 WHITE, YELLOW, ORANGE, RED = (235, 250, 255), (90, 225, 255), (40, 140, 255), (30, 60, 200)
 SMOKE_HI, SMOKE_MID, SMOKE_LO, CHAR = (150, 145, 148), (95, 90, 95), (55, 50, 56), (18, 16, 18)
+# --fit <json>: fire colour gain per channel (RGB) and smoke amount measured against a target (harness/target_loop.py)
+SMOKE_GAIN = 1.0
+if "--fit" in sys.argv:
+    import json
+    _f = json.load(open(sys.argv[sys.argv.index("--fit") + 1], encoding="utf-8"))
+    _g = _f.get("fire_gain", [1, 1, 1])  # r, g, b
+    _bgr = (_g[2], _g[1], _g[0])
+    YELLOW, ORANGE, RED = [tuple(min(255.0, c * k) for c, k in zip(col, _bgr)) for col in (YELLOW, ORANGE, RED)]
+    SMOKE_GAIN = float(_f.get("smoke_gain", 1.0))
 
 
 def canvas():
@@ -102,7 +111,7 @@ def explosion():
         rise = np.array([0, -S * 0.08 * t])
         for ang, off, rr in smoke_l:                      # dark smoke behind, wider than the fire
             p = c0 + rise * 1.3 + np.array([math.cos(ang), math.sin(ang)]) * g * off * (0.8 + 0.4 * t)
-            puff(img, p, g * rr * (0.7 + 0.5 * t), (CHAR, SMOKE_LO, SMOKE_MID), a=fade * min(1.0, t * 4))
+            puff(img, p, g * rr * (0.7 + 0.5 * t) * SMOKE_GAIN ** 0.5, (CHAR, SMOKE_LO, SMOKE_MID), a=fade * min(1.0, t * 4))
         if t < 0.5:                                       # radial flame spikes, longest early
             u = t / 0.5
             for ang, ln, w in spikes:
@@ -152,7 +161,7 @@ def smoke():
                 continue
             u = age / life
             p = c0 + np.array([S * (-0.26 * u + wob * 0.10 * u + 0.05 * math.sin(u * 5 + ph)), -S * (0.36 * u + 0.04 * math.sin(u * 4 + ph))]) + jit * S * u
-            r = S * (0.05 + 0.13 * u ** 0.7) * sz
+            r = S * (0.05 + 0.13 * u ** 0.7) * sz * SMOKE_GAIN ** 0.5
             a = min(1.0, age / 3) * (1 - u ** 2) * 0.95
             puff(img, p, r, (SMOKE_LO, SMOKE_MID, SMOKE_HI), a=a)
         fl = 0.55 + 0.45 * math.sin(i * 1.7) * math.sin(i * 0.63 + 1.1)       # flicker

@@ -196,6 +196,9 @@ def make_sprites(path, kind, tools, fps=24, log=print):
     if tools.get("pylib"):
         env["PYTHONPATH"] = tools["pylib"] + os.pathsep + env.get("PYTHONPATH", "")
     cmd = [tools["python"], os.path.join(REPO, "step6_finish", "fx_sprites.py"), kind, path]
+    fit = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(path)))), "look", "fx_fit.json")
+    if os.path.isfile(fit):  # colours / smoke fitted to an AI re-render target (harness/target_loop.py)
+        cmd += ["--fit", fit]
     r = subprocess.run(cmd, capture_output=True, text=True, env=env, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     log(f"[fx] sprites {kind}: exit {r.returncode} {r.stdout.strip()[-120:]} {r.stderr.strip()[-300:]}")
     return r.returncode
