@@ -115,7 +115,7 @@ def to_clip(features, run, fps=24, res=(1920, 1080)):
     fl = fleets(acts)
     scenes = []
     for c in features["cuts"]:
-        dur = round(max(1.0, c["end"] - c["start"]), 3)
+        dur = round(max(0.25, c["end"] - c["start"]), 3)  # a reference flash cut of half a second stays half a second
         tgt = c.get("target") or next((a for a, v in acts.items() if v.get("shape", "ship") == "ship"), None)
         att = c.get("attacker")
         others = [a for a in c.get("with", []) if a not in (tgt, att)]
@@ -145,6 +145,8 @@ def to_clip(features, run, fps=24, res=(1920, 1080)):
             elif e.get("type", "fire") == "fire" and e.get("from") in sl["actors"] and e.get("to") in sl["actors"]:
                 sl["fire"].append({"t": round(max(0.0, min(dur, e["t"] - c["start"] if e["t"] >= c["start"] else e["t"])), 3),
                                    "from": e["from"], "to": e["to"]})
+        # wide shots frame every ship of both fleets; close shots (over_shoulder, side, front) keep the leaders
+        wide = [a for a in (att, *others) if a] + [m for a in (tgt, att) if a for m in fl.get(a, [a])[1:]]
         cam = None
         if cam_kind == "match" and c.get("tracks"):
             cam = _match_camera(tr, fps)
@@ -155,11 +157,12 @@ def to_clip(features, run, fps=24, res=(1920, 1080)):
                 cam = {"type": "orbit", "target": tgt, "radius": 6 * float(actors[tgt].get("size", 30)), "height": 40,
                        "start_deg": 200, "deg_per_s": 15, "lens": 30}
             elif cam_kind == "fixed":
-                cam = {"type": "follow", "target": tgt, "with": [a for a in (att, *others) if a], "offset": [3, -8, 1.5],
+                cam = {"type": "follow", "target": tgt, "with": wide, "offset": [3, -8, 1.5],
                        "smooth_s": 3.0}  # a nearly locked-off camera that still keeps the ships in frame
             else:  # follow / side / front: the follow camera at one of camera.ANGLES
                 angle = {"side": "side_low", "front": "front_quarter"}.get(cam_kind, c.get("angle", "behind"))
-                cam = {"type": "follow", "target": tgt, "with": [a for a in (att, *others) if a], "angle": angle}
+                cam = {"type": "follow", "target": tgt, "angle": angle,
+                       "with": wide if cam_kind == "follow" else [a for a in (att, *others) if a]}
         sl["cameras"] = {"camera1": cam}  # one moving camera per reference cut; the switch table picks it
         sl["shots"] = [{"name": c.get("summary", f"cut {c['cut']}")[:40], "start": 0, "end": dur, "camera": "camera1"}]
         roles = {a: acts.get(a, {}).get("role", "hero" if a == tgt else "support") for a in used}
@@ -174,7 +177,7 @@ def to_clip(features, run, fps=24, res=(1920, 1080)):
         t += sc["shotlist"]["duration_s"]
     clip = {"version": 1, "title": features.get("title", "from reference"), "prompt": features.get("summary", ""),
             "look": {"style_pack": features.get("style_pack", "cel")},
-            "output": {"fps": fps, "resolution": list(res), "render_scale": 0.5, "upscale": 2},
+            "output": {"fps": fps, "resolution": list(res), "render_scale": 0.5, "upscale": features.get("upscale", 2)},
             "assets": features.get("assets", {}), "scenes": scenes, "finish": finish}
     return clip
 

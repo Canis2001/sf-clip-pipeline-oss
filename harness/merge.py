@@ -90,7 +90,7 @@ def comp_scene(run, job, tools, log=print):
         cur = f"[w{k}]"
     chain.append(f"{cur}format=yuv420p[v]")
     rc = _ff(tools, [*args, "-filter_complex", ";".join(chain), "-map", "[v]", "-frames:v", str(sc["frames"]), *ENC, out], log)
-    return f"{'+'.join(s['layer'] for s in sc['sources'])} + {len(ev)} edit-layer effects (exit {rc})"
+    return f"{'+'.join(s['layer'] for s in sc['sources'])} + {len(ev) + len(over)} edit-layer effects (exit {rc})"
 
 
 def probe_size(folder):

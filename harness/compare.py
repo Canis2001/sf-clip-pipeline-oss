@@ -268,10 +268,18 @@ def calibrate(run, rows):
     return cal
 
 
-def _ratio(rows, k):
-    rs = [(r["reference"].get(k), r["ours"].get(k)) for r in rows]
-    rs = [(a, b) for a, b in rs if a and b]
-    return (sum(a for a, _ in rs) / len(rs)) / (sum(b for _, b in rs) / len(rs)) if rs else None
+def _ratio(rows, k, missing=None):
+    """Median over cuts of reference / ours (one big fireball must not outvote every cut that has no light at all).
+    `missing`: what ours counts as when the reference has the number and ours has none."""
+    rs = []
+    for r in rows:
+        a, b = r["reference"].get(k), r["ours"].get(k)
+        if a and not b and missing:
+            b = missing
+        if a and b:
+            rs.append(a / b)
+    rs.sort()
+    return rs[len(rs) // 2] if rs else None
 
 
 def feedback(run, rows):
@@ -281,8 +289,14 @@ def feedback(run, rows):
     cp = os.path.join(run, "reference", "calibration.json")
     prev = load_json(cp) if os.path.exists(cp) else {}
     clamp = lambda v, a, b: max(a, min(b, v))
-    out = {}
-    fa = _ratio(rows, "flash_area")
+    res = os.path.join(run, "edit", "final.mp4")
+    made = round(os.path.getmtime(res), 1) if os.path.exists(res) else None
+    if made is not None and prev.get("fed_from") == made:  # one step per video: comparing the same video again changes nothing
+        return {k: prev[k] for k in ("flash_scale", "grade_contrast", "fed_from") if k in prev}
+    out = {"fed_from": made}
+    fa = _ratio(rows, "flash_area", missing=0.002)
+    if not fa and any(r["reference"].get("flash_area") and not r["ours"].get("flashes_per_10s") for r in rows):
+        fa = 1.8 ** 2  # the reference flashes and nothing of ours even registers: grow by the largest step
     if fa:
         out["flash_scale"] = round(clamp(prev.get("flash_scale", 1.0) * clamp(math.sqrt(fa), 0.67, 1.8), 0.5, 4.0), 3)
     cr = _ratio(rows, "contrast")
