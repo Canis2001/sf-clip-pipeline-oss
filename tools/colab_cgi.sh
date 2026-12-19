@@ -37,6 +37,8 @@ upvideo) up "$2" || exit 1; ex "import subprocess
 cmd = \"cd /content/w && rm -rf vin vup && mkdir -p vin && ffmpeg -loglevel error -i $(basename "$2") vin/%04d.png && pip -q install spandrel && python step5_upscale/upscale.py vin vup --scale ${3:-2} >> job.log 2>&1 && echo VIDEO_UP_DONE >> job.log\"
 subprocess.Popen([\"bash\", \"-c\", \"nohup bash -c \x27\" + cmd + \"\x27 >> /content/w/job.log 2>&1 &\"])
 print(\"UPVIDEO_LAUNCHED\")" ;;
+put) up "$2" ;;   # upload one file to /content/w/<name>
+run) ex "import subprocess; subprocess.Popen(['bash','-c','nohup bash /content/w/$2 > /dev/null 2>&1 &'], cwd='/content/w'); print('RUN_LAUNCHED $2')" ;;
 status) ex "import subprocess; print(subprocess.run('tail -n ${2:-25} /content/w/job.log; ls /content/w/out/fx/frames 2>/dev/null | wc -l', shell=True, capture_output=True, text=True).stdout)" ;;
 get) # downloads can stop short with a "Downloaded" message (24.9 of 32.8 MB, 2026-12-17): split into 8 MB parts, check sha256
   P=/content/w/_parts; ex "import subprocess; print(subprocess.run('rm -rf $P && mkdir -p $P && split -b 8M -d /content/w/$2 $P/p && ls $P && sha256sum /content/w/$2', shell=True, capture_output=True, text=True).stdout)" > /tmp/cgi_parts.txt
