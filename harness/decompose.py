@@ -185,9 +185,12 @@ def decompose(run, clip, cfg_h):
         tg, cal = P.targets_for(run, ci)
         if tg and look.get("pace", True):
             notes = P.beats(sl, tg.get("flashes_per_10s"), cal.get("flashes_per_10s", 1.0))
-            if tg.get("image_motion") and isinstance(sl.get("shots"), list):
-                sl, more = P.pace(sl, tg["image_motion"], cal.get("image_motion", 1.0), fps)
-                notes += more
+            if isinstance(sl.get("shots"), list):
+                notes += P.frame_size(sl, tg.get("subject"), cal.get("subject", 1.0), fps)
+                notes += P.backdrop(sl, tg.get("fill"), tg.get("subject"), fps, cal=cal.get("fill", 1.0))
+                if tg.get("image_motion"):
+                    sl, more = P.pace(sl, tg["image_motion"], cal.get("image_motion", 1.0), fps)
+                    notes += more
             for note in notes:
                 print(f"pace {sid}: {note}")
         sl = K.bake(sl)  # over_shoulder / follow / auto lens -> per-frame numbers, same for sketch and Blender

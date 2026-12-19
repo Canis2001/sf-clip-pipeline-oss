@@ -186,6 +186,11 @@ def rig_frames(sl, name, n0, n1, fps=None):
     return out
 
 
+def _smoothed(frames):
+    smooth_jumps(frames)
+    return frames
+
+
 def bake(sl, fps=None):
     """Shot list with smart shots and rig cameras replaced by camera type "baked" (per-frame numbers inline)."""
     import copy
@@ -196,10 +201,11 @@ def bake(sl, fps=None):
             name = sh["camera"]
             c = sl["cameras"][name]
             sh["camera"] = {"type": "baked", "from": name, "rig": name,
-                            "frames": rig_frames(sl, name, int(round(sh["start"] * fps)), int(round(sh["end"] * fps)), fps),
+                            "frames": _smoothed(rig_frames(sl, name, int(round(sh["start"] * fps)), int(round(sh["end"] * fps)), fps)),
                             **({"shake": c["shake"]} if "shake" in c else {})}
     from .sketch import swing
     for i, frames in solve(sl, fps).items():
+        smooth_jumps(frames)
         c = out["shots"][i]["camera"]
         if c.get("swing_deg"):  # solved shots (follow / over the shoulder) get the same arc as in the sketch
             sh = out["shots"][i]
@@ -209,6 +215,31 @@ def bake(sl, fps=None):
         out["shots"][i]["camera"] = {"type": "baked", "frames": frames, "from": c["type"],
                                      **({"shake": c["shake"]} if "shake" in c else {})}
     return out
+
+
+def smooth_jumps(frames, factor=6.0, half=6):
+    """Inside one shot the camera never teleports: a step far above the shot's usual step (a solver flip, a pull-back
+    snapping in) is spread over the frames around it, so it reads as a fast move instead of a cut. Returns the count."""
+    import statistics
+    if len(frames) < 4:
+        return 0
+    steps = [math.dist(a["pos"], b["pos"]) for a, b in zip(frames, frames[1:])]
+    usual = statistics.median(steps)
+    floor = 1e-3 + 0.05 * statistics.median([math.dist(f["pos"], f["look_at"]) for f in frames])
+    fixed = 0
+    for i, s in enumerate(steps):
+        if s <= max(factor * usual, floor):
+            continue
+        a, b = max(0, i - half), min(len(frames) - 1, i + 1 + half)
+        A, B = frames[a], frames[b]
+        for j in range(a + 1, b):
+            u = (j - a) / (b - a)
+            u = u * u * (3 - 2 * u)
+            for k in ("pos", "look_at"):
+                frames[j][k] = [round(x + (y - x) * u, 3) for x, y in zip(A[k], B[k])]
+            frames[j]["lens"] = round(A["lens"] + (B["lens"] - A["lens"]) * u, 2)
+        fixed += 1
+    return fixed
 
 
 def baked_at(c, t, fps):

@@ -13,7 +13,7 @@ import os
 
 from .core import load_json
 
-GAINS = (1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0)
+GAINS = (1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0)
 SWING_PER_GAIN = 30.0  # degrees of arc per unit of gain above 1 (the search, not this, sets the amount)
 MIN_INSIDE = 0.9
 SENSOR_MM = 36.0
@@ -153,6 +153,139 @@ def beats(sl, target_per_10s, cal=1.0, margin_s=0.6, min_gap_s=0.45):
         added += 1
     sl["fire"] = fire
     return [f"fire {len(fire) - added} -> {len(fire)} (target {target_per_10s / max(cal, 1e-3):.1f} per 10 s)"] if added else []
+
+
+def predicted_size(sl, shot, subjects, fps=None, w=1920, h=1080):
+    """Predicted share of the frame covered by the subjects (each a disc of its size), averaged over the shot."""
+    from .sketch import Motion
+    fps = fps or sl.get("fps", 24)
+    m = Motion(sl)
+    n0, n1 = int(round(shot["start"] * fps)), int(round(shot["end"] * fps))
+    out = []
+    for fr in range(n0, max(n1, n0 + 1), 3):
+        t = fr / fps
+        cp, la, lens = m.camera(shot, t)
+        fpx = float(lens) / SENSOR_MM * w
+        s = 0.0
+        for a in subjects:
+            p = m.pos(a, t)
+            d = math.dist(cp, p) or 1e-3
+            r = float(sl["actors"][a].get("size", 20)) / 2 / d * fpx
+            s += min(math.pi * r * r / (w * h), 1.0)
+        out.append(s)
+    return sum(out) / len(out) if out else 0.0
+
+
+def _closer(sl, shot, cam, k):
+    """The same camera k times as far from what it frames (k < 1: closer)."""
+    from .sketch import Motion
+    c = dict(cam)
+    typ = c.get("type")
+    if typ in ("follow", "over_shoulder") and c.get("lens", "auto") == "auto":  # the lens refits: change what it fits to
+        c["fit"] = round(min(0.95, max(0.25, c.get("fit", 0.8) / k)), 3)
+    elif typ == "chase" or typ in ("follow", "over_shoulder", "track"):
+        if "offset" in c:
+            c["offset"] = [round(v * k, 2) for v in c["offset"]]
+    elif typ == "orbit":
+        c["radius"] = round(c["radius"] * k, 2)
+        c["height"] = round(c.get("height", 0) * k, 2)
+    elif typ in ("dolly", "fixed"):
+        m = Motion(sl)
+        subj = _subjects(sl, cam)
+
+        def centre(t):
+            ps = [m.pos(a, t) for a in subj]
+            return [sum(p[i] for p in ps) / len(ps) for i in range(3)]
+        if typ == "dolly":
+            a, b = centre(c.get("start", shot["start"])), centre(c.get("end", shot["end"]))
+            c["from"] = [round(a[i] + (c["from"][i] - a[i]) * k, 2) for i in range(3)]
+            c["to"] = [round(b[i] + (c["to"][i] - b[i]) * k, 2) for i in range(3)]
+        else:
+            a = centre((shot["start"] + shot["end"]) / 2)
+            c["pos"] = [round(a[i] + (c["pos"][i] - a[i]) * k, 2) for i in range(3)]
+    else:
+        return None
+    if c.get("lens") not in (None, "auto") and k != 1:
+        pass  # the lens stays: the camera moves, so the perspective changes as a real camera's would
+    return c
+
+
+def frame_size(sl, target, cal=1.0, fps=None):
+    """Bring the ships to the size they have in the reference (compare's `subject`) by moving each camera closer or
+    further along its own path, keeping both ships in the frame. Returns notes."""
+    if not target:
+        return []
+    want = target / max(cal, 1e-3)
+    notes = []
+    rig = sl.get("cameras")
+    for sh in sl["shots"]:
+        name = sh["camera"] if isinstance(sh["camera"], str) else None
+        cam = rig[name] if name else sh["camera"]
+        if cam.get("type") in ("keys", "baked") or cam.get("matched"):
+            continue
+        subj = _subjects(sl, cam)
+        base = predicted_size(sl, sh, subj, fps)
+        if base <= 0 or 0.6 * want <= base <= 1.7 * want:
+            continue
+        ks = (0.85, 0.7, 0.55, 0.45, 0.35, 0.28) if base < want else (1.2, 1.45, 1.75, 2.1, 2.6)
+        best = None
+        for k in ks:
+            c = _closer(sl, sh, cam, k)
+            if c is None:
+                break
+            trial = dict(sh)
+            if name:
+                sl["cameras"][name] = c
+            else:
+                trial["camera"] = c
+            size = predicted_size(sl, trial, subj, fps)
+            _, ins = predicted(sl, trial, subj, fps)
+            if name:
+                sl["cameras"][name] = cam
+            if ins < MIN_INSIDE:
+                break  # closer only loses them further
+            score = abs(math.log(max(size, 1e-6) / want))
+            if best is None or score < best[0]:
+                best = (score, k, c, size)
+        if best:
+            if name:
+                sl["cameras"][name] = best[2]
+            else:
+                sh["camera"] = best[2]
+            notes.append(f"{sh.get('name', '')}: ship size {base:.3f} -> {best[3]:.3f} (target {want:.3f}, distance x{best[1]})")
+    return notes
+
+
+def backdrop(sl, fill, subject, fps=None, w=1920, h=1080, cal=1.0):
+    """When the reference fills its frame with a planet behind the ships (fill well above the ships' own share),
+    put this scene's planet behind the ships in its longest shot, at the size that fills the same share."""
+    from .sketch import Motion
+    seen = (fill or 0) - (subject or 0)
+    want = seen / max(cal, 0.2)  # measured planet share per planned share, from the last compare
+    planets = [a for a, v in sl["actors"].items() if v.get("shape") == "planet" and a not in sl.get("paths", {})]
+    if seen < 0.15 or not planets or not sl.get("shots"):
+        return []
+    fps = fps or sl.get("fps", 24)
+    sh = max(sl["shots"], key=lambda s: s["end"] - s["start"])
+    m = Motion(sl)
+    t = (sh["start"] + sh["end"]) / 2
+    cp, la, lens = m.camera(sh, t)
+    d = [la[i] - cp[i] for i in range(3)]
+    n = math.sqrt(sum(v * v for v in d)) or 1.0
+    d = [v / n for v in d]
+    pl = planets[0]
+    R = float(sl["actors"][pl].get("size", 1800)) / 2
+    fpx = float(lens) / SENSOR_MM * w
+    # a disc of radius r px covers pi r^2 / (w h); half of it off-frame (the planet sits low, as a horizon) -> x2
+    r = math.sqrt(min(want, 0.9) * 2 * w * h / math.pi)
+    D = max(R * fpx / max(r, 1.0), n + 1.2 * R)
+    side = [d[1], -d[0], 0.0]
+    pos = [cp[i] + d[i] * D for i in range(3)]
+    pos[2] -= 0.75 * r / fpx * D  # lower: the ships fly above its limb
+    pos = [round(pos[i] + side[i] * 0.2 * R, 1) for i in range(3)]
+    sl["actors"][pl] = {**sl["actors"][pl], "pos": pos}
+    sl["backdrop_fill"] = round(min(want, 0.9), 3)
+    return [f"{pl} behind the ships in {sh.get('name', '')} (reference {seen:.2f}, planned {min(want, 0.9):.2f})"]
 
 
 def targets_for(run, scene_index):

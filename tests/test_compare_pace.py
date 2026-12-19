@@ -104,5 +104,25 @@ class Compare(unittest.TestCase):
         self.assertEqual(same["count"], 0, same["cuts"][0])
 
 
+class Continuity(unittest.TestCase):
+    def test_a_teleport_inside_a_shot_becomes_a_move(self):
+        from harness import camera
+        fr = [{"f": i, "pos": [float(i), 0.0, 0.0], "look_at": [i, 100.0, 0.0], "lens": 40.0} for i in range(40)]
+        for f in fr[20:]:
+            f["pos"] = [f["pos"][0] + 100.0, 0.0, 0.0]
+        self.assertEqual(camera.smooth_jumps(fr), 1)
+        steps = [abs(b["pos"][0] - a["pos"][0]) for a, b in zip(fr, fr[1:])]
+        self.assertLess(max(steps), 30.0)
+        self.assertEqual(fr[0]["pos"][0], 0.0)
+        self.assertEqual(fr[-1]["pos"][0], 139.0)
+
+    def test_steady_motion_is_untouched(self):
+        from harness import camera
+        fr = [{"f": i, "pos": [3.0 * i, 0.0, 0.0], "look_at": [0.0, 100.0, 0.0], "lens": 40.0} for i in range(30)]
+        before = copy.deepcopy(fr)
+        self.assertEqual(camera.smooth_jumps(fr), 0)
+        self.assertEqual(fr, before)
+
+
 if __name__ == "__main__":
     unittest.main()

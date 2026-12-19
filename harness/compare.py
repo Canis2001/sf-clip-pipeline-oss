@@ -199,14 +199,14 @@ def calibrate(run, rows):
     """measured / predicted picture motion of this run (harness.pace predicts from the shot lists), so the next
     decompose turns the reference's measured motion into prediction units. Saved to reference/calibration.json."""
     import glob
-    from .pace import predicted, _subjects
+    from .pace import predicted, predicted_size, _subjects
     sls = sorted(glob.glob(os.path.join(run, "scenes", "*", "shotlist.json")))
     res = os.path.join(run, "edit", "final.mp4")
     if os.path.exists(res) and any(os.path.getmtime(p) > os.path.getmtime(res) for p in sls):
         return None  # re-planned since that video was made: these shot lists did not make it
     if not sls:
         return None
-    pred, fires, secs = [], 0, 0.0
+    pred, size, fires, secs = [], [], 0, 0.0
     for p in sls:
         sl = load_json(p)
         fires += len(sl.get("fire") or [])
@@ -215,6 +215,7 @@ def calibrate(run, rows):
             cam = sh["camera"] if isinstance(sh["camera"], dict) else sl.get("cameras", {}).get(sh["camera"], {})
             try:
                 pred.append(predicted(sl, sh, _subjects(sl, cam))[0])
+                size.append(predicted_size(sl, sh, _subjects(sl, cam)))
             except Exception:
                 pass
     meas = [r["ours"].get("image_motion") for r in rows if r["ours"].get("image_motion") is not None]
@@ -223,6 +224,17 @@ def calibrate(run, rows):
     cal = {"image_motion": round((sum(meas) / len(meas)) / (sum(pred) / len(pred)), 3),
            "measured": round(sum(meas) / len(meas), 2), "predicted": round(sum(pred) / len(pred), 2)}
     fl = [r["ours"].get("flashes_per_10s") for r in rows if r["ours"].get("flashes_per_10s") is not None]
+    bf = []  # planet share measured / planned, per scene that placed a backdrop (scene i <-> cut i + 1)
+    for i, p in enumerate(sls):
+        plan_ = load_json(p).get("backdrop_fill")
+        row = next((r for r in rows if r["cut"] == i + 1), None)
+        if plan_ and row:
+            bf.append(max(0.0, row["ours"]["fill"] - row["ours"]["subject"]) / plan_)
+    if bf:
+        cal["fill"] = round(sum(bf) / len(bf), 3)
+    sb = [r["ours"].get("subject") for r in rows if r["ours"].get("subject") is not None]
+    if size and sb and sum(size) > 0:  # measured ship share per predicted disc share
+        cal["subject"] = round((sum(sb) / len(sb)) / (sum(size) / len(size)), 3)
     if fires and secs and fl:  # measured light beats per planned shot (thin beams far away barely register)
         cal["flashes_per_10s"] = round(max(0.15, (sum(fl) / len(fl)) / (10 * fires / secs)), 3)
     save_json(os.path.join(run, "reference", "calibration.json"), cal)
