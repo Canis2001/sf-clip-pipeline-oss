@@ -82,7 +82,8 @@ def comp_scene(run, job, tools, log=print):
         px = max(2, int(e["size"] * W) // 2 * 2)
         tr = e.get("track") or [[e["t"], e["x"], e["y"], 0]]
         x_ = _lerp_expr([(p[0], p[1] * W - px / 2) for p in tr])
-        y_ = _lerp_expr([(p[0], p[2] * H - px * 0.62) for p in tr])  # the wound sits low in the sprite
+        ay = ANCHOR_Y.get(e["type"], 0.5)  # where the hit point sits in the sprite (smoke pours from low in it)
+        y_ = _lerp_expr([(p[0], p[2] * H - px * ay) for p in tr])
         chain.append(f"[{j}:v]format=rgba,scale={px}:{px},setpts=PTS-STARTPTS+{e['t']}/TB[o{k}];"
                      f"{cur}[o{k}]overlay=x='{x_}':y='{y_}':eval=frame:eof_action=pass:"
                      f"enable='between(t,{e['t']},{e['t'] + e['dur']})'[w{k}]")
@@ -133,6 +134,9 @@ def _lerp_expr(pts):
         dt = max(t1 - t0, 1e-3)
         expr = f"if(lt(t,{t1:.3f}),{v0:.1f}+({v1 - v0:.1f})*(t-{t0:.3f})/{dt:.3f},{expr})"
     return f"if(lt(t,{pts[0][0]:.3f}),{pts[0][1]:.1f},{expr})"
+
+
+ANCHOR_Y = {"smoke": 0.62, "explosion": 0.62, "impact": 0.5}
 
 
 def make_sprites(path, kind, tools, fps=24, log=print):

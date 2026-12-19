@@ -133,10 +133,11 @@ def beats(sl, target_per_10s, cal=1.0, margin_s=0.6, min_gap_s=0.45):
     dur = float(sl["duration_s"])
     want = int(round(target_per_10s / max(cal, 1e-3) * dur / 10))
     fire.sort(key=lambda f: f["t"])
-    last = fire[-1]["t"]
+    # the last shot stays the climax when there are several; a lone shot is no climax: fill after it too
+    last = fire[-1]["t"] if len(fire) > 1 else dur - margin_s
     added = 0
     while len(fire) < want:
-        ts = [margin_s] + [f["t"] for f in fire if f["t"] <= last]
+        ts = sorted({margin_s, last, *[f["t"] for f in fire if f["t"] <= last]})
         gaps = [(b - a, a, b) for a, b in zip(ts, ts[1:])]
         if not gaps:
             break

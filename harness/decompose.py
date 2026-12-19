@@ -25,8 +25,8 @@ FX_DEFAULT = {  # white core, colored outer glow, ring; per type so a beam and a
 # footage). "auto" (default) applies AUTO_STAGE per scene; the director can override per clip or per scene.
 AUTO_STAGE = {"beam": "render", "shield": "render", "explosion": "edit",  # cel fireball laid over the ship
               "shockwave": "edit", "flash": "edit", "warp": "edit", "debris": "edit", "smoke": "edit"}
-OVER = {"explosion": 2.2, "smoke": 1.3}  # drawn OVER the picture (alpha); sprite size = this x the ship on screen
-FX_DUR = {"explosion": 1.4, "shockwave": 0.9, "flash": 0.35, "warp": 1.0, "debris": 1.5, "smoke": 2.5, "beam": 0.5, "shield": 0.6}
+OVER = {"explosion": 2.2, "smoke": 1.3, "impact": 1.2}  # drawn OVER the picture (alpha); sprite size = this x the ship on screen
+FX_DUR = {"impact": 0.45, "explosion": 1.4, "shockwave": 0.9, "flash": 0.35, "warp": 1.0, "debris": 1.5, "smoke": 2.5, "beam": 0.5, "shield": 0.6}
 
 
 PLAIN_CAMERAS = ("chase", "orbit", "fixed", "dolly", "track", "over_shoulder", "follow")
@@ -52,14 +52,16 @@ def overlay_events(sl, types, rw, rh):
     victim = max(hits, key=hits.get) if hits else None  # the ship this scene is about; return fire never burns
     on_victim = [i for i, f in enumerate(fires) if f["to"] == victim]
     for fi, f in enumerate(fires):
-        for t in types:
+        # every shot that lands reads on screen as a beat of light, whatever 3D effects the scene has
+        hit = not any(f.get("miss") or [0, 0, 0]) if isinstance(f.get("miss"), list) else not f.get("miss")
+        for t in list(types) + (["impact"] if hit and "impact" not in types else []):
             # the cheap anime explosion (step6_finish/fx_sprites.py): the fireball covers the ship on the last hit only;
             # smoke keeps pouring from the last two hits until the scene ends, hiding the damage (no broken hull to model)
             if t == "explosion" and (not on_victim or fi != on_victim[-1]):
                 continue
             if t == "smoke" and fi not in on_victim[-2:]:
                 continue
-            if t not in ("explosion", "shockwave", "flash", "debris", "smoke"):
+            if t not in ("explosion", "shockwave", "flash", "debris", "smoke", "impact"):
                 continue
             th = f["t"] + 0.25  # beams take a moment to arrive
             if th >= sl["duration_s"]:

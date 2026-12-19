@@ -134,12 +134,26 @@ def measure(fr, cuts_inside=0, dur=None):
             "colour": round(mean(col), 3), "shot_s": round(secs / (cuts_inside + 1), 2)}
 
 
+def _same_picture(tools, path, t, d=0.3, limit=22.0):
+    """A flash, a fireball or a hit is not a cut: most of the picture just before and just after it is the same."""
+    try:
+        a, b = frames(tools, path, max(0.0, t - d), max(0.0, t - d) + 0.09), frames(tools, path, t + d, t + d + 0.09)
+    except Exception:
+        return False
+    if not a or not b:
+        return False
+    ga, gb = _gray(a[0]), _gray(b[0])
+    changed = sum(1 for x, y in zip(ga, gb) if abs(x - y) > 40) / len(ga)
+    return changed < 0.45  # a cut replaces most of the frame; a flash, a fireball or a beam changes part of it
+
+
 def _cuts_in(tools, path, a, b):
     from .video import cuts
     try:
-        return max(0, len([c for c in cuts(tools, path) if a + 0.1 < c[0] < b - 0.1]))
+        cs = [c[0] for c in cuts(tools, path) if a + 0.1 < c[0] < b - 0.1]
     except Exception:
         return 0
+    return len([c for c in cs if not _same_picture(tools, path, c)])
 
 
 def shortfalls(ref, ours):

@@ -20,7 +20,7 @@ def opt(name, default):
 
 
 KIND, OUT = sys.argv[1], sys.argv[2]
-N = opt("--frames", 34 if KIND == "explosion" else 96)
+N = opt("--frames", {"explosion": 34, "impact": 10}.get(KIND, 96))
 S = opt("--size", 512)
 SS = 2  # supersample for clean cel edges
 rng = np.random.default_rng(opt("--seed", 1))
@@ -128,7 +128,46 @@ def smoke():
         save(img, i)
 
 
+def star(img, c, r_in, r_out, rays, col, rot=0.0, a=1.0):
+    """A cel starburst: a filled star polygon."""
+    pts = []
+    for k in range(rays * 2):
+        ang = rot + math.pi * k / rays
+        r = r_out if k % 2 == 0 else r_in
+        pts.append([(c[0] + math.cos(ang) * r) * SS, (c[1] + math.sin(ang) * r) * SS])
+    m = np.zeros(img.shape[:2], np.uint8)
+    cv2.fillPoly(m, [np.array(pts, np.int32)], 255, cv2.LINE_AA)
+    k = (m.astype(np.float32) / 255 * a)[..., None]
+    img[..., :3] = img[..., :3] * (1 - k) + np.array(col, np.float32) * k
+    img[..., 3:] = img[..., 3:] * (1 - k) + k
+
+
+def impact():
+    """A hit that reads on screen: a white starburst with a hot core, then an orange ring that opens and fades.
+    Short (N frames), so every hit is a beat of light."""
+    c = (S / 2, S / 2)
+    rot = rng.uniform(0, math.pi)
+    for i in range(N):
+        t = i / max(N - 1, 1)
+        img = canvas()
+        if t < 0.45:
+            g = 1 - t / 0.45
+            star(img, c, S * 0.07 * (0.6 + g), S * 0.46 * (0.5 + 0.5 * g), 7, YELLOW, rot, a=0.9)
+            star(img, c, S * 0.05 * (0.6 + g), S * 0.34 * (0.5 + 0.5 * g), 7, WHITE, rot + 0.2)
+            disc(img, c, S * 0.12 * (0.5 + g), WHITE)
+        ring = S * (0.12 + 0.34 * ease(t))
+        fade = max(0.0, 1 - t)
+        disc(img, c, ring, ORANGE, a=0.85 * fade)
+        hole = canvas()
+        disc(hole, c, ring * 0.84, WHITE)
+        img[..., 3:] *= (1 - hole[..., 3:])  # a ring, not a disc
+        if t < 0.45:
+            star(img, c, S * 0.05, S * 0.3 * (1 - t), 7, WHITE, rot + 0.2)
+            disc(img, c, S * 0.1 * (1 - t / 0.45), WHITE)
+        save(img, i)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    {"explosion": explosion, "smoke": smoke}[KIND]()
+    {"explosion": explosion, "smoke": smoke, "impact": impact}[KIND]()
     print("FX_SPRITES_DONE", KIND, N, OUT)
