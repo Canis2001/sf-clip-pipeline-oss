@@ -184,7 +184,8 @@ def decompose(run, clip, cfg_h):
     for actor, a in sorted(assets.items()):
         if a.get("spec"):
             last = add("asset.build", f"asset.build:{slug(actor)}", needs=[last], outputs=["work/assets/models.blend"],
-                       actor=actor, spec=a["spec"], as_name=a.get("as", actor), states=a.get("states", ["intact", "damaged", "wreck"]))
+                       actor=actor, spec=a["spec"], as_name=a.get("as", actor), states=a.get("states", ["intact", "damaged", "wreck"]),
+                       **({"blend": a["blend"]} if a.get("blend") else {}))
             built[actor] = last
     models_ready = last
     impostors = {}

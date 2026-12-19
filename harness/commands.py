@@ -11,6 +11,9 @@ TEMPLATES = {
     "asset.base": ["{blender}", "-b", "--factory-startup", "-P", "{repo}/step1_models/build_models.py", "--", "{work}", "--no-render"],
     "asset.build": ["{blender}", "-b", "--factory-startup", "-P", "{repo}/step1_models/build_from_spec.py", "--",
                     "{spec}", "{work}", "--as", "{as_name}", "--into", "{models}"],
+    # a ship modelled elsewhere (e.g. OpenClaw from the AI Studio blueprints): clip.json assets.<actor>.blend
+    "asset.build.blend": ["{blender}", "-b", "--factory-startup", "-P", "{repo}/step1_models/import_blend.py", "--",
+                          "{blend}", "{work}", "--as", "{as_name}", "--into", "{models}"],
     # 12 azimuths x 5 elevations, one RGBA atlas per damage state + meta.json (step1_models/render_impostor.py)
     "asset.impostor": ["{blender}", "-b", "{models}", "-P", "{repo}/step1_models/render_impostor.py", "--", "{work}",
                        "--as", "{as_name}", "--views", "12", "5"],
@@ -69,6 +72,8 @@ def context(run, job, tools, scene_of=None):
 
 def template_for(job, overrides):
     kind = job["kind"]
+    if kind == "asset.build" and job.get("args", {}).get("blend"):
+        kind = "asset.build.blend"
     if kind == "render.beauty" and job.get("args", {}).get("style") == "realistic":
         kind = "render.beauty.realistic"
     return kind, overrides.get(kind) or TEMPLATES.get(kind)
