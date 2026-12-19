@@ -20,8 +20,13 @@ import json, shlex
 for j in json.load(open("batch_jobs.json")):
     key = j["id"].replace(":", "_").replace("#", "_")
     a = " ".join(shlex.quote(x) for x in j["args"])
-    print(f'echo "JOB {j["id"]} $(date -u +%T)"; /content/w/blender/blender -b {shlex.quote(j["blend"])} -P {shlex.quote(j["script"])} -- {a} 2>&1 | grep -E "CULL|_FRAMES_DONE|Error|Traceback"; '
-          f'mkdir -p frames/{key} && cp {shlex.quote(j["args"][0])}/frames/*.png frames/{key}/ && echo "JOB_OK {j["id"]} $(ls frames/{key} | wc -l)"')
+    print(f'echo "JOB {j["id"]} $(date -u +%T)"; /content/w/blender/blender -b {shlex.quote(j["blend"])} -P {shlex.quote(j["script"])} -- {a} > logs/{key}.log 2>&1; '
+          f'grep -E "CULL|_FRAMES_DONE|Error|Traceback|PLANET" logs/{key}.log | tail -8; '
+          f'mkdir -p frames/{key} && cp {shlex.quote(j["args"][0])}/frames/*.png frames/{key}/ && echo "JOB_OK {j["id"]} $(ls frames/{key} | wc -l)" '
+          f'|| {{ echo "JOB_FAIL {j["id"]}"; tail -30 logs/{key}.log; }}')
 EOF
+mkdir -p logs
 bash jobs.sh
-tar czf out/frames.tgz frames && echo "BATCH_DONE $(date -u +%FT%TZ) $(du -h out/frames.tgz | cut -f1)" || echo BATCH_FAILED
+cp job.log logs/ 2>/dev/null
+tar czf out/frames.tgz frames logs
+if grep -q JOB_FAIL job.log; then echo "BATCH_FAILED $(date -u +%FT%TZ)"; else echo "BATCH_DONE $(date -u +%FT%TZ) $(du -h out/frames.tgz | cut -f1)"; fi

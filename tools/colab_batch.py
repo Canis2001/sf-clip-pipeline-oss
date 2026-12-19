@@ -11,6 +11,7 @@ On Windows the Colab CLI runs in WSL (tools/colab_cgi.sh).
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -121,6 +122,13 @@ def main():
             log(f"BATCH_NO_GPU: Colab gave no {a.gpu} after {a.retries} tries")
             return 2
         started = True
+        # re-plan now: while we waited for a GPU, other workers (the PC) may have rendered some of these
+        jobs = plan_jobs(run, set(filter(None, a.only.split(","))))
+        if not jobs:
+            log("nothing left to render")
+            return 0
+        pack(run, jobs, tgz)
+        log(f"re-planned: {len(jobs)} jobs ({', '.join(j['id'] for j in jobs)}), {os.path.getsize(tgz) / 1e6:.1f} MB")
         log(cgi("put", wsl_path(tgz), timeout=1800).strip()[-200:])
         log(cgi("put", wsl_path(os.path.join(REPO, "tools", "colab_batch_job.sh")), timeout=600).strip()[-200:])
         log(cgi("run", "colab_batch_job.sh").strip()[-200:])
@@ -135,8 +143,8 @@ def main():
             if "BATCH_DONE" in s:
                 break
             if "BATCH_FAILED" in s:
-                log("remote batch failed")
-                return 1
+                log("remote batch failed: fetching frames and logs anyway (logs/ in the tgz)")
+                break
         else:
             log("timeout")
             return 1
@@ -144,6 +152,11 @@ def main():
         log(cgi("get", "out/frames.tgz", wsl_path(got), timeout=3600).strip()[-200:])
         with tarfile.open(got) as t:
             t.extractall(tmp)
+        logs = os.path.join(run, "colab_logs")
+        if os.path.isdir(os.path.join(tmp, "logs")):
+            shutil.rmtree(logs, ignore_errors=True)
+            shutil.copytree(os.path.join(tmp, "logs"), logs)
+            log(f"remote logs -> {logs}")
         tools, h = load_config()
         for j in jobs:
             src = os.path.join(tmp, "frames", j["id"].replace(":", "_").replace("#", "_"))
@@ -152,6 +165,9 @@ def main():
             for f in os.listdir(dst):
                 if f.endswith(".png"):
                     os.remove(os.path.join(dst, f))
+            if not (os.path.isdir(src) and any(f.endswith(".png") for f in os.listdir(src))):
+                log(f"{j['id']}: no frames came back (see colab_logs/)")
+                continue  # keep what is there; do not report a failure over a job someone else may hold
             n = 0
             for f in sorted(os.listdir(src)) if os.path.isdir(src) else []:
                 os.replace(os.path.join(src, f), os.path.join(dst, f))
