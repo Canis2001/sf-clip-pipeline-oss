@@ -86,5 +86,8 @@ def build(run, job, tools, overrides=None):
         return None, f"no command template for {kind}"
     ctx = context(run, job, tools)
     argv = [str(t).format(**ctx) for t in tpl]
+    if argv and os.path.basename(argv[0]).lower().startswith("blender") and "--python-exit-code" not in argv:
+        # Blender exits 0 after a Python traceback: the fx stage failed silently and the render used a stale scene
+        argv[1:1] = ["--python-exit-code", "1"]
     missing = next((x for x in argv if x.endswith(".py") and x.startswith(REPO) and not os.path.exists(x)), None)
     return argv, (f"not implemented yet: {os.path.relpath(missing, REPO)}" if missing else None)

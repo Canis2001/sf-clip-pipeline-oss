@@ -15,7 +15,10 @@ _pn = H.opt(argv, "--fx-preset", 1, "default"); FX = {k: dict(v) for k, v in _pj
 for k, v in _pj.get(_pn, {}).items():
     if not k.startswith("_"): FX[k].update(v)
 sc["fx_preset"] = _pn; print("FX_PRESET", _pn)
-blu = sc.objects["blue_hero"]; dark = bpy.data.materials.get("gunmetal") or next(m for m in bpy.data.materials if m.name.startswith("gunmetal"))
+blu = sc.objects["blue_hero"]; dark = bpy.data.materials.get("gunmetal") or next((m for m in bpy.data.materials if m.name.lower().startswith(("gunmetal", "mat_gunmetal", "dark"))), None) \
+    or next((m for m in bpy.data.materials if "gun" in m.name.lower() or "metal" in m.name.lower()), None)
+if dark is None:  # a ship modelled elsewhere names its materials its own way
+    dark = bpy.data.materials.new("gunmetal"); dark.diffuse_color = (0.03, 0.035, 0.04, 1)
 
 # ---- engine glow: saturated, moderate (white blow-out came from too much strength)
 eng = bpy.data.materials.get("engine")
