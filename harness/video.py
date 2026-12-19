@@ -48,6 +48,48 @@ def cuts(tools, path, threshold=0.32, min_len=0.4):
     return [[round(a, 3), round(b, 3)] for a, b in zip(edges, edges[1:])]
 
 
+def _thumb(tools, path, t, w=96, h=54):
+    r = subprocess.run([_ff(tools), "-loglevel", "error", "-ss", f"{max(0.0, t):.3f}", "-i", path, "-frames:v", "1",
+                        "-vf", f"scale={w}:{h},format=gray", "-f", "rawvideo", "-"], capture_output=True)
+    return list(r.stdout)
+
+
+def _corr(a, b):
+    n = min(len(a), len(b))
+    if n == 0:
+        return 0.0
+    ma, mb = sum(a[:n]) / n, sum(b[:n]) / n
+    va = sum((x - ma) ** 2 for x in a[:n]); vb = sum((y - mb) ** 2 for y in b[:n])
+    if va == 0 or vb == 0:
+        return 0.0
+    return sum((x - ma) * (y - mb) for x, y in zip(a[:n], b[:n])) / (va * vb) ** 0.5
+
+
+def cut_times(tools, path, floor=0.06, k_med=8.0, iso_s=0.5, iso_k=2.0, same=0.15, min_len=0.4):
+    """Cuts that hold for dark space shots and ignore flashes: a scene-score spike well above its neighbourhood
+    (not a fixed threshold, which a mostly black starfield never reaches), alone in its half second (a flicker or a
+    fireball spikes again and again), after which the picture is not the one from before (a flash goes away)."""
+    r = subprocess.run([_ff(tools), "-hide_banner", "-i", path, "-vf",
+                        "scale=320:-2,select='gte(scene,0)',metadata=print:key=lavfi.scene_score", "-f", "null", "-"],
+                       capture_output=True, text=True)
+    ts = [float(x) for x in re.findall(r"pts_time:([0-9.]+)", r.stderr)]
+    sc = list(zip(ts, [float(x) for x in re.findall(r"scene_score=([0-9.]+)", r.stderr)]))
+    out = []
+    for i, (t, s) in enumerate(sc):
+        if s < floor or (out and t - out[-1] < min_len):
+            continue
+        near = sorted(x for (u, x) in sc if abs(u - t) <= 1.0 and u != t)
+        if near and s < k_med * near[len(near) // 2]:
+            continue
+        rivals = [x for j, (u, x) in enumerate(sc) if abs(u - t) <= iso_s and abs(j - i) > 1]
+        if rivals and s < iso_k * max(rivals):
+            continue
+        if _corr(_thumb(tools, path, t - 0.3), _thumb(tools, path, t + 0.3)) > same:
+            continue
+        out.append(round(t, 3))
+    return out
+
+
 def frame(tools, path, t, out, width=640):
     os.makedirs(os.path.dirname(out), exist_ok=True)
     subprocess.run([_ff(tools), "-y", "-loglevel", "error", "-ss", f"{t:.3f}", "-i", path, "-frames:v", "1",

@@ -147,13 +147,18 @@ def _same_picture(tools, path, t, d=0.3, limit=22.0):
     return changed < 0.45  # a cut replaces most of the frame; a flash, a fireball or a beam changes part of it
 
 
+_CUTS = {}
+
+
 def _cuts_in(tools, path, a, b):
-    from .video import cuts
-    try:
-        cs = [c[0] for c in cuts(tools, path) if a + 0.1 < c[0] < b - 0.1]
-    except Exception:
-        return 0
-    return len([c for c in cs if not _same_picture(tools, path, c)])
+    from .video import cut_times
+    key = (os.path.abspath(path), os.path.getmtime(path) if os.path.exists(path) else 0)
+    if key not in _CUTS:
+        try:
+            _CUTS[key] = cut_times(tools, path)
+        except Exception:
+            _CUTS[key] = []
+    return len([c for c in _CUTS[key] if a + 0.1 < c < b - 0.1])
 
 
 def shortfalls(ref, ours):
