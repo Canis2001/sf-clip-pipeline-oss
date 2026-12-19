@@ -82,21 +82,50 @@ def pack(run, jobs, dst):
     with tarfile.open(dst, "w:gz") as t:
         for d in ("lib", "step4_fx", "step6_finish"):
             t.add(os.path.join(REPO, d), arcname=d, filter=lambda ti: None if "__pycache__" in ti.name else ti)
-        for f in os.listdir(os.path.join(REPO, "assets")):  # small shared tables the scripts read (fx_presets.json, ...)
-            fp = os.path.join(REPO, "assets", f)
-            if os.path.isfile(fp) and os.path.getsize(fp) < 1_000_000:
-                t.add(fp, arcname=f"assets/{f}")
+        for d in ("assets", "config"):  # small shared tables the scripts read (fx_presets.json, render_presets.json, ...)
+            for f in os.listdir(os.path.join(REPO, d)):
+                fp = os.path.join(REPO, d, f)
+                if os.path.isfile(fp) and os.path.getsize(fp) < 1_000_000 and not f.endswith((".local.json", ".env")):
+                    t.add(fp, arcname=f"{d}/{f}")
         for s in sorted({j["scene"] for j in jobs}):
-            t.add(os.path.join(run, "work", s, "fx"), arcname=f"run/work/{s}/fx")
+            t.add(os.path.join(run, "work", s, "fx"), arcname=f"run/work/{s}/fx",
+                  filter=lambda ti: None if ti.name.endswith(".blend1") else ti)  # Blender's backup copies
         for f in ["palette.json", "planet_views.json"]:   # look inputs the render scripts read
             if os.path.isfile(os.path.join(run, "look", f)):
                 t.add(os.path.join(run, "look", f), arcname=f"run/look/{f}")
         import glob as _g
         for f in _g.glob(os.path.join(run, "look", "planet", "*", "still.png")):
-            t.add(f, arcname="run/" + os.path.relpath(f, run).replace("\\", "/"))
+            # upload runs at tens of KB/s: send the still as JPEG q2 (Blender reads it by content, the name stays)
+            small = os.path.join(os.path.dirname(dst), os.path.basename(os.path.dirname(f)) + ".jpg")
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f, "-q:v", "2", small], creationflags=NOWIN)
+            t.add(small if os.path.isfile(small) else f, arcname="run/" + os.path.relpath(f, run).replace("\\", "/"))
         js = os.path.join(os.path.dirname(dst), "batch_jobs.json")
         json.dump(jobs, open(js, "w", encoding="utf-8"))
         t.add(js, arcname="batch_jobs.json")
+
+
+def preflight(tgz, jobs, tools):
+    """Render the first frame of the first job from the packed archive on this PC, exactly as Colab will (same layout,
+    same relative paths). A file missing from the pack fails here in a minute instead of on the GPU after the upload.
+    Returns (ok, tail of the log)."""
+    import shutil as _sh
+    d = tempfile.mkdtemp(prefix="colab_preflight_")
+    try:
+        with tarfile.open(tgz) as t:
+            t.extractall(d)
+        j = dict(jobs[0])
+        a = list(j["args"])
+        if "--frames" in a:
+            i = a.index("--frames")
+            a[i + 2] = a[i + 1]
+        r = subprocess.run([tools["blender"], "-b", j["blend"], "-P", j["script"], "--"] + a, cwd=d, capture_output=True,
+                           text=True, encoding="utf-8", errors="replace", timeout=900, creationflags=NOWIN)
+        out = (r.stdout or "") + (r.stderr or "")
+        fr = os.path.join(d, a[0], "frames")
+        ok = os.path.isdir(fr) and any(f.endswith(".png") for f in os.listdir(fr))
+        return ok, "\n".join(l for l in out.splitlines() if "Error" in l or "Traceback" in l or "File " in l)[-1500:]
+    finally:
+        _sh.rmtree(d, ignore_errors=True)
 
 
 def main():
@@ -119,6 +148,11 @@ def main():
     tgz = os.path.join(tmp, "batch.tgz")
     pack(run, jobs, tgz)
     log(f"packed {os.path.getsize(tgz) / 1e6:.1f} MB")
+    from harness.core import load_config as _lc
+    ok, why = preflight(tgz, jobs, _lc()[0])
+    log("preflight on this PC: " + ("ok" if ok else "FAILED\n" + why))
+    if not ok:
+        return 4
     started = False
     from colab_ledger import open_sessions
     for s_ in open_sessions():  # a runtime this harness started and never released: release it before asking again

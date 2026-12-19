@@ -23,6 +23,40 @@ UI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "board_ui.html")
 MAX_BODY = 1 << 20
 
 
+def preview_items(run):
+    """(key, path) of the images worth looking at now, newest first: OpenClaw's folder, each scene's latest rendered
+    frame, the comparison sheets. Only these files are served."""
+    import glob
+    out = []
+    oc = os.path.join(os.environ.get("PUBLIC", r"C:\Users\Public"), "sfcp_director")
+    shots = sorted(glob.glob(os.path.join(oc, "**", "*.png"), recursive=True), key=os.path.getmtime, reverse=True)
+    out += [(f"openclaw/{os.path.relpath(f, oc)}", f) for f in shots if os.sep + "ref" + os.sep not in f][:12]
+    for d in sorted(glob.glob(os.path.join(run, "work", "S*", "render", "frames"))):
+        fs = sorted(glob.glob(os.path.join(d, "*.png")))
+        if fs:
+            sid = os.path.basename(os.path.dirname(os.path.dirname(d)))
+            out.append((f"render/{sid}", fs[len(fs) // 2]))
+    for f in sorted(glob.glob(os.path.join(run, "previews", "*.png")), key=os.path.getmtime, reverse=True)[:8]:
+        out.append((f"sheet/{os.path.basename(f)}", f))
+    return out
+
+
+def previews_html(run):
+    import html
+    import time as _t
+    cards = []
+    for k, p in preview_items(run):
+        when = _t.strftime("%m/%d %H:%M", _t.localtime(os.path.getmtime(p)))
+        cards.append(f'<figure><a href="/preview/{html.escape(k)}" target="_blank"><img src="/preview/{html.escape(k)}?t={int(os.path.getmtime(p))}"></a>'
+                     f'<figcaption>{html.escape(k)} <span>{when}</span></figcaption></figure>')
+    return ('<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="30"><title>previews</title>'
+            '<style>body{background:#111;color:#ddd;font:13px sans-serif;margin:12px}h1{font-size:16px}'
+            'main{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:12px}'
+            'figure{margin:0;background:#1b1b1b;padding:6px;border-radius:6px}img{width:100%;display:block}'
+            'figcaption{padding-top:4px}span{color:#888;margin-left:6px}</style>'
+            f'<h1>今の見た目（30秒ごとに更新）: OpenClawの制作物 / 各場面の最新フレーム / 比較シート</h1><main>{"".join(cards)}</main>')
+
+
 def make_handler(run, cfg_h, port):
     root = os.path.realpath(run)
     hosts = {f"127.0.0.1:{port}", f"localhost:{port}", f"[::1]:{port}", "127.0.0.1", "localhost"}
@@ -55,6 +89,15 @@ def make_handler(run, cfg_h, port):
                     return self._send(200, board.view_plan(run))
                 if path == "/api/state":
                     return self._send(200, board.view_state(run, cfg_h))
+                if path == "/previews":  # what everything looks like right now: OpenClaw's work, latest frames
+                    return self._send(200, previews_html(run).encode("utf-8"), "text/html; charset=utf-8")
+                if path.startswith("/preview/"):
+                    items = dict(preview_items(run))
+                    p = items.get(unquote(path[len("/preview/"):]))
+                    if not p:
+                        return self._send(404, {"error": "not found"})
+                    with open(p, "rb") as f:
+                        return self._send(200, f.read(), mimetypes.guess_type(p)[0] or "image/png")
                 if path.startswith("/files/"):
                     p = os.path.realpath(os.path.join(root, unquote(path[len("/files/"):])))
                     if not (p == root or p.startswith(root + os.sep)) or not os.path.isfile(p):
