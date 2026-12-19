@@ -228,6 +228,8 @@ def frame_size(sl, target, cal=1.0, fps=None):
         base = predicted_size(sl, sh, subj, fps)
         if base <= 0 or 0.6 * want <= base <= 1.7 * want:
             continue
+        if base > want and cam.get("directed"):
+            continue  # the director framed them this close on purpose (impact); only too-small gets corrected
         ks = (0.85, 0.7, 0.55, 0.45, 0.35, 0.28) if base < want else (1.2, 1.45, 1.75, 2.1, 2.6)
         best = None
         for k in ks:

@@ -82,6 +82,10 @@ def pack(run, jobs, dst):
     with tarfile.open(dst, "w:gz") as t:
         for d in ("lib", "step4_fx", "step6_finish"):
             t.add(os.path.join(REPO, d), arcname=d, filter=lambda ti: None if "__pycache__" in ti.name else ti)
+        for f in os.listdir(os.path.join(REPO, "assets")):  # small shared tables the scripts read (fx_presets.json, ...)
+            fp = os.path.join(REPO, "assets", f)
+            if os.path.isfile(fp) and os.path.getsize(fp) < 1_000_000:
+                t.add(fp, arcname=f"assets/{f}")
         for s in sorted({j["scene"] for j in jobs}):
             t.add(os.path.join(run, "work", s, "fx"), arcname=f"run/work/{s}/fx")
         for f in ["palette.json", "planet_views.json"]:   # look inputs the render scripts read
@@ -141,13 +145,21 @@ def main():
             return 0
         pack(run, jobs, tgz)
         log(f"re-planned: {len(jobs)} jobs ({', '.join(j['id'] for j in jobs)}), {os.path.getsize(tgz) / 1e6:.1f} MB")
-        log(cgi("put", wsl_path(tgz), timeout=1800).strip()[-200:])
-        log(cgi("put", wsl_path(os.path.join(REPO, "tools", "colab_batch_job.sh")), timeout=600).strip()[-200:])
+        for f, to in ((tgz, 1800), (os.path.join(REPO, "tools", "colab_batch_job.sh"), 600)):
+            o = cgi("put", wsl_path(f), timeout=to)
+            log(o.strip()[-200:])
+            if "UP_FAIL" in o:  # the runtime is gone (deleted from the Colab page, or reclaimed)
+                log("BATCH_LOST: upload failed, the runtime is gone; run again to ask for a new one")
+                return 3
         log(cgi("run", "colab_batch_job.sh").strip()[-200:])
-        t0, last = time.time(), ""
+        t0, last, empty = time.time(), "", 0
         while time.time() - t0 < a.timeout_s:
             time.sleep(60)
             s = cgi("status", "6")
+            empty = empty + 1 if not s.strip() else 0
+            if empty >= 5:  # five silent minutes: the runtime no longer answers
+                log("BATCH_LOST: the runtime stopped answering; run again to ask for a new one")
+                return 3
             tail = s.strip().splitlines()[-3:]
             if tail != last:
                 log(" | ".join(tail))

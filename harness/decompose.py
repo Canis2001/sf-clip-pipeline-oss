@@ -219,6 +219,10 @@ def decompose(run, clip, cfg_h):
                 sl.update(cut)
             else:
                 sl["shots"] = cut
+        # the OpenClaw director's shot design for this scene (harness/director.py, look/director.json)
+        from . import director as DR
+        for note in DR.apply(sl, DR.load(run).get(sc["id"])):
+            print(f"director {sid}: {note}")
         # move as much as the reference does (harness.compare wrote its numbers; harness.pace predicts from the rough)
         from . import pace as P
         tg, cal = P.targets_for(run, ci)
