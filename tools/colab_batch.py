@@ -60,6 +60,10 @@ def plan_jobs(run, only=None):
     for j in jobs:
         if not j["kind"].startswith("render"):
             continue
+        # ink lines (Freestyle) run on the CPU only: on Colab the L4 sat at 0 % and one scene took over an hour
+        # (2026-12-20). Line-drawn renders stay on this PC's GPU; Colab gets the Cycles / line-free ones.
+        if float(j.get("args", {}).get("line") or 0) > 0 and j.get("args", {}).get("style") != "realistic" and not os.environ.get("SFCP_COLAB_LINES"):
+            continue
         if only and j["id"] not in only:
             continue
         s = st.get(j["id"], {})
