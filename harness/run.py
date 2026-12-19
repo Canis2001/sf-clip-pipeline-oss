@@ -181,6 +181,14 @@ def run_jobs(run, cfg_h, tools, dry=False, only=None, executor=None, log=print, 
     stale = [i for i in jobs if state["jobs"].get(i, {}).get("status") == "done" and i not in done]
     if stale:
         log(f"[changed] recompute {len(stale)} jobs whose inputs changed: {', '.join(stale)}")
+    if only:  # a selected job never runs on a stale input: its out-of-date ancestors run first
+        # (--only render once rendered from a 30-minute-old fx.blend: the new ships never reached the frames)
+        todo = [i for i in selected]
+        while todo:
+            for n in jobs[todo.pop()]["needs"]:
+                if n in jobs and n not in done and n not in selected and n not in waiting:
+                    selected.add(n); todo.append(n)
+                    log(f"[needs] {n} is out of date: run it first")
     done |= set(jobs) - selected if only else set()
     failed = set()
     pending = [i for i in jobs if i not in done]
