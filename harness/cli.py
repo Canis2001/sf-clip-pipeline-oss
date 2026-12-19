@@ -70,6 +70,9 @@ def main(argv=None):
     cm = sub.add_parser("camera", help="camera check: report <run> (share of frames each ship is inside the central 80%%)")
     cm.add_argument("action", choices=["report"])
     cm.add_argument("run")
+    qa_ = sub.add_parser("qa", help="production gate: pre (scene numbers, before GPU) | post (rendered frames); exit 1 on a stop")
+    qa_.add_argument("run")
+    qa_.add_argument("--stage", choices=["pre", "post"], default="pre")
     bn = sub.add_parser("bench", help="benchmarks (camera framing, recompute correctness, speed); --check fails under the floors")
     bn.add_argument("--check", action="store_true")
     bn.add_argument("--out", default="bench_results.json")
@@ -243,6 +246,9 @@ def main(argv=None):
             T.save(a.out or a.arg, T.import_into_clip(clip, tr, a.scene, a.every))
             print(f"{len(tr['objects'])} objects -> {a.out or a.arg}")
         return 0
+    if a.cmd == "qa":
+        from . import qa
+        return qa.main([a.run, "--stage", a.stage])
     if a.cmd == "camera":
         from .camera import report
         plan_ = load_json(os.path.join(run, "scene_plan.json"))

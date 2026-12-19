@@ -147,6 +147,10 @@ def main():
     tmp = tempfile.mkdtemp(prefix="colab_batch_")
     tgz = os.path.join(tmp, "batch.tgz")
     pack(run, jobs, tgz)
+    from harness import qa as _qa
+    if _qa.report(run, "pre", _qa.pre(run)):
+        log("QA_STOP: scene checks failed (runs/<run>/qa/pre.json); nothing sent")
+        return 5
     log(f"packed {os.path.getsize(tgz) / 1e6:.1f} MB")
     from harness.core import load_config as _lc
     ok, why = preflight(tgz, jobs, _lc()[0])

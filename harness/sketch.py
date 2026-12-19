@@ -54,7 +54,18 @@ class Motion:
             # the leader's heading over +-heading_s (a chord, not the instant tangent): a formation offset of a few
             # hundred metres turns every wobble of the instant direction into visible shaking of the wing ships
             hw = path.get("heading_s", HEADING_S)
-            fwd = norm(sub(self.pos(tgt, t - lag + hw, depth + 1), self.pos(tgt, t - lag - hw, depth + 1)))
+            ch = sub(self.pos(tgt, t - lag + hw, depth + 1), self.pos(tgt, t - lag - hw, depth + 1))
+            # a leader at rest (before its path starts, or held by a lag) has no heading: borrow the nearest heading in
+            # time instead of a zero vector, or the formation flips its offset when the leader starts (800 m jump)
+            k = 1
+            while math.sqrt(dot(ch, ch)) < 1e-6 and k <= 40:
+                for s_ in (1, -1):
+                    tt = t - lag + s_ * k * hw
+                    ch = sub(self.pos(tgt, tt + hw, depth + 1), self.pos(tgt, tt - hw, depth + 1))
+                    if math.sqrt(dot(ch, ch)) >= 1e-6:
+                        break
+                k += 1
+            fwd = norm(ch)
             side = norm(cross(fwd, [0, 0, 1]))
             up = norm(cross(side, fwd))
             if path.get("formation"):  # offset in the leader's own frame: the formation turns with it

@@ -241,7 +241,12 @@ def decompose(run, clip, cfg_h):
                     notes += more
             for note in notes:
                 print(f"pace {sid}: {note}")
-        sl = K.bake(sl)  # over_shoulder / follow / auto lens -> per-frame numbers, same for sketch and Blender
+        # over_shoulder / follow / auto lens -> per-frame numbers, same for sketch and Blender; a ship that is not
+        # filmed but crosses the lens is moved out of the way and the cameras are baked again (harness/qa.py)
+        from . import qa as QA
+        sl, more = QA.fix_clearance(sl, K.bake)
+        for note in more:
+            print(f"qa {sid}: {note}")
         sl_path = os.path.join(run, "scenes", sid, "shotlist.json")
         save_json(sl_path, sl)
         n = scene_frames(sc, fps)
