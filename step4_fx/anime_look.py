@@ -119,8 +119,8 @@ fire_m = cel_emit("cel_fire", [(p, tuple(c)) for p, c in _ex["cel_colors"]])
 smoke_m = toon("cel_smoke", srgb((92, 86, 98)), 0.7, 0.5, rim=0.0)
 tex = bpy.data.textures.new("lumps", "CLOUDS"); tex.noise_scale = 0.35; tex.noise_depth = 1
 for ob in list(sc.objects):
-    if ob.type == "MESH" and (ob.name.startswith("smoke") or ob.name == "fireball"):
-        ob.data.materials.clear(); ob.data.materials.append(fire_m if ob.name in ("fireball", "smoke0") else smoke_m)
+    if ob.type == "MESH" and (ob.name.startswith("smoke") or ob.name.startswith("fireball")):
+        ob.data.materials.clear(); ob.data.materials.append(fire_m if ob.name.startswith("fireball") or ob.name == "smoke0" else smoke_m)
         if not ob.modifiers.get("lumps"):
             sd = ob.modifiers.new("sub", "SUBSURF"); sd.levels = sd.render_levels = 2
             dp = ob.modifiers.new("lumps", "DISPLACE"); dp.texture = tex; dp.strength = _ex["lumps"]; dp.mid_level = 0.5

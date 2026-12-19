@@ -91,6 +91,24 @@ if f0:
     fb.data.materials.append(H.smoke_mat("fireball_mat", density=FX["explosion"]["density"], fire=FX["explosion"]["fire"]))
     for f, s in [(f0 + int(df), s) for df, s in FX["explosion"]["scale_keys"]]:   # blast, then a small fire keeps burning
         fb.scale = (s, s, s); fb.keyframe_insert("scale", frame=f)
+    # the blast turns into dark smoke that keeps the ship hidden, and smaller secondary blasts pop around it
+    _bl = FX["explosion"].get("smoke_keys", [[8, 0.04], [20, 0.36], [50, 0.5], [90, 0.46]])
+    # a cluster of puffs of different sizes and timing (one sphere reads as a flat disc in the cel look)
+    for k3, (off, sz, dl) in enumerate([((0, 0, 0.04), 0.8, 0), ((0.42, -0.2, 0.16), 0.55, 3), ((-0.4, 0.3, 0.05), 0.6, 5),
+                                         ((0.1, 0.52, -0.12), 0.45, 8), ((-0.22, -0.5, 0.2), 0.5, 10)]):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=1, segments=32, ring_count=16); sb_ = bpy.context.object; sb_.name = f"smoke_blast{k3}"
+        sb_.parent = blu; sb_.matrix_parent_inverse = Matrix.Identity(4); sb_.location = Vector(hits[2].location) + Vector(off)
+        sb_.data.materials.append(H.smoke_mat(f"smoke_blast_mat{k3}", density=FX["explosion"]["density"], fire=0.0))
+        sb_.hide_render = True; sb_.keyframe_insert("hide_render", frame=sc.frame_start)
+        sb_.hide_render = False; sb_.keyframe_insert("hide_render", frame=f0 + int(_bl[0][0]) + dl)
+        for df, s in _bl:
+            sb_.scale = (s * sz, s * sz, s * sz); sb_.keyframe_insert("scale", frame=f0 + int(df) + dl)
+    for k2, (df, off, s2) in enumerate(FX["explosion"].get("secondary", [[5, [0.18, -0.2, 0.05], 0.16], [11, [-0.15, 0.25, 0.0], 0.13], [18, [0.05, -0.35, -0.04], 0.11]])):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=1, segments=24, ring_count=12); f2 = bpy.context.object; f2.name = f"fireball_{k2}"
+        f2.parent = blu; f2.matrix_parent_inverse = Matrix.Identity(4); f2.location = Vector(hits[2].location) + Vector(off)
+        f2.data.materials.append(H.smoke_mat(f"fireball_mat_{k2}", density=FX["explosion"]["density"], fire=FX["explosion"]["fire"]))
+        for f, sc2 in [(f0 + df - 1, 0.001), (f0 + df, s2 * 0.4), (f0 + df + 4, s2), (f0 + df + 14, s2 * 0.6), (f0 + df + 26, 0.001)]:
+            f2.scale = (sc2, sc2, sc2); f2.keyframe_insert("scale", frame=f)
     fl = bpy.data.lights.new("impact_flash", "POINT"); fl.color = tuple(FX["explosion"]["flash_color"]); fl.shadow_soft_size = 0.5
     flo = bpy.data.objects.new("impact_flash", fl); sc.collection.objects.link(flo); flo.parent = blu; flo.matrix_parent_inverse = Matrix.Identity(4)
     flo.location = hits[2].location; s_b = max(sc.objects["blue"].dimensions)
