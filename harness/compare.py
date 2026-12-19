@@ -47,6 +47,8 @@ METRICS = {
     "shot_s": ("different", 1.6, "cutting",
                "カットの長さが参考と違いすぎる（間延び／せわしない）"),
 }
+METRICS["speckle"] = ("higher", 2.0, "surface",
+                      "船体など明るい面に小さな黒い斑点が散っている（寄りで病気のように見える）")
 OWNER = {
     "camera": "harness/camera.py（カメラの軌道 x(t)：参考のカメラ速度 targets.image_motion に合わせる）",
     "staging": "harness/features.py motion_paths（動きの量：参考の activity に合わせる）",
@@ -55,6 +57,7 @@ OWNER = {
     "fx_size": "harness/decompose.py overlay_events（閃光・爆炎の大きさ：calibration.flash_scale で参考の flash_area に寄せる）",
     "look": "harness/merge.py edit_timeline の grade（calibration.grade_contrast で参考の contrast に寄せる）",
     "cutting": "harness/camera.py の切り方（参考の shot_s に合わせる）",
+    "surface": "lib/hero_lib.py greeble / step1_models/build_from_spec.py（表面の部品の並べ方と色）",
     "motion": "harness/camera.py envelope_smooth・harness/sketch.py の隊形の向き（艦の震え：jitter が 1 px 以下）",
 }
 
@@ -161,6 +164,40 @@ def measure(fr, cuts_inside=0, dur=None):
             "colour": round(mean(col), 3), "shot_s": round(secs / (cuts_inside + 1), 2)}
 
 
+SW, SH = 320, 180  # tuned on the spotted hull the person flagged (15 per 1000) vs clean hulls (1.5-6) and the reference (0-0.5)
+
+
+def speckle(tools, path, start=None, end=None, step=0.5):
+    """Small dark specks on bright surfaces, per 1000 bright pixels, at 320x180: a dark pixel whose ring 3 px away is
+    much brighter on (almost) all sides. A hull covered in dark dots scores high; panel lines (dark on two sides only)
+    and the dark sky (no bright ring) do not."""
+    cmd = [_ff(tools), "-v", "error"]
+    if start is not None:
+        cmd += ["-ss", f"{start:.3f}"]
+    if end is not None:
+        cmd += ["-to", f"{end:.3f}"] if start is None else ["-t", f"{end - start:.3f}"]
+    cmd += ["-i", path, "-vf", ("" if path.lower().endswith((".png", ".jpg")) else f"fps={1 / step},") + f"scale={SW}:{SH}:flags=area,format=gray", "-f", "rawvideo", "-"]
+    raw = subprocess.run(cmd, capture_output=True, check=True).stdout
+    n = SW * SH
+    vals = []
+    for i in range(0, len(raw) - n + 1, n):
+        g = raw[i:i + n]
+        bright = specks = 0
+        for y in range(3, SH - 3):
+            row = y * SW
+            for x in range(3, SW - 3):
+                v = g[row + x]
+                if v > 90:
+                    bright += 1
+                    continue
+                ring = (g[row + x - 3], g[row + x + 3], g[row - 3 * SW + x], g[row + 3 * SW + x], g[row - 3 * SW + x - 3],
+                        g[row + 3 * SW + x + 3], g[row - 3 * SW + x + 3], g[row + 3 * SW + x - 3])
+                if sum(1 for r in ring if r > v + 60) >= 7:
+                    specks += 1
+        vals.append(1000 * specks / max(bright, 1) if bright > 0.01 * n else 0.0)
+    return round(sum(vals) / len(vals), 2) if vals else None
+
+
 def _same_picture(tools, path, t, d=0.3, limit=22.0):
     """A flash, a fireball or a hit is not a cut: most of the picture just before and just after it is the same."""
     try:
@@ -196,6 +233,8 @@ def shortfalls(ref, ours):
             continue
         if way == "lower":
             bad = r > 0 and o < r * tol
+        elif way == "higher":
+            bad = o > max(r * tol, 8.0)  # a few dark fittings are fine; a spotted hull is not
         else:
             bad = (r > 0 and o > 0) and (o / r > tol or r / o > tol)
         if bad:
@@ -222,6 +261,7 @@ def compare(tools, run, reference=None, result=None):
         dur = (b - a) if a is not None else None
         R = measure(rf, _cuts_in(tools, reference, a or 0, b or 1e9), dur)
         O = measure(of, _cuts_in(tools, result, a or 0, b or 1e9), dur)
+        R["speckle"], O["speckle"] = speckle(tools, reference, a, b), speckle(tools, result, a, b)
         sf = shortfalls(R, O)
         rows.append({"cut": cut, "start": a, "end": b, "reference": R, "ours": O, "shortfalls": sf})
         targets[str(cut)] = R

@@ -165,18 +165,24 @@ def greeble(target, n, mats, zmin=-1, seed=0):
     r = random.Random(seed); dg = bpy.context.evaluated_depsgraph_get()
     bvh = BVHTree.FromObject(target, dg); out = []
     bb = [Vector(c) for c in target.bound_box]; mn = Vector([min(v[i] for v in bb) for i in range(3)]); mx = Vector([max(v[i] for v in bb) for i in range(3)])
-    tries = 0
-    while len(out) < n and tries < n * 6:
-        tries += 1
-        y = r.uniform(mn.y, mx.y); x = r.uniform(mn.x, mx.x)
-        d = r.choice([Vector((0, 0, -1)), Vector((0, 0, -1)), Vector((-1, 0, 0)), Vector((1, 0, 0))])
-        o = Vector((x, y, mx.z + 0.1)) if d.z < 0 else Vector((mx.x + 0.1 if d.x < 0 else mn.x - 0.1, y, r.uniform(mn.z, mx.z)))
-        hit, nrm, _, _ = bvh.ray_cast(o, d)
-        if hit is None or hit.z < zmin or nrm.dot(d) > -0.35: continue
-        s = Vector((r.uniform(0.002, 0.008), r.uniform(0.003, 0.016), r.uniform(0.001, 0.0035)))
-        g = box(f"{target.name}_gr{len(out)}", hit + nrm * s.z * 0.5, s)
-        g.rotation_euler = nrm.to_track_quat("Z", "Y").to_euler(); g.data.materials.append(mats["dark"] if r.random() < 0.3 else mats["paint"])
-        out.append(g)
+    # Designed, not sprinkled: detail sits in a few lengthwise bands, evenly spaced along the hull, mirrored left/right,
+    # one block size per band, in the hull's own paint. Random scatter with dark blocks read as black spots ("disease")
+    # in close shots, and every tiny block got its own outline in the cel look.
+    n = max(1, int(n * 0.25))
+    bands = [r.uniform(0.12, 0.42) for _ in range(3)]
+    per = max(2, n // (2 * len(bands)))
+    for bi, fx in enumerate(bands):
+        s = Vector((0.004 + 0.002 * bi, 0.012 + 0.004 * bi, 0.0025))
+        for k in range(per):
+            y = mn.y + (mx.y - mn.y) * (0.12 + 0.76 * (k + 0.5) / per)
+            for side in (-1, 1):
+                x = side * fx * max(abs(mn.x), abs(mx.x))
+                hit, nrm, _, _ = bvh.ray_cast(Vector((x, y, mx.z + 0.1)), Vector((0, 0, -1)))
+                if hit is None or hit.z < zmin or nrm.z < 0.5:
+                    continue
+                g = box(f"{target.name}_gr{len(out)}", hit + nrm * s.z * 0.5, s)
+                g.rotation_euler = nrm.to_track_quat("Z", "Y").to_euler(); g.data.materials.append(mats["paint"])
+                out.append(g)
     return out
 
 def join(objs, name):
