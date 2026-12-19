@@ -311,27 +311,37 @@ def render_out(argv, out, tag):
     elif still:
         sc.frame_set(int(still)); sc.render.filepath = os.path.join(out, f"{tag}_{int(still):04d}.png")
         bpy.ops.render.render(write_still=True); print(tag.upper() + "_STILL", sc.render.filepath)
-    elif opt(argv, "--cull") not in (None, "", "-") and os.path.exists(opt(argv, "--cull")):
-        _render_culled(sc, out, opt(argv, "--cull")); print(tag.upper() + "_FRAMES_DONE")
+    elif opt(argv, "--hide") not in (None, "", "-") or opt(argv, "--skip-frames") not in (None, "", "-"):
+        _render_culled(sc, out, _runs_arg(opt(argv, "--hide")), _runs_arg(opt(argv, "--skip-frames")).get("", []))
+        print(tag.upper() + "_FRAMES_DONE")
     else:
         sc.render.filepath = os.path.join(out, "frames", ""); bpy.ops.render.render(animation=True); print(tag.upper() + "_FRAMES_DONE")
 
 
-def _render_culled(sc, out, path):
-    """harness/occlude.py plan: ships under an explosion are switched off on those frames, fully covered frames are
-    not rendered (the composite repeats the frame before)."""
-    import json
-    p = json.load(open(path, encoding="utf-8"))
+def _runs_arg(s):
+    """"blue:47-68,80-90;yellow2:3-9" -> {"blue": [[47, 68], [80, 90]], ...}; "12-20" -> {"": [[12, 20]]}."""
+    out = {}
+    if not s or s == "-":
+        return out
+    for part in s.split(";"):
+        name, _, rs = part.rpartition(":")
+        out[name] = [[int(x) for x in r.split("-")] for r in rs.split(",") if r]
+    return out
+
+
+def _render_culled(sc, out, hide, skip):
+    """harness/occlusion.py: ships hidden by an explosion's opaque core (or off-frame) are switched off on those
+    frames; skipped frames are not rendered (the composite repeats the frame before)."""
     inr = lambda f, rs: any(a <= f <= b for a, b in rs)
-    objs = {a: [o for o in sc.objects if o.name == a or o.name.startswith(a + "_")] for a in p.get("hide", {})}
+    objs = {a: [o for o in sc.objects if o.name == a or o.name.startswith(a + "_")] for a in hide}
     was = {o.name: o.hide_render for os_ in objs.values() for o in os_}
     skipped = hidden = 0
     for f in range(sc.frame_start, sc.frame_end + 1):
-        if inr(f, p.get("skip", [])):
+        if inr(f, skip):
             skipped += 1
             continue
         for a, os_ in objs.items():
-            off = inr(f, p["hide"][a])
+            off = inr(f, hide[a])
             hidden += off * len(os_) > 0
             for o in os_:
                 o.hide_render = True if off else was[o.name]

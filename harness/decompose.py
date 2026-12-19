@@ -260,25 +260,27 @@ def decompose(run, clip, cfg_h):
 
         # the edit-layer sprites first: what they will cover is left out of the 3D render (harness/occlude.py)
         ovfx = overlay_events(sl, fx_edit, rw, rh, scale=_cal(run).get("flash_scale", 1.0))
-        from . import occlude as OC
-        cull = OC.plan(ovfx, n, fps)
-        cull_path = ""
-        if cull["ship_frames"] or cull["frames"]:
-            cull_path = os.path.abspath(os.path.join(run, w, "cull.json"))
-            save_json(cull_path, cull)
-            msg = OC.note(sid, cull, n, len([a for a, v in sl["actors"].items() if v.get("shape") != "planet"]))
+        from . import occlusion as OC
+        occ_on = cfg_h.get("occlusion", {}).get("enabled", True) and isinstance(sl.get("shots"), list)
+        occ = OC.compute(sl, ovfx, n, fps, rw, rh) if occ_on else None
+        if occ:
+            msg = OC.note(sid, occ, n)
             if msg:
                 print(msg)
-        plan.setdefault("occlusion", {})[sid] = {k: cull[k] for k in ("ship_frames", "frames")}
+            plan.setdefault("occlusion", {})[sid] = occ["savings"]
+        occ_args = {"hide": occ["hidden"] if occ else {}, "skip_frames": occ["all_ships_hidden"] if False else [],
+                    "hide_s": OC.arg_string(occ["hidden"]) if occ else "-", "skip_s": "-"}
+        occj = add("scene.occlusion", f"occl:{sid}", needs=[fxj], scene=sid, outputs=[f"{w}/occlusion.json"],
+                   scene_id=sid) if occ_on else fxj
 
         def render(kind, jid, frames_out, **args):
             """One job, or one per cut (run side by side within limits.local) plus a join into frames_out."""
             args.update(res=[rw, rh], style=style, fx_render=fx_render, style_pack=pack["id"], preset=preset, threads=threads,
-                        cull=cull_path)
+                        **occ_args)
             if len(cuts) < 2:
-                return add(kind, jid, needs=[fxj], scene=sid, executor=rexec, outputs=[frames_out], frames=[1, n], **args)
+                return add(kind, jid, needs=[occj], scene=sid, executor=rexec, outputs=[frames_out], frames=[1, n], **args)
             base = frames_out[: -len("/frames")]
-            parts = [add(kind, f"{jid}#{c}", needs=[fxj], scene=sid, executor=rexec, outputs=[f"{base}/parts/{c}/frames"],
+            parts = [add(kind, f"{jid}#{c}", needs=[occj], scene=sid, executor=rexec, outputs=[f"{base}/parts/{c}/frames"],
                          frames=[a_, b_], **args) for c, a_, b_ in cuts]
             return add("frames.join", jid, needs=parts, scene=sid, outputs=[frames_out],
                        parts=[f"{base}/parts/{c}/frames" for c, _, _ in cuts])
