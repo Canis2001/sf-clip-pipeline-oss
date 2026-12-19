@@ -60,9 +60,12 @@ def contact_sheet(tools, path, out, every_s=1.0, cols=6, width=240):
     info = probe(tools, path)
     n = max(1, int(info["duration_s"] / every_s))
     rows = (n + cols - 1) // cols
+    from .finish import cjk_font, _esc
+    ff = cjk_font()  # a font file, so drawtext never falls back to fontconfig (absent on Windows: ffmpeg crashes)
+    font = f"fontfile='{_esc(ff)}':" if ff else ""
+    stamp = f"drawtext=text='%{{pts\\:hms}}':{font}x=4:y=4:fontsize=14:fontcolor=white:box=1:boxcolor=black@0.5,"
     subprocess.run([_ff(tools), "-y", "-loglevel", "error", "-i", path, "-vf",
-                    f"fps=1/{every_s},scale={width}:-2,drawtext=text='%{{pts\\:hms}}':x=4:y=4:fontsize=14:fontcolor=white:box=1:boxcolor=black@0.5,"
-                    f"tile={cols}x{rows}", "-frames:v", "1", out], check=True)
+                    f"fps=1/{every_s},scale={width}:-2,{stamp}tile={cols}x{rows}", "-frames:v", "1", out], check=True)
     return out
 
 

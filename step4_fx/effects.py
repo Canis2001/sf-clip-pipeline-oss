@@ -126,7 +126,7 @@ if shield_fx:
     edge = S.new("ShaderNodeMapRange"); edge.inputs["From Min"].default_value = FX["shield"]["edge"]; edge.inputs["From Max"].default_value = 0.0
     link(snt, vo.outputs["Distance"], edge.inputs["Value"])
     fr = S.new("ShaderNodeLayerWeight"); fr.inputs["Blend"].default_value = 0.35
-    rim = S.new("ShaderNodeMath"); rim.operation = "MULTIPLY_ADD"; rim.inputs[2].default_value = 0.15
+    rim = S.new("ShaderNodeMath"); rim.operation = "MULTIPLY_ADD"; rim.inputs[2].default_value = FX["shield"].get("fill", 0.15)   # glow inside the cells (0 = only the cell edges)
     link(snt, edge.outputs["Result"], rim.inputs[0]); link(snt, fr.outputs["Facing"], rim.inputs[1])
     amt = S.new("ShaderNodeValue"); amt.name = "flash"; amt.outputs[0].default_value = 0.0     # keyed below
     tot = S.new("ShaderNodeMath"); tot.operation = "MULTIPLY"; link(snt, rim.outputs[0], tot.inputs[0]); link(snt, amt.outputs[0], tot.inputs[1])
