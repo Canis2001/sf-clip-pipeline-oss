@@ -52,6 +52,24 @@ def fingerprints(run, jobs):
     return fp
 
 
+PRODUCTION_KINDS = ("render.", "upscale", "ext.flow")
+RESOURCE_OF = {"local": "pc_gpu", "colab": "colab_l4", "openclaw": "planner"}
+
+
+def _history(j, executor, seconds):
+    """Actual time per finished job -> ~/.sfcp/history.jsonl, which the plan's estimates use (plan_data.estimate)."""
+    try:
+        from .plan_data import record_history
+        fr = j.get("args", {}).get("frames")
+        frames = fr[1] - fr[0] + 1 if isinstance(fr, list) else None
+        res = RESOURCE_OF.get(executor, executor)
+        if not j["kind"].startswith(("render", "upscale")):
+            res = "pc_cpu" if executor == "local" else res
+        record_history(j["kind"], res, j.get("args", {}).get("res"), j.get("args", {}).get("style_pack"), frames, seconds)
+    except Exception:
+        pass
+
+
 def run_jobs(run, cfg_h, tools, dry=False, only=None, executor=None, log=print, phase=None):
     bundle = load_json(os.path.join(run, "jobs.json"))
     jobs = {j["id"]: j for j in bundle["jobs"]}
@@ -91,6 +109,32 @@ def run_jobs(run, cfg_h, tools, dry=False, only=None, executor=None, log=print, 
             for i in waiting:
                 if state["jobs"].get(i, {}).get("status") != "done":
                     put(i, status="waiting", note="rough not locked")
+        # production (render, upscale, Flow) also waits for the look (G2) and plan (G3) gates when they are enabled
+        enabled = cfg_h.get("gates", ["idea", "motion", "look", "plan"])
+        gst = board.gates(run, cfg_h)
+        missing = [g for g in ("look", "plan") if g in enabled and gst[g]["status"] != "locked"]
+        prod = {i for i in jobs if jobs[i]["kind"].startswith(PRODUCTION_KINDS)} if missing else set()
+        while missing:  # and everything downstream of them (frame joins, comps, the edit)
+            more = {i for i in jobs if i not in prod and any(n in prod for n in jobs[i]["needs"])}
+            if not more:
+                break
+            prod |= more
+        prod &= selected
+        if prod:
+            selected -= prod
+            waiting |= prod
+            log(f"[gate] {len(prod)} production jobs wait for: {', '.join(missing)} (python -m harness board {run})")
+            for i in prod:
+                if state["jobs"].get(i, {}).get("status") != "done":
+                    put(i, status="waiting", note="gates: " + ",".join(missing))
+        # a task a subagent holds under a live lease is theirs
+        now = time.time()
+        held = {i for i in selected if (state["jobs"].get(i, {}).get("lease_until") or 0) > now
+                and not str(state["jobs"][i].get("owner", "")).startswith("harness.run")}
+        if held:
+            log(f"[board] {len(held)} jobs claimed by other workers: {', '.join(sorted(held))}")
+            selected -= held
+            waiting |= held
     only = only or phase or waiting
 
     fp = fingerprints(run, jobs)
@@ -129,6 +173,8 @@ def run_jobs(run, cfg_h, tools, dry=False, only=None, executor=None, log=print, 
             put(jid, status=r["status"], note=r.get("note", ""), log=r.get("log", ""), ended=time.strftime("%Y-%m-%dT%H:%M:%S"),
                 fp=fp[jid], actual_seconds=round(time.time() - t0, 1))
             log(f"[{name}] {jid}: {r['status']} {r.get('note', '')}".rstrip())
+            if r["status"] == "done" and name != "dry":
+                _history(j, name, time.time() - t0)
             return jid, r["status"]
 
     pool = ThreadPoolExecutor(max_workers=max(4, sum(int(v) for v in limits.values())))

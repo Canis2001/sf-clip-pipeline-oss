@@ -548,11 +548,20 @@ class RoughThenStyle(unittest.TestCase):
         self.assertEqual(len(traj["camera"]), traj["frames"])
         self.assertTrue(os.path.exists(os.path.join(d, "work/S1/rough/storyboard.svg")))
         styles.lock(d)
+        # G1 alone is not enough: production waits for the look (G2) and plan (G3) gates, which only a person passes
+        st, s = run.run_jobs(d, h, tools, log=logs.append)
+        self.assertEqual(st["jobs"]["render:S1"]["status"], "waiting", "\n".join(logs))
+        from harness import board
+        self.assertFalse(board.gate(d, "look", "lock", by="subagent")["ok"])
+        for g in ("look", "plan"):
+            self.assertTrue(board.gate(d, g, "lock", by="person")["ok"])
         _, s = run.run_jobs(d, h, tools, log=logs.append)
         self.assertEqual((s["failed"], s["waiting"]), ([], 0), "\n".join(logs))
         self.assertTrue(os.path.exists(os.path.join(d, "edit/final.mp4")))
         # another look on the same motion: rough jobs are not run again
         d2 = styles.restyle(d, "cel_bold", cfg_h=h)
+        for g in ("look", "plan"):  # a new look is a new G2 decision
+            board.gate(d2, g, "lock", by="person")
         logs2 = []
         _, s2 = run.run_jobs(d2, h, tools, log=logs2.append)
         self.assertEqual(s2["failed"], [], "\n".join(logs2))

@@ -240,7 +240,7 @@ def edit_timeline(run, job, tools, log=print):
     fc = ";".join(parts) + ";" + "".join(f"[v{i}]" for i in range(len(clips))) + f"concat=n={len(clips)}:v=1:a=0"
     k = float(rec["edit"].get("grade", {}).get("contrast", 1.0))
     if abs(k - 1.0) > 0.01:  # contrast gain about the picture's own dark level: space stays black, lit parts spread
-        fc += f",lutyuv=y='clip((val-16)*{k:.3f}+16\,16\,235)'"  # stretch from black up: eq pivots at mid grey and darkens a dark frame
+        fc += f",lutyuv=y='clip((val-16)*{k:.3f}+16\\,16\\,235)'"  # stretch from black up: eq pivots at mid grey and darkens a dark frame
     out = "[out]"
     if items:  # telops, cut-ins and screen effects on the joined picture (harness/finish.py)
         from . import finish

@@ -71,6 +71,8 @@ class ReferenceLoop(unittest.TestCase):
         r, _ = self.tool("run_jobs", run=self.run_dir, phase="rough")
         self.assertFalse(r["summary"].get("failed"), r)
         self.tool("lock_rough", run=self.run_dir)
+        for g in ("look", "plan"):  # the person's OK, passed on by Claude with their words
+            self.tool("gate_lock", run=self.run_dir, gate=g, by="claude-on-behalf", quote="OK")
         r, _ = self.tool("run_jobs", run=self.run_dir)
         self.assertFalse(r["summary"].get("failed"), r["log"][-20:])
         res, imgs = self.tool("result", run=self.run_dir)
