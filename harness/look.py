@@ -174,3 +174,44 @@ def prepare(run, only=None):
         out[sid] = {"keyframes": ts, "guides": [os.path.relpath(g, run) for g in guides], "request": os.path.relpath(req, run)}
     save_json(lj_p, lj)
     return out
+
+
+def flow_pack(run, sid, fps=12, w=640, h=360, tools=None):
+    """ext.flow hand-off: the 3D mock as a guide video (bars and circles moving on the locked camera), the key image
+    if chosen, and the request text. Flow (Web) renders the high-detail shot over that motion; the result comes back
+    as work/<S>/ext/flow.mp4 and comp.scene reads it instead of the render."""
+    import subprocess
+    plan = load_json(os.path.join(run, "scene_plan.json"))
+    s = next(x for x in plan["scenes"] if x["id"] == sid)
+    sl = load_json(os.path.join(run, s.get("shotlist", f"scenes/{sid}/shotlist.json")))
+    m = Motion(sl)
+    ext = os.path.join(run, "work", sid, "ext")
+    fr = os.path.join(ext, "guide_frames")
+    os.makedirs(fr, exist_ok=True)
+    dur = float(sl.get("duration_s") or max(x["end"] for x in sl["shots"]))
+    n = max(1, int(round(dur * fps)))
+    for i in range(n):
+        guide_png(sl, i / fps, os.path.join(fr, f"{i + 1:04d}.png"), w, h, m=m)
+    mp4 = os.path.join(ext, "guide.mp4")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", os.path.join(fr, "%04d.png"),
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", mp4], check=True,
+                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    lj_p = os.path.join(run, "look", "look.json")
+    lj = load_json(lj_p) if os.path.exists(lj_p) else {}
+    e = lj.get("scenes", {}).get(sid, {})
+    pack = e.get("style_pack") or lj.get("style_pack", "cel")
+    ships = [k for k, a in sl["actors"].items() if a.get("shape", "ship") != "planet"]
+    shots = "; ".join(f"{x['start']:.1f}-{x['end']:.1f}s {x.get('camera', {}).get('type', 'fixed')} camera" for x in sl["shots"])
+    req = "\n".join([
+        f"# {sid}: Google Flow (Veo) hand-off", "",
+        f"Upload guide.mp4 ({dur:.1f} s) as the motion/camera reference" + (f" and {e['key_image']} as the style frame." if e.get("key_image") else "."),
+        "Keep every ship where its disc is, moving the way the bow line points; keep the camera moves and cuts.",
+        "Original designs only: no existing franchise ships, names or logos.", "",
+        f"Prompt: High-detail space battle, {PACK_WORDS.get(pack, pack)}. Ships: {', '.join(ships)}. "
+        f"Shots: {shots}. Cyan lines are gunfire; add muzzle flashes, hull hits and debris where they land.", "",
+        f"Save the result as work/{sid}/ext/flow.mp4, {dur:.1f} s, 16:9."])
+    open(os.path.join(ext, "request.md"), "w", encoding="utf-8").write(req)
+    e["outsource"] = "flow"
+    lj.setdefault("scenes", {})[sid] = e
+    save_json(lj_p, lj)
+    return {"guide": os.path.relpath(mp4, run), "request": os.path.relpath(os.path.join(ext, "request.md"), run), "frames": n}
