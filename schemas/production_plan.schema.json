@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Canis2001/sf-clip-pipeline/schemas/production_plan.schema.json",
+  "title": "Production plan (what, where, how, how long) - docs/PRODUCTION_PLAN.ja.md",
+  "description": "Regenerated deterministically by `harness schedule`. Progress is NOT stored here: it lives in run_state.json.",
+  "type": "object",
+  "required": ["version", "run", "goal", "gates", "coord_systems", "resources", "tasks", "schedule", "totals", "fingerprint"],
+  "$defs": {
+    "range": {"type": "array", "prefixItems": [{"type": "integer"}, {"type": "integer"}], "minItems": 2, "maxItems": 2},
+    "gate_name": {"enum": ["idea", "motion", "look", "plan", "delivery"]},
+    "file_ref": {
+      "type": "object",
+      "required": ["path", "coord"],
+      "properties": {
+        "path": {"type": "string", "description": "relative to the run folder (or repo-relative with a leading '@repo/')"},
+        "coord": {"type": "string", "description": "a key of coord_systems, or 'none' for files without coordinates"},
+        "format": {"type": "string"}
+      }
+    }
+  },
+  "properties": {
+    "version": {"const": 1},
+    "run": {"type": "string"},
+    "generated": {"type": "string", "format": "date-time"},
+    "goal": {
+      "type": "object",
+      "required": ["duration_s", "resolution", "fps", "style_pack"],
+      "properties": {
+        "duration_s": {"type": "number"},
+        "resolution": {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2},
+        "fps": {"type": "number"},
+        "style_pack": {"type": "string"},
+        "deadline": {"type": ["string", "null"], "format": "date-time"},
+        "budget": {
+          "type": "object",
+          "properties": {
+            "max_hours": {"type": "number"}, "max_colab_hours": {"type": "number"},
+            "max_aistudio_images": {"type": "integer"}, "max_flow_credits": {"type": "number"}
+          }
+        }
+      }
+    },
+    "gates": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/gate_name"},
+      "additionalProperties": {
+        "type": "object",
+        "required": ["status"],
+        "properties": {
+          "status": {"enum": ["open", "locked", "reopened", "disabled"]},
+          "locked_at": {"type": ["string", "null"]},
+          "by": {"enum": ["person", "claude-on-behalf", null]},
+          "quote": {"type": "string", "description": "the person's words when by = claude-on-behalf"},
+          "digest": {"type": ["string", "null"], "description": "digest of the gate's deliverables when locked"},
+          "deliverables": {"type": "array", "items": {"type": "string"}},
+          "reason": {"type": "string", "description": "why it was reopened"}
+        }
+      }
+    },
+    "coord_systems": {
+      "type": "object",
+      "required": ["world", "screen_norm"],
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "up": {"type": "string"}, "handed": {"enum": ["right", "left"]}, "units": {"type": "string"},
+          "origin": {"type": "string"}, "y_down": {"type": "boolean"}, "range": {"type": "string"}, "doc": {"type": "string"}
+        }
+      }
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["kind", "slots"],
+        "properties": {
+          "kind": {"enum": ["local_gpu", "local_cpu", "colab", "web_manual", "agent", "person"]},
+          "slots": {"type": "integer", "minimum": 1},
+          "executor": {"enum": ["local", "colab", "openclaw", "manual", "dry"]},
+          "gpu": {"type": "string"},
+          "vram_gb": {"type": "number"},
+          "app": {"type": "string"},
+          "unit_cost": {"type": "object", "description": "e.g. {colab_hours: 1} per hour, {flow_credits: 20} per clip"},
+          "available": {"type": "boolean"}
+        }
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "gate", "assign", "io", "estimate", "depends"],
+        "properties": {
+          "id": {"type": "string"},
+          "job": {"type": ["string", "null"], "description": "jobs.json id; null for person / web tasks"},
+          "kind": {"type": "string", "description": "a jobs.json kind, or idea.plan | look.keyframe | look.still | ext.flow | scene.occlusion | review.compare | gate.<name>"},
+          "gate": {"enum": ["idea", "motion", "look", "plan", "render", "finish", "delivery"], "description": "the stage this task belongs to; render/finish start only after motion+look+plan are locked"},
+          "scene": {"type": ["string", "null"]},
+          "title": {"type": "string"},
+          "assign": {
+            "type": "object",
+            "required": ["resource", "app", "model", "api", "agent_role", "why"],
+            "properties": {
+              "resource": {"type": "string", "description": "a key of resources"},
+              "executor": {"enum": ["local", "colab", "openclaw", "manual", "dry"]},
+              "app": {"type": "string", "description": "blender | ffmpeg | aistudio_web | flow_web | python | realesrgan | person ..."},
+              "app_mode": {"type": "string"},
+              "gpu": {"type": "string"},
+              "model": {"type": "string", "description": "eevee | cycles | nano-banana-3 | veo (flow) | realesrgan-x4 | planner mount name ..."},
+              "api": {
+                "type": "object",
+                "required": ["type"],
+                "properties": {
+                  "type": {"enum": ["cli", "http", "openai_compat", "mcp", "web_manual", "browser_agent", "none"]},
+                  "ref": {"type": "string", "description": "commands.<kind>, a mount name, a URL template; never a key"}
+                }
+              },
+              "agent_role": {"enum": ["director", "render_worker", "colab_worker", "web_operator", "reviewer", "person"]},
+              "rule": {"type": "string", "description": "id of the assignment rule that matched"},
+              "why": {"type": "string"}
+            }
+          },
+          "io": {
+            "type": "object",
+            "required": ["inputs", "outputs"],
+            "properties": {
+              "inputs": {"type": "array", "items": {"$ref": "#/$defs/file_ref"}},
+              "outputs": {"type": "array", "items": {"$ref": "#/$defs/file_ref"}},
+              "transforms": {"type": "array", "items": {"type": "string"}, "description": "coordinate path, e.g. 'world→camera: shotlist.cameras.camera2'"}
+            }
+          },
+          "estimate": {
+            "type": "object",
+            "required": ["seconds", "basis"],
+            "properties": {
+              "seconds": {"type": "number"}, "frames": {"type": "integer"}, "sec_per_frame": {"type": "number"},
+              "setup_s": {"type": "number"}, "transfer_s": {"type": "number"}, "person_wait_s": {"type": "number"},
+              "basis": {"enum": ["history", "profile", "default"]}, "samples": {"type": "integer"}
+            }
+          },
+          "cost": {
+            "type": "object",
+            "properties": {"colab_hours": {"type": "number"}, "aistudio_images": {"type": "integer"}, "flow_credits": {"type": "number"}}
+          },
+          "savings": {
+            "type": "object",
+            "properties": {
+              "occlusion": {
+                "type": "object",
+                "properties": {
+                  "frames_skipped": {"type": "integer"}, "actor_frames_hidden": {"type": "integer"},
+                  "simplified_actor_frames": {"type": "integer"}, "seconds_saved": {"type": "number"},
+                  "source": {"type": "string", "description": "work/<S>/occlusion.json"}
+                }
+              }
+            }
+          },
+          "depends": {"type": "array", "items": {"type": "string"}},
+          "lease_s": {"type": "integer"}
+        }
+      }
+    },
+    "schedule": {
+      "type": "object",
+      "required": ["makespan_s", "critical_path", "lanes"],
+      "properties": {
+        "makespan_s": {"type": "number"},
+        "critical_path": {"type": "array", "items": {"type": "string"}},
+        "slack_s": {"type": ["number", "null"], "description": "time left before the deadline"},
+        "lanes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {"type": "object", "required": ["task", "start_s", "end_s"],
+                      "properties": {"task": {"type": "string"}, "start_s": {"type": "number"}, "end_s": {"type": "number"}, "slot": {"type": "integer"}}}
+          }
+        }
+      }
+    },
+    "totals": {
+      "type": "object",
+      "properties": {
+        "seconds": {"type": "number"}, "colab_hours": {"type": "number"}, "aistudio_images": {"type": "integer"},
+        "flow_credits": {"type": "number"}, "saved_seconds": {"type": "number"},
+        "over_budget": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "fingerprint": {"type": "string"}
+  }
+}
