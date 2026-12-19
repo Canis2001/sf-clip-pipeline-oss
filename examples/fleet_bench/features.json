@@ -1,0 +1,218 @@
+{
+ "title": "Fleet bench (ref: Star Wreck 1:09:09-1:09:30, CC)",
+ "summary": "Two fleets fight over a planet. The blue fleet holds a line in front of the planet; the yellow fleet attacks in a wedge. Beams cross, a yellow ship blows up, a blue cruiser is hit and burns, and the yellow wedge sweeps on.",
+ "style_pack": "cel",
+ "upscale": 1,
+ "actors": {
+  "blue": {
+   "shape": "ship",
+   "size": 60,
+   "color": [
+    0.2,
+    0.45,
+    1.0
+   ],
+   "role": "hero",
+   "fleet": 5,
+   "formation": "line",
+   "spacing": 1.4
+  },
+  "yellow": {
+   "shape": "ship",
+   "size": 50,
+   "color": [
+    0.95,
+    0.7,
+    0.15
+   ],
+   "role": "hero",
+   "fleet": 4,
+   "formation": "wedge",
+   "spacing": 1.3
+  },
+  "planet1": {
+   "shape": "planet",
+   "size": 2400
+  }
+ },
+ "cuts": [
+  {
+   "cut": 1,
+   "start": 0.0,
+   "end": 3.4,
+   "summary": "Wide: the blue line in front of the planet; the yellow wedge fires a volley.",
+   "motion": "pursuit",
+   "attacker": "yellow",
+   "target": "blue",
+   "camera": "fixed",
+   "events": [
+    {
+     "t": 0.8,
+     "type": "volley",
+     "from": "yellow",
+     "to": "blue"
+    },
+    {
+     "t": 2.2,
+     "type": "volley",
+     "from": "blue",
+     "to": "yellow"
+    }
+   ],
+   "fx": [
+    "beam"
+   ]
+  },
+  {
+   "cut": 2,
+   "start": 3.4,
+   "end": 3.9,
+   "summary": "A blue cruiser sweeps past the camera, close.",
+   "motion": "pass",
+   "attacker": "yellow",
+   "target": "blue",
+   "camera": "front",
+   "fx": []
+  },
+  {
+   "cut": 3,
+   "start": 3.9,
+   "end": 10.48,
+   "summary": "Beams cross between the fleets; a yellow ship takes a volley and blows up big.",
+   "motion": "pursuit",
+   "attacker": "blue",
+   "target": "yellow",
+   "camera": "follow",
+   "events": [
+    {
+     "t": 4.3,
+     "type": "volley",
+     "from": "blue",
+     "to": "yellow"
+    },
+    {
+     "t": 5.3,
+     "type": "fire",
+     "from": "blue",
+     "to": "yellow"
+    },
+    {
+     "t": 7.5,
+     "type": "volley",
+     "from": "yellow",
+     "to": "blue"
+    },
+    {
+     "t": 9.0,
+     "type": "fire",
+     "from": "blue",
+     "to": "yellow"
+    }
+   ],
+   "fx": [
+    "beam",
+    "explosion"
+   ]
+  },
+  {
+   "cut": 4,
+   "start": 10.48,
+   "end": 11.68,
+   "summary": "Against the planet, yellow ships pass close and fire.",
+   "motion": "pass",
+   "attacker": "yellow",
+   "target": "blue",
+   "camera": "fixed",
+   "events": [
+    {
+     "t": 11.0,
+     "type": "fire",
+     "from": "yellow",
+     "to": "blue"
+    }
+   ],
+   "fx": [
+    "beam"
+   ]
+  },
+  {
+   "cut": 5,
+   "start": 11.68,
+   "end": 13.88,
+   "summary": "Close on a blue cruiser: it is hit and burns along its hull.",
+   "motion": "pursuit",
+   "attacker": "yellow",
+   "target": "blue",
+   "camera": "over_shoulder",
+   "events": [
+    {
+     "t": 11.8,
+     "type": "fire",
+     "from": "yellow",
+     "to": "blue"
+    },
+    {
+     "t": 12.9,
+     "type": "fire",
+     "from": "yellow",
+     "to": "blue"
+    }
+   ],
+   "fx": [
+    "beam",
+    "explosion",
+    "smoke"
+   ],
+   "state": {
+    "blue": "damaged"
+   }
+  },
+  {
+   "cut": 6,
+   "start": 13.88,
+   "end": 16.82,
+   "summary": "The burning cruiser rolls; a second blast flares across the frame.",
+   "motion": "pursuit",
+   "attacker": "yellow",
+   "target": "blue",
+   "camera": "side",
+   "events": [
+    {
+     "t": 14.5,
+     "type": "fire",
+     "from": "yellow",
+     "to": "blue"
+    }
+   ],
+   "fx": [
+    "explosion",
+    "smoke"
+   ],
+   "state": {
+    "blue": "damaged"
+   }
+  },
+  {
+   "cut": 7,
+   "start": 16.82,
+   "end": 17.55,
+   "summary": "The yellow wedge flies past the camera.",
+   "motion": "pass",
+   "attacker": "blue",
+   "target": "yellow",
+   "camera": "front",
+   "fx": []
+  },
+  {
+   "cut": 8,
+   "start": 17.55,
+   "end": 20.58,
+   "summary": "Behind the yellow wedge as it sweeps on into the dark.",
+   "motion": "pursuit",
+   "attacker": "blue",
+   "target": "yellow",
+   "camera": "follow",
+   "fx": []
+  }
+ ]
+}

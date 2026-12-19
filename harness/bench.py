@@ -26,7 +26,15 @@ FLOORS = {
     "taste.detects": 1.0,                 # the check catches a run that ignores the rules (automatic camera)
     "speed.decompose_s_per_scene_max": 1.5,
     "speed.rough_s_per_scene_max": 3.0,
+    # fleet gunnery benchmark (examples/fleet_bench: features of a 20.6 s reference, 8 cuts, 5 vs 4 ships)
+    "fleet.ships_min": 9,                 # every fleet member is in the scenes
+    "fleet.jitter_px_max": 2.6,           # worst ship shaking (p90 of |3rd difference| / 2, px at 960 wide) in any scene
+    "fleet.shaking_ships_max": 11,        # ship-scenes over 1 px
+    "fleet.occlusion_saved_frames_min": 300,  # ship-frames hidden under explosion cores / off frame, not rendered
+    "fleet.render_waits_for_gates": 1.0,  # with G2/G3 open, no production job is runnable
+    "fleet.video_shortfalls_max": 12,     # last recorded compare against the reference video (compare_history.json)
 }
+FLEET = os.path.join(REPO, "examples", "fleet_bench")
 
 
 # ---- camera scenarios ------------------------------------------------------------------------------------------
@@ -193,13 +201,47 @@ def speed_scores(tmp):
     return {"scenes": n, "decompose_s_per_scene": round(t_dec / n, 3), "rough_s_per_scene": round(t_rough / n, 3)}
 
 
+def fleet_scores(tmp):
+    """The fleet benchmark without Blender or the reference video: features -> scenes -> motion checks, occlusion,
+    plan and gates. The video comparison itself runs where the reference and Blender are (compare_history.json)."""
+    from . import board, features, plan_data
+    from .decompose import decompose
+    from .jitter import JITTER_PX, p90, scene_jitter
+    _, h = load_config(os.path.join(tmp, "none.json"))
+    run = os.path.join(tmp, "fleet")
+    os.makedirs(os.path.join(run, "reference"), exist_ok=True)
+    for f in ("study.json", "targets.json"):
+        shutil.copy(os.path.join(FLEET, "reference", f), os.path.join(run, "reference", f))
+    clip = features.write(run, load_json(os.path.join(FLEET, "features.json")))
+    plan, bundle, _ = decompose(run, clip, h)
+    ships, worst, shaking, hidden = set(), 0.0, 0, 0
+    for sc in plan["scenes"]:
+        sl = load_json(os.path.join(run, sc.get("shotlist", f"scenes/{sc['id']}/shotlist.json")))
+        ships |= {a for a, v in sl["actors"].items() if v.get("shape", "ship") != "planet"}
+        for a, js in scene_jitter(sl, plan["fps"], *plan["render_res"]).items():
+            j = p90([x for _, x in js]) * 960 / plan["render_res"][0]
+            worst = max(worst, j)
+            shaking += j > JITTER_PX
+    for j in bundle["jobs"]:
+        if j["kind"].startswith("render"):
+            hidden += sum(b - a + 1 for rs in (j["args"].get("hide") or {}).values() for a, b in rs)
+    pl = plan_data.build(run, hist=[], cfg_h=h)
+    st = board.gates(run, h)
+    gated = all({"gate.look", "gate.plan"} <= set(t["depends"]) for t in pl["tasks"] if t["kind"].startswith("render"))
+    gated = gated and st["look"]["status"] != "locked"
+    hist = load_json(os.path.join(FLEET, "compare_history.json"))
+    return {"ships": len(ships), "jitter_px_max": round(worst, 2), "shaking_ships": shaking,
+            "occlusion_saved_frames": hidden, "render_waits_for_gates": 1.0 if gated else 0.0,
+            "video_shortfalls": hist["rounds"][-1]["shortfalls"], "rounds": hist["rounds"]}
+
+
 def run_all():
     tmp = tempfile.mkdtemp(prefix="sfcp_bench_")
     old = os.environ.get("SFCP_HOME")
     os.environ["SFCP_HOME"] = os.path.join(tmp, "home")
     try:
         res = {"camera": {k: camera_scores(v) for k, v in scenarios().items()},
-               "speed": speed_scores(tmp), "taste": taste_scores(tmp)}
+               "speed": speed_scores(tmp), "taste": taste_scores(tmp), "fleet": fleet_scores(tmp)}
         if shutil.which("ffmpeg"):
             res["recompute"] = recompute_scores(tmp)
     finally:
@@ -218,6 +260,12 @@ def run_all():
         "speed.decompose_s_per_scene_max": res["speed"]["decompose_s_per_scene"],
         "speed.rough_s_per_scene_max": res["speed"]["rough_s_per_scene"],
         **({"recompute.correct": res["recompute"]["correct"]} if "recompute" in res else {}),
+        "fleet.ships_min": res["fleet"]["ships"],
+        "fleet.jitter_px_max": res["fleet"]["jitter_px_max"],
+        "fleet.shaking_ships_max": res["fleet"]["shaking_ships"],
+        "fleet.occlusion_saved_frames_min": res["fleet"]["occlusion_saved_frames"],
+        "fleet.render_waits_for_gates": res["fleet"]["render_waits_for_gates"],
+        "fleet.video_shortfalls_max": res["fleet"]["video_shortfalls"],
     }
     return res
 
@@ -242,6 +290,8 @@ def main(check=False, out="bench_results.json"):
         print(f"camera {name:9} cuts {c['cuts']:2}  inside80(min) {c['required_inside_min']:.3f}  "
               f"target size {c['target_size_mean']:.3f}  lens jump {c['lens_jump_max']:.3f}  lengths {c['cut_lengths']}")
     print("speed", res["speed"])
+    print("fleet", {k: v for k, v in res["fleet"].items() if k != "rounds"},
+          "rounds", [(r["round"], r["shortfalls"]) for r in res["fleet"]["rounds"]])
     for v in res["taste"]["violations"]:
         print(f"taste FAIL {v['scene']} {v['shot']}: {v['rule']} ({v['found']})")
     if "recompute" in res:

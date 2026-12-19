@@ -1,0 +1,90 @@
+{
+ "1": {
+  "image_motion": 2.19,
+  "activity": 3.16,
+  "fill": 0.159,
+  "subject": 0.0602,
+  "flashes_per_10s": 2.94,
+  "flash_area": 0.0048,
+  "contrast": 23.7,
+  "colour": 0.337,
+  "shot_s": 3.4
+ },
+ "2": {
+  "image_motion": 0.0,
+  "activity": 11.48,
+  "fill": 0.162,
+  "subject": 0.0657,
+  "flashes_per_10s": 0.0,
+  "flash_area": null,
+  "contrast": 27.6,
+  "colour": 0.374,
+  "shot_s": 0.5
+ },
+ "3": {
+  "image_motion": 3.18,
+  "activity": 9.32,
+  "fill": 0.45,
+  "subject": 0.1929,
+  "flashes_per_10s": 3.04,
+  "flash_area": 0.0608,
+  "contrast": 69.2,
+  "colour": 0.324,
+  "shot_s": 6.57
+ },
+ "4": {
+  "image_motion": 0.0,
+  "activity": 20.56,
+  "fill": 0.324,
+  "subject": 0.1421,
+  "flashes_per_10s": 16.65,
+  "flash_area": 0.0145,
+  "contrast": 41.8,
+  "colour": 0.293,
+  "shot_s": 1.2
+ },
+ "5": {
+  "image_motion": 21.19,
+  "activity": 10.54,
+  "fill": 0.466,
+  "subject": 0.1358,
+  "flashes_per_10s": 4.54,
+  "flash_area": 0.1684,
+  "contrast": 66.1,
+  "colour": 0.384,
+  "shot_s": 2.2
+ },
+ "6": {
+  "image_motion": 11.39,
+  "activity": 9.73,
+  "fill": 0.679,
+  "subject": 0.1236,
+  "flashes_per_10s": 6.81,
+  "flash_area": 0.1298,
+  "contrast": 60.6,
+  "colour": 0.393,
+  "shot_s": 2.94
+ },
+ "7": {
+  "image_motion": 0.0,
+  "activity": 2.72,
+  "fill": 0.085,
+  "subject": 0.0619,
+  "flashes_per_10s": 13.62,
+  "flash_area": 0.0044,
+  "contrast": 30.6,
+  "colour": 0.427,
+  "shot_s": 0.73
+ },
+ "8": {
+  "image_motion": 8.66,
+  "activity": 5.27,
+  "fill": 0.115,
+  "subject": 0.062,
+  "flashes_per_10s": 3.29,
+  "flash_area": 0.038,
+  "contrast": 31.0,
+  "colour": 0.354,
+  "shot_s": 3.04
+ }
+}

@@ -1,0 +1,68 @@
+{
+ "source": "(local only) Star Wreck: In the Pirkinning, 1:09:09-1:09:30, Internet Archive StarWreckInThePirkining, CC licence",
+ "info": {
+  "width": 706,
+  "height": 300,
+  "fps": 29.97,
+  "duration_s": 20.587
+ },
+ "cuts": [
+  {
+   "cut": 1,
+   "start": 0.0,
+   "end": 3.403,
+   "first_frame": "reference\\cut01_first.png",
+   "mid_frame": "reference\\cut01_mid.png"
+  },
+  {
+   "cut": 2,
+   "start": 3.403,
+   "end": 3.904,
+   "first_frame": "reference\\cut02_first.png",
+   "mid_frame": "reference\\cut02_mid.png"
+  },
+  {
+   "cut": 3,
+   "start": 3.904,
+   "end": 10.477,
+   "first_frame": "reference\\cut03_first.png",
+   "mid_frame": "reference\\cut03_mid.png"
+  },
+  {
+   "cut": 4,
+   "start": 10.477,
+   "end": 11.678,
+   "first_frame": "reference\\cut04_first.png",
+   "mid_frame": "reference\\cut04_mid.png"
+  },
+  {
+   "cut": 5,
+   "start": 11.678,
+   "end": 13.881,
+   "first_frame": "reference\\cut05_first.png",
+   "mid_frame": "reference\\cut05_mid.png"
+  },
+  {
+   "cut": 6,
+   "start": 13.881,
+   "end": 16.817,
+   "first_frame": "reference\\cut06_first.png",
+   "mid_frame": "reference\\cut06_mid.png"
+  },
+  {
+   "cut": 7,
+   "start": 16.817,
+   "end": 17.551,
+   "first_frame": "reference\\cut07_first.png",
+   "mid_frame": "reference\\cut07_mid.png"
+  },
+  {
+   "cut": 8,
+   "start": 17.551,
+   "end": 20.587,
+   "first_frame": "reference\\cut08_first.png",
+   "mid_frame": "reference\\cut08_mid.png"
+  }
+ ],
+ "contact_sheet": "reference\\contact.png"
+}
