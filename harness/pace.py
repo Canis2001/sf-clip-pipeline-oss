@@ -257,25 +257,69 @@ def frame_size(sl, target, cal=1.0, fps=None):
     return notes
 
 
+def planet_share(sl, pos, R, fps=None, w=1920, h=1080, step=6):
+    """Predicted share of the frame a planet (centre pos, radius R) covers, averaged over every shot of the scene
+    (time-weighted). The disc is clipped to the frame on a coarse grid."""
+    from .sketch import Motion, project
+    fps = fps or sl.get("fps", 24)
+    m = Motion(sl)
+    tot = wsum = 0.0
+    for sh in sl.get("shots", []):
+        n0, n1 = int(round(sh["start"] * fps)), int(round(sh["end"] * fps))
+        cov = []
+        for fr in range(n0, max(n1, n0 + 1), step):
+            cp, la, lens = m.camera(sh, fr / fps)
+            q = project(cp, la, lens, pos, w, h)
+            if q is None:
+                cov.append(0.0)
+                continue
+            x, y, z, fpx = q
+            r = R * fpx / max(z, 1e-3)
+            inside = sum(1 for gy in range(12) for gx in range(16)
+                         if ((gx + 0.5) * w / 16 - x) ** 2 + ((gy + 0.5) * h / 12 - y) ** 2 < r * r)
+            cov.append(inside / 192)
+        d = sh["end"] - sh["start"]
+        tot += d * (sum(cov) / len(cov) if cov else 0.0)
+        wsum += d
+    return tot / wsum if wsum else 0.0
+
+
 def backdrop(sl, fill, subject, fps=None, w=1920, h=1080, cal=1.0):
     """When the reference fills its frame with a planet behind the ships (fill well above the ships' own share),
-    put this scene's planet behind the ships in its longest shot, at the size that fills the same share."""
-    from .sketch import Motion
+    put this scene's planet behind the ships so that, over all its shots, it fills about the same share: one
+    candidate place per shot (behind the ships as that shot sees them), keep the one whose whole-scene share is
+    closest to the reference's."""
     seen = (fill or 0) - (subject or 0)
     want = seen / max(cal, 0.2)  # measured planet share per planned share, from the last compare
     planets = [a for a, v in sl["actors"].items() if v.get("shape") == "planet" and a not in sl.get("paths", {})]
     if seen < 0.15 or not planets or not sl.get("shots"):
         return []
     fps = fps or sl.get("fps", 24)
-    sh = max(sl["shots"], key=lambda s: s["end"] - s["start"])
+    pl = planets[0]
+    R = float(sl["actors"][pl].get("size", 1800)) / 2
+    best = None
+    for sh in sl["shots"]:
+        pos = _behind(sl, sh, R, min(want, 0.9), w, h)
+        share = planet_share(sl, pos, R, fps, w, h)
+        score = abs(share - min(want, 0.9))
+        if best is None or score < best[0]:
+            best = (score, pos, share, sh)
+    _, pos, share, sh = best
+    sl["actors"][pl] = {**sl["actors"][pl], "pos": pos}
+    sl["backdrop_fill"] = round(max(share, 0.02), 3)
+    return [f"{pl} behind the ships as {sh.get('name', '')} sees them: scene share {share:.2f} "
+            f"(reference {seen:.2f}, wanted {min(want, 0.9):.2f})"]
+
+
+def _behind(sl, sh, R, want, w, h):
+    """The place behind the ships, as shot `sh` sees them at its middle, where a planet of radius R fills `want`."""
+    from .sketch import Motion
     m = Motion(sl)
     t = (sh["start"] + sh["end"]) / 2
     cp, la, lens = m.camera(sh, t)
     d = [la[i] - cp[i] for i in range(3)]
     n = math.sqrt(sum(v * v for v in d)) or 1.0
     d = [v / n for v in d]
-    pl = planets[0]
-    R = float(sl["actors"][pl].get("size", 1800)) / 2
     fpx = float(lens) / SENSOR_MM * w
     # a disc of radius r px covers pi r^2 / (w h); half of it off-frame (the planet sits low, as a horizon) -> x2
     r = math.sqrt(min(want, 0.9) * 2 * w * h / math.pi)
@@ -283,10 +327,7 @@ def backdrop(sl, fill, subject, fps=None, w=1920, h=1080, cal=1.0):
     side = [d[1], -d[0], 0.0]
     pos = [cp[i] + d[i] * D for i in range(3)]
     pos[2] -= 0.75 * r / fpx * D  # lower: the ships fly above its limb
-    pos = [round(pos[i] + side[i] * 0.2 * R, 1) for i in range(3)]
-    sl["actors"][pl] = {**sl["actors"][pl], "pos": pos}
-    sl["backdrop_fill"] = round(min(want, 0.9), 3)
-    return [f"{pl} behind the ships in {sh.get('name', '')} (reference {seen:.2f}, planned {min(want, 0.9):.2f})"]
+    return [round(pos[i] + side[i] * 0.2 * R, 1) for i in range(3)]
 
 
 def targets_for(run, scene_index):

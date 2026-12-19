@@ -213,6 +213,9 @@ def edit_timeline(run, job, tools, log=print):
         parts.append(f + f"[v{i}]")
     items = rec.get("finish", [])
     fc = ";".join(parts) + ";" + "".join(f"[v{i}]" for i in range(len(clips))) + f"concat=n={len(clips)}:v=1:a=0"
+    k = float(rec["edit"].get("grade", {}).get("contrast", 1.0))
+    if abs(k - 1.0) > 0.01:  # contrast gain about the picture's own dark level: space stays black, lit parts spread
+        fc += f",eq=contrast={k:.3f}:brightness={-0.06 * (k - 1):.3f}"
     out = "[out]"
     if items:  # telops, cut-ins and screen effects on the joined picture (harness/finish.py)
         from . import finish

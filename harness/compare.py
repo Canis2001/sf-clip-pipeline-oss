@@ -38,6 +38,8 @@ METRICS = {
                 "艦が参考より小さく映っている"),
     "flashes_per_10s": ("lower", 0.5, "fx",
                         "見せ場の光（射撃・被弾・爆発）が参考より少ない"),
+    "flash_area": ("lower", 0.5, "fx_size",
+                   "光が参考より小さい（当たっても画面が光らない）"),
     "contrast": ("lower", 0.75, "look",
                  "明暗の差が参考より弱い（眠い絵）"),
     "colour": ("lower", 0.6, "look",
@@ -50,7 +52,8 @@ OWNER = {
     "staging": "harness/features.py motion_paths（動きの量：参考の activity に合わせる）",
     "framing": "harness/camera.py lens_to_fit（画面に占める大きさ：参考の subject/fill に合わせる）",
     "fx": "harness/decompose.py overlay_events（光の拍数：参考の flashes_per_10s に合わせる）",
-    "look": "style pack（コントラスト・彩度）",
+    "fx_size": "harness/decompose.py overlay_events（閃光・爆炎の大きさ：calibration.flash_scale で参考の flash_area に寄せる）",
+    "look": "harness/merge.py edit_timeline の grade（calibration.grade_contrast で参考の contrast に寄せる）",
     "cutting": "harness/camera.py の切り方（参考の shot_s に合わせる）",
 }
 
@@ -119,18 +122,22 @@ def measure(fr, cuts_inside=0, dur=None):
             mot.append(math.hypot(dx, dy))
             act.append(e)
     secs = dur or len(fr) / FPS
-    flashes, on = 0, False
+    flashes, on, peaks = 0, False, []
     base = sorted(bright)[len(bright) // 2]
     for b in bright:
         if not on and b > base + 0.004:
             flashes, on = flashes + 1, True
+            peaks.append(b - base)
         elif on and b <= base + 0.002:
             on = False
+        elif on:
+            peaks[-1] = max(peaks[-1], b - base)
     med = lambda xs: sorted(xs)[len(xs) // 2] if xs else 0.0
     mean = lambda xs: sum(xs) / len(xs) if xs else 0.0
     return {"image_motion": round(100 * mean(mot) * FPS / W, 2), "activity": round(med(act), 2),
             "fill": round(mean(fill), 3), "subject": round(mean(subj), 4),
-            "flashes_per_10s": round(10 * flashes / secs, 2), "contrast": round(mean(con), 1),
+            "flashes_per_10s": round(10 * flashes / secs, 2), "flash_area": round(mean(peaks), 4) if peaks else None,
+            "contrast": round(mean(con), 1),
             "colour": round(mean(col), 3), "shot_s": round(secs / (cuts_inside + 1), 2)}
 
 
@@ -256,8 +263,32 @@ def calibrate(run, rows):
         cal["subject"] = round((sum(sb) / len(sb)) / (sum(size) / len(size)), 3)
     if fires and secs and fl:  # measured light beats per planned shot (thin beams far away barely register)
         cal["flashes_per_10s"] = round(max(0.15, (sum(fl) / len(fl)) / (10 * fires / secs)), 3)
+    cal.update(feedback(run, rows))
     save_json(os.path.join(run, "reference", "calibration.json"), cal)
     return cal
+
+
+def _ratio(rows, k):
+    rs = [(r["reference"].get(k), r["ours"].get(k)) for r in rows]
+    rs = [(a, b) for a, b in rs if a and b]
+    return (sum(a for a, _ in rs) / len(rs)) / (sum(b for _, b in rs) / len(rs)) if rs else None
+
+
+def feedback(run, rows):
+    """Settings the pipeline cannot predict, stepped toward the reference after every compare (a closed loop, so
+    no constant has to be right): flash_scale sizes the edit-layer flashes (area goes with size squared),
+    grade_contrast is the edit layer's contrast gain. Each step is clamped so one odd measurement cannot run away."""
+    cp = os.path.join(run, "reference", "calibration.json")
+    prev = load_json(cp) if os.path.exists(cp) else {}
+    clamp = lambda v, a, b: max(a, min(b, v))
+    out = {}
+    fa = _ratio(rows, "flash_area")
+    if fa:
+        out["flash_scale"] = round(clamp(prev.get("flash_scale", 1.0) * clamp(math.sqrt(fa), 0.67, 1.8), 0.5, 4.0), 3)
+    cr = _ratio(rows, "contrast")
+    if cr:
+        out["grade_contrast"] = round(clamp(prev.get("grade_contrast", 1.0) * clamp(cr, 0.8, 1.35), 0.7, 2.0), 3)
+    return out
 
 
 def side_by_side(tools, run, out, every_s=1.0, width=240):
