@@ -1,0 +1,30 @@
+{
+  "version": 1, "run": "demo", "generated": "2026-12-19T13:40:00Z",
+  "goal": {"duration_s": 12, "resolution": [1920, 1080], "fps": 24, "style_pack": "cel",
+           "budget": {"max_hours": 6, "max_colab_hours": 3, "max_aistudio_images": 60, "max_flow_credits": 200}},
+  "gates": {"idea": {"status": "locked", "by": "person", "locked_at": "2026-12-19T13:20:00Z", "digest": "a1b2c3"},
+            "motion": {"status": "locked", "by": "person", "locked_at": "2026-12-19T13:30:00Z", "digest": "d4e5f6"},
+            "look": {"status": "open"}, "plan": {"status": "open"}, "delivery": {"status": "open"}},
+  "coord_systems": {"world": {"up": "+Z", "handed": "right", "units": "m"}, "screen_norm": {"origin": "top-left", "y_down": true, "range": "0..1"},
+                    "screen_px": {"origin": "top-left", "y_down": true}},
+  "resources": {"pc_gpu": {"kind": "local_gpu", "slots": 2, "executor": "local"}, "aistudio_web": {"kind": "web_manual", "slots": 1, "executor": "manual"}},
+  "tasks": [
+    {"id": "look.still:S1", "job": null, "kind": "look.still", "gate": "look", "scene": "S1", "title": "S1 キー画像候補",
+     "assign": {"resource": "aistudio_web", "app": "aistudio_web", "model": "nano-banana-3", "api": {"type": "web_manual", "ref": "look/S1/request.md"},
+                "agent_role": "web_operator", "rule": "look_still", "why": "様式決めは AI Studio の Web で"},
+     "io": {"inputs": [{"path": "look/S1/guide_t3.2.png", "coord": "screen_px"}], "outputs": [{"path": "look/S1", "coord": "none", "format": "png"}],
+            "transforms": ["world→camera: scenes/S1/shotlist.json#cameras.camera1", "camera→screen_px: 960x540"]},
+     "estimate": {"seconds": 1140, "basis": "profile", "person_wait_s": 900}, "cost": {"aistudio_images": 4}, "depends": ["look.keyframe:S1"]},
+    {"id": "render:S1", "job": "render:S1", "kind": "render.beauty", "gate": "render", "scene": "S1", "title": "S1 本番描画",
+     "assign": {"resource": "pc_gpu", "executor": "local", "app": "blender", "app_mode": "EEVEE", "model": "eevee", "api": {"type": "cli", "ref": "commands.render.beauty"},
+                "agent_role": "render_worker", "rule": "render_eevee", "why": "eevee → PC GPU（Colab より 1.2 s/f 速い）"},
+     "io": {"inputs": [{"path": "work/S1/fx/fx.blend", "coord": "world"}], "outputs": [{"path": "work/S1/render/frames", "coord": "screen_px", "format": "png"}]},
+     "estimate": {"seconds": 270, "frames": 288, "sec_per_frame": 0.9, "setup_s": 25, "basis": "profile"},
+     "savings": {"occlusion": {"frames_skipped": 10, "actor_frames_hidden": 14, "seconds_saved": 9, "source": "work/S1/occlusion.json"}},
+     "depends": ["fx:S1", "scene.occlusion:S1", "gate.look", "gate.plan"]}
+  ],
+  "schedule": {"makespan_s": 1410, "critical_path": ["look.still:S1", "render:S1"], "slack_s": null,
+               "lanes": {"aistudio_web": [{"task": "look.still:S1", "start_s": 0, "end_s": 1140}], "pc_gpu": [{"task": "render:S1", "start_s": 1140, "end_s": 1410, "slot": 0}]}},
+  "totals": {"seconds": 1410, "colab_hours": 0, "aistudio_images": 4, "flow_credits": 0, "saved_seconds": 9, "over_budget": []},
+  "fingerprint": "0f3c9a17e2b4d6a8"
+}
