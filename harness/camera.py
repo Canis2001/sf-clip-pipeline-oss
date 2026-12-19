@@ -198,8 +198,14 @@ def bake(sl, fps=None):
             sh["camera"] = {"type": "baked", "from": name, "rig": name,
                             "frames": rig_frames(sl, name, int(round(sh["start"] * fps)), int(round(sh["end"] * fps)), fps),
                             **({"shake": c["shake"]} if "shake" in c else {})}
+    from .sketch import swing
     for i, frames in solve(sl, fps).items():
         c = out["shots"][i]["camera"]
+        if c.get("swing_deg"):  # solved shots (follow / over the shoulder) get the same arc as in the sketch
+            sh = out["shots"][i]
+            for f in frames:
+                u = (f["f"] / fps - sh["start"]) / max(sh["end"] - sh["start"], 1e-6)
+                f["pos"] = [round(v, 3) for v in swing(f["pos"], f["look_at"], c["swing_deg"], u)]
         out["shots"][i]["camera"] = {"type": "baked", "frames": frames, "from": c["type"],
                                      **({"shake": c["shake"]} if "shake" in c else {})}
     return out

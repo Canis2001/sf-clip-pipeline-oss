@@ -150,7 +150,7 @@ def decompose(run, clip, cfg_h):
     comp = {"version": 1, "fps": fps, "final_res": [W, H], "fx_colors": {**FX_DEFAULT, **look.get("fx_colors", {})},
             "scenes": [], "edit": {"timeline": "edit/timeline.otio", "final": "edit/final.mp4", "fade_s": 0.5}}
     comp_ids = []
-    for sc in clip["scenes"]:
+    for ci, sc in enumerate(clip["scenes"]):
         sid = slug(sc["id"])
         sl = dict(sc["shotlist"])
         sl.setdefault("title", sc.get("summary", sid))
@@ -175,6 +175,16 @@ def decompose(run, clip, cfg_h):
                 sl.update(cut)
             else:
                 sl["shots"] = cut
+        # move as much as the reference does (harness.compare wrote its numbers; harness.pace predicts from the rough)
+        from . import pace as P
+        tg, cal = P.targets_for(run, ci)
+        if tg and look.get("pace", True):
+            notes = P.beats(sl, tg.get("flashes_per_10s"), cal.get("flashes_per_10s", 1.0))
+            if tg.get("image_motion") and isinstance(sl.get("shots"), list):
+                sl, more = P.pace(sl, tg["image_motion"], cal.get("image_motion", 1.0), fps)
+                notes += more
+            for note in notes:
+                print(f"pace {sid}: {note}")
         sl = K.bake(sl)  # over_shoulder / follow / auto lens -> per-frame numbers, same for sketch and Blender
         sl_path = os.path.join(run, "scenes", sid, "shotlist.json")
         save_json(sl_path, sl)

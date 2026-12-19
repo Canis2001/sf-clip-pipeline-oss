@@ -65,6 +65,14 @@ class Motion:
         return self.pos(p, t) if isinstance(p, str) else list(p)
 
     def camera(self, shot, t):
+        cp, la, lens = self._camera(shot, t)
+        c = shot["camera"]
+        c = self.sl["cameras"][c] if isinstance(c, str) else c
+        if c.get("swing_deg"):  # any camera may arc around what it looks at during the shot (harness.pace sets it)
+            cp = swing(cp, la, c["swing_deg"], (t - shot["start"]) / max(shot["end"] - shot["start"], 1e-6))
+        return cp, la, lens
+
+    def _camera(self, shot, t):
         c = shot["camera"]
         if isinstance(c, str):  # a named camera of the rig: it runs on its own clock, the shot only picks it
             cam = self.sl["cameras"][c]
@@ -106,6 +114,14 @@ class Motion:
         else:
             la = self.resolve(look, t)
         return cp, la, c.get("lens", 35)
+
+
+def swing(cp, la, deg, u):
+    """The camera position turned about the vertical through its look-at point by deg * (u - 0.5), u = 0..1 over the
+    shot: the camera arcs around its subject, so the picture keeps moving even when the camera rides with it."""
+    a = math.radians(deg * (min(max(u, 0.0), 1.0) - 0.5))
+    dx, dy = cp[0] - la[0], cp[1] - la[1]
+    return [la[0] + dx * math.cos(a) - dy * math.sin(a), la[1] + dx * math.sin(a) + dy * math.cos(a), cp[2]]
 
 
 def keyed_camera(keys, t, m=None):
