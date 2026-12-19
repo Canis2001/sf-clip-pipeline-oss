@@ -636,6 +636,39 @@ class Finishing(unittest.TestCase):
         self.assertEqual(tune.preview(d, h)["redo"], [])
 
 
+class TasteRules(unittest.TestCase):
+    """Complaints become rules the next run keeps, and a run that breaks them says so."""
+    def setUp(self):
+        self._home = os.environ["SFCP_HOME"]
+        os.environ["SFCP_HOME"] = tempfile.mkdtemp(prefix="sfcp_home_")
+
+    def tearDown(self):
+        os.environ["SFCP_HOME"] = self._home
+
+    def test_complaints_become_rules(self):
+        from harness import feedback, taste
+        for text in ["なんでカメラワークが初期よりあっかしてるの", "たぶん今回はカメラいどうなかったんじゃない？",
+                     "カットが多すぎてせわしない", "ズームがぐらぐらするのは嫌"]:
+            feedback.record(text, "run:demo")
+        p = taste.prefs()
+        self.assertEqual(taste.value(p, "camera.preset"), "classic")
+        for k in ("camera.moving", "camera.min_shot_s", "camera.fixed_lens"):
+            self.assertIn(k, p)
+        self.assertIn("守る規則", feedback.director_brief())
+        self.assertIn("rules", feedback.update_wiki(None)["pages"])
+        tools, h = cfg()
+        clip = core.load_json(DEMO)
+        good = tempfile.mkdtemp()
+        decompose.decompose(good, copy.deepcopy(clip), h)  # the rules shape the cut: no violations
+        self.assertEqual(taste.check(good), [])
+        bad = tempfile.mkdtemp()
+        clip["look"]["camera"] = "tension"  # the clip insists on the automatic camera: the check must catch it
+        decompose.decompose(bad, clip, h)
+        found = taste.check(bad)
+        self.assertTrue(found)
+        self.assertTrue(any("2.5秒" in v["rule"] or "焦点距離" in v["rule"] for v in found), found)
+
+
 class CameraAndTracks(unittest.TestCase):
     def sl(self):
         sl = core.load_json(os.path.join(REPO, "stage1_motion", "shotlist_example.json"))

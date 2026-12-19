@@ -145,13 +145,17 @@ def update_wiki(cfg_h=None, fetch=None):
                 how = prov.name
         except Exception as e:  # the rule pages stand if the LLM is unreachable
             how = f"rules ({type(e).__name__})"
+    from .taste import prefs, rules_text
+    rt = rules_text(prefs(recs))
+    if rt:  # the measurable rules the harness enforces (harness/taste.py), first in the index
+        pages = {"rules": rt.replace("## ", "# "), **pages}
     d = _p("wiki")
     os.makedirs(d, exist_ok=True)
     for a, text in pages.items():
         with open(os.path.join(d, f"{re.sub(r'[^a-z_]', '', a) or 'general'}.md"), "w", encoding="utf-8") as f:
             f.write(text.rstrip() + "\n")
     index = ["# 好みの wiki", "", f"自動更新（{how}）。ダメ出し {sum(r['polarity'] == 'negative' for r in recs)} 件、全 {len(recs)} 件から。", ""]
-    index += [f"- [{ASPECT_TITLE.get(a, a)}]({a}.md)" for a in pages]
+    index += [f"- [{ASPECT_TITLE.get(a, '守る規則' if a == 'rules' else a)}]({a}.md)" for a in pages]
     with open(os.path.join(d, "index.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(index) + "\n")
     return {"pages": sorted(pages), "by": how, "remarks": len(recs)}
@@ -168,6 +172,10 @@ def director_brief(max_chars=2500):
         pos = [r["text"] for r in recs if a in r["aspects"] and r["polarity"] == "positive"][-3:]
         if neg or pos:
             out.append(f"- {title}: " + ("避ける「" + "」「".join(neg) + "」 " if neg else "") + ("好き「" + "」「".join(pos) + "」" if pos else ""))
+    from .taste import prefs, rules_text
+    rt = rules_text(prefs(recs))
+    if rt:
+        out.append(rt)
     g = glossary()
     if g:
         out.append("## この人の言い回し")

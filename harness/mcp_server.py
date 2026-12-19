@@ -52,7 +52,7 @@ TOOLS = [
     ("finish_set", "Replace the finishing layer (telops, cut-ins, flash/shake/zoom_punch/impact/letterbox) of a run; only the edit is redone.",
      {"run": {"type": "string"}, "items": {"type": "array"}}),
     ("result", "The finished video of a run: its path, a contact sheet of it as an image (to judge it yourself), the framing "
-     "report per scene and which jobs are not done.", {"run": {"type": "string"}}),
+     "report per scene, the person's rules it breaks (taste_violations) and which jobs are not done.", {"run": {"type": "string"}}),
     ("open_sfcp_file", "Viewer for .sfclip / .sfshot files (opened by the host, not by the model).",
      {"file": {"type": "object"}}),
 ]
@@ -115,8 +115,14 @@ def _features_write(a, tools, h):
     rep = {sc["id"]: camera.report(load_json(os.path.join(a["run"], "scenes", sc["id"], "shotlist.json")))
            for sc in plan["scenes"]}
     return {"scenes": len(clip["scenes"]), "duration_s": round(sum(s["shotlist"]["duration_s"] for s in clip["scenes"]), 2),
-            "jobs": len(bundle["jobs"]), "framing": rep,
+            "jobs": len(bundle["jobs"]), "framing": rep, "taste_violations": _taste(a["run"]),
             "next": "storyboard(run) to check the rough, run_jobs(phase=rough), lock_rough, run_jobs(phase=style), result"}
+
+
+def _taste(run):
+    """The person's standing complaints that this run breaks again (empty = none). Fix these before showing it."""
+    from .taste import check
+    return check(run)
 
 
 def _restyle(a, tools, h):
@@ -149,7 +155,8 @@ def _result(a, tools, h):
         slp = os.path.join(run, "scenes", sc["id"], "shotlist.json")
         if os.path.exists(slp):
             rep[sc["id"]] = camera.report(load_json(slp))
-    out = {"final": final if os.path.exists(final) else None, "pending_jobs": pending, "framing": rep}
+    out = {"final": final if os.path.exists(final) else None, "pending_jobs": pending, "framing": rep,
+           "taste_violations": _taste(run)}
     if out["final"]:
         out["info"] = video.probe(tools, final)
         sheet = video.contact_sheet(tools, final, os.path.join(run, "edit", "contact.png"),
@@ -184,7 +191,8 @@ def call(name, a, cfg_path=None):
         return workspace.search(a.get("query", ""), a.get("kind"))
     if name == "feedback_record":
         rec = feedback.record(a["text"], a.get("target", "mcp"))
-        return {"record": rec, "wiki": feedback.update_wiki(None)}
+        from .taste import prefs
+        return {"record": rec, "wiki": feedback.update_wiki(None), "rules": [v["rule"] for v in prefs().values()]}
     if name == "explore_start":
         return explore.start(a["run"], a["prompt"], a.get("answers") or {})
     if name == "explore_pick":

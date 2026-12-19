@@ -293,7 +293,8 @@ CLASSIC = [  # (type, parameters in multiples of the ship sizes) in v4's order; 
 
 def _fixed_lens(sl, shot, subjects, fit, lo=28.0, hi=120.0, fps=None):
     m = Motion(sl)
-    n = 6
+    fps = fps or sl.get("fps", 24)
+    n = max(6, int((shot["end"] - shot["start"]) * fps / 2))  # every other frame: a ship can cross the edge between samples
     need = hi
     for k in range(n + 1):
         t = shot["start"] + (shot["end"] - shot["start"]) * k / n
@@ -303,7 +304,24 @@ def _fixed_lens(sl, shot, subjects, fit, lo=28.0, hi=120.0, fps=None):
     return round(need, 1)
 
 
-def classic_cut(sl, attacker=None, target=None, min_s=2.5, max_s=4.5, fit=0.85, fps=None):
+def _inside_share(sl, shot, subjects, fps, fit=0.9, w=1920, h=1080):
+    """Lowest share of frames (every other frame) in which a subject's centre is inside the central `fit`."""
+    from .sketch import project
+    m = Motion(sl)
+    n0, n1 = int(round(shot["start"] * fps)), int(round(shot["end"] * fps))
+    frames = list(range(n0, max(n1, n0 + 1), 2))
+    hits = {a: 0 for a in subjects}
+    for fr in frames:
+        tt = fr / fps
+        cp, la, lens = m.camera(shot, tt)
+        for a in subjects:
+            q = project(cp, la, lens, m.pos(a, tt), w, h)
+            if q and abs(q[0] - w / 2) <= fit * w / 2 and abs(q[1] - h / 2) <= fit * h / 2:
+                hits[a] += 1
+    return min(hits.values()) / max(1, len(frames))
+
+
+def classic_cut(sl, attacker=None, target=None, min_s=2.5, max_s=4.5, fit=0.85, lens_min=18.0, fps=None):
     """v4-style shots: long cuts (shorter only near fire, never under `min_s`), both ships in every frame, a fixed
     lens per shot. Returns plain shots (chase / orbit / dolly / fixed) that every renderer already understands."""
     fps = fps or sl.get("fps", 24)
@@ -322,30 +340,49 @@ def classic_cut(sl, attacker=None, target=None, min_s=2.5, max_s=4.5, fit=0.85, 
             end = dur if dur - t <= max_s else round((t + (dur - t) / 2) * fps) / fps
         typ, p = CLASSIC[i % len(CLASSIC)]
         mid = (t + end) / 2
-        if typ == "dolly":
-            f, side, up = _basis(m.vel(target, t))
-            p0 = mul(add(m.pos(attacker, t), m.pos(target, t)), 0.5)
-            p1 = mul(add(m.pos(attacker, end), m.pos(target, end)), 0.5)
-            s = max(sa, st)
-            cam = {"type": "dolly", "from": add(p0, add(add(mul(side, p["from"][0] * s), mul(f, p["from"][1] * s)), mul(up, p["from"][2] * s))),
-                   "to": add(p1, add(add(mul(side, p["to"][0] * s), mul(f, p["to"][1] * s)), mul(up, p["to"][2] * s)))}
-        elif typ == "orbit":
-            cam = {"type": "orbit", "target": attacker, "radius": round(p["radius"] * sa * 1.0, 2), "height": round(p["height"] * sa, 2),
-                   "start_deg": 210 + 70 * i, "deg_per_s": p["deg_per_s"]}
-        elif typ == "chase":
-            cam = {"type": "chase", "target": target, "offset": [round(v * st, 2) for v in p["offset"]], "shake": p["shake"]}
-        else:  # fixed, placed ahead of the target's path at mid-shot so the ships cross the frame
-            f, side, up = _basis(m.vel(target, mid))
-            pm = m.pos(target, mid)
-            s = max(sa, st)
-            cam = {"type": "fixed", "pos": add(pm, add(add(mul(f, p["ahead"] * s), mul(side, p["side"] * s)), mul(up, p["up"] * s)))}
-        cam["look_at"] = list(both)
-        if "from" in cam:
-            cam["from"], cam["to"] = [round(v, 2) for v in cam["from"]], [round(v, 2) for v in cam["to"]]
-        if "pos" in cam:
-            cam["pos"] = [round(v, 2) for v in cam["pos"]]
-        shot = {"name": f"C{len(shots) + 1} {typ}", "start": round(t, 4), "end": round(end, 4), "camera": cam}
-        cam["lens"] = _fixed_lens(sl, shot, both, fit, fps=fps)
+
+        # how far apart the two ships get in this shot: the camera keeps a distance in proportion to it
+        gap = max(math.dist(m.pos(attacker, t + (end - t) * q / 8), m.pos(target, t + (end - t) * q / 8)) for q in range(9)) \
+            if attacker != target else 0.0
+
+        def make(k):  # the shot with its camera pulled back k times (k = 1: the classic distances)
+            if typ == "dolly":
+                f, side, up = _basis(m.vel(target, t))
+                p0 = mul(add(m.pos(attacker, t), m.pos(target, t)), 0.5)
+                p1 = mul(add(m.pos(attacker, end), m.pos(target, end)), 0.5)
+                s = max(sa, st, 0.12 * gap) * k
+                cam = {"type": "dolly", "from": add(p0, add(add(mul(side, p["from"][0] * s), mul(f, p["from"][1] * s)), mul(up, p["from"][2] * s))),
+                       "to": add(p1, add(add(mul(side, p["to"][0] * s), mul(f, p["to"][1] * s)), mul(up, p["to"][2] * s)))}
+            elif typ == "orbit":
+                r = max(p["radius"] * sa, 1.25 * gap)  # outside the pair, never between them
+                cam = {"type": "orbit", "target": attacker, "radius": round(r * k, 2), "height": round(p["height"] / p["radius"] * r * k, 2),
+                       "start_deg": 210 + 70 * i, "deg_per_s": p["deg_per_s"]}
+            elif typ == "chase":
+                cam = {"type": "chase", "target": target, "offset": [round(v * st * k, 2) for v in p["offset"]], "shake": p["shake"]}
+            else:  # fixed, placed ahead of the target's path at mid-shot so the ships cross the frame
+                f, side, up = _basis(m.vel(target, mid))
+                pm = m.pos(target, mid)
+                s = max(sa, st, 0.12 * gap) * k
+                cam = {"type": "fixed", "pos": add(pm, add(add(mul(f, p["ahead"] * s), mul(side, p["side"] * s)), mul(up, p["up"] * s)))}
+            cam["look_at"] = list(both)
+            if "from" in cam:
+                cam["from"], cam["to"] = [round(v, 2) for v in cam["from"]], [round(v, 2) for v in cam["to"]]
+            if "pos" in cam:
+                cam["pos"] = [round(v, 2) for v in cam["pos"]]
+            shot = {"name": f"C{len(shots) + 1} {typ}", "start": round(t, 4), "end": round(end, 4), "camera": cam}
+            cam["lens"] = _fixed_lens(sl, shot, both, fit, lo=lens_min, fps=fps)
+            return shot
+
+        # pull back until both ships stay in the frame (a head-on pass or a tight turn outruns the classic distance)
+        best = None
+        for k in (1.0, 1.35, 1.8, 2.5, 3.5, 5.0):
+            shot = make(k)
+            share = _inside_share(sl, shot, both, fps)
+            if best is None or share > best[0] + 1e-6:
+                best = (share, shot)
+            if share >= 0.97:
+                break
+        shot = best[1]
         shots.append(shot)
         t, i = end, i + 1
     return shots
