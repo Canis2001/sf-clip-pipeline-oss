@@ -1,7 +1,8 @@
 """Stage C scheduler: run jobs.json in dependency order, in parallel within each executor's limit.
 
 State goes to run_state.json after every change, so an interrupted run resumes where it stopped:
-a job is skipped when its state is done and its outputs are still on disk.
+a job is skipped when its state is done and its outputs are still on disk. Every write goes through harness.board
+(locked read-modify-write), so the dashboard and sub-agents can share the ledger while a run is going.
 """
 import os
 import threading
@@ -11,7 +12,8 @@ from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 import hashlib
 import json
 
-from .core import load_json, save_json
+from . import board
+from .core import load_json
 from .executors import EXECUTORS, outputs_exist
 
 
@@ -54,7 +56,7 @@ def run_jobs(run, cfg_h, tools, dry=False, only=None, executor=None, log=print, 
     bundle = load_json(os.path.join(run, "jobs.json"))
     jobs = {j["id"]: j for j in bundle["jobs"]}
     sp = os.path.join(run, "run_state.json")
-    state = load_json(sp) if os.path.exists(sp) and not dry else {"jobs": {}}
+    state = board.load_state(run) if os.path.exists(sp) and not dry else {"jobs": {}}
     lock = threading.Lock()
     _log, log_lock = log, threading.Lock()
 
@@ -65,8 +67,8 @@ def run_jobs(run, cfg_h, tools, dry=False, only=None, executor=None, log=print, 
     def put(jid, **kv):
         with lock:
             state["jobs"].setdefault(jid, {}).update(kv)
-            if not dry:
-                save_json(sp, state)
+            if not dry:  # merge into what is on disk: others (claims, reports) may have written since
+                board.update(run, lambda st: st["jobs"].setdefault(jid, {}).update(kv))
 
     def ex_name(j):
         return "dry" if dry else (executor or j.get("executor") or "local")
@@ -118,13 +120,14 @@ def run_jobs(run, cfg_h, tools, dry=False, only=None, executor=None, log=print, 
         name = ex_name(j)
         ex, sem = get_ex(name)
         with sem:
-            put(jid, status="running", executor=name, started=time.strftime("%Y-%m-%dT%H:%M:%S"))
+            t0 = time.time()
+            put(jid, status="running", executor=name, owner=f"harness.run/{name}", started=time.strftime("%Y-%m-%dT%H:%M:%S"))
             try:
                 r = ex.execute(j)
             except Exception as e:  # an executor bug must not stop the other scenes
                 r = {"status": "failed", "note": f"{type(e).__name__}: {e}", "log": ""}
             put(jid, status=r["status"], note=r.get("note", ""), log=r.get("log", ""), ended=time.strftime("%Y-%m-%dT%H:%M:%S"),
-                fp=fp[jid])
+                fp=fp[jid], actual_seconds=round(time.time() - t0, 1))
             log(f"[{name}] {jid}: {r['status']} {r.get('note', '')}".rstrip())
             return jid, r["status"]
 
