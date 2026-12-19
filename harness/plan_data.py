@@ -20,6 +20,10 @@ RENDER_KINDS = ("render.beauty", "render.layer", "upscale", "ext.flow")
 HISTORY = os.path.join(os.path.expanduser("~"), ".sfcp", "history.jsonl")
 
 
+def _hist_path(path=None):
+    return path or os.environ.get("SFCP_HISTORY") or HISTORY  # tests point it at a temp file
+
+
 # ---- inputs ----------------------------------------------------------------------------------------------------
 
 def profiles(cfg_h=None):
@@ -41,7 +45,8 @@ def _cfg_h():
     return {}
 
 
-def history(path=HISTORY):
+def history(path=None):
+    path = _hist_path(path)
     out = []
     if os.path.exists(path):
         for line in open(path, encoding="utf-8"):
@@ -52,8 +57,9 @@ def history(path=HISTORY):
     return out
 
 
-def record_history(kind, resource, res, pack, frames, seconds, path=HISTORY):
+def record_history(kind, resource, res, pack, frames, seconds, path=None):
     """One line per finished job (no personal paths): the estimates learn from it."""
+    path = _hist_path(path)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "a", encoding="utf-8") as f:
         f.write(json.dumps({"kind": kind, "resource": resource, "res": list(res or []), "pack": pack,
