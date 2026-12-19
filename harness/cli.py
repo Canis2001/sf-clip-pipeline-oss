@@ -92,6 +92,10 @@ def main(argv=None):
     m.add_argument("run")
     s = sub.add_parser("status", help="show run_state.json")
     s.add_argument("run")
+    bd = sub.add_parser("board", help="dashboard + claim/report API of a run (gates, resource lanes, tasks) on 127.0.0.1")
+    bd.add_argument("run")
+    bd.add_argument("--port", type=int, help="default harness.board.port (8766)")
+    bd.add_argument("--no-browser", action="store_true")
     a = ap.parse_args(argv)
     tools, h = load_config(a.config)
     run = getattr(a, "run", None)
@@ -269,6 +273,10 @@ def main(argv=None):
         else:
             for k, p in styles.packs().items():
                 print(f"{k:12} {p.get('source', ''):8} {p.get('name', '')}")
+        return 0
+    if a.cmd == "board":
+        from .board_server import serve
+        serve(run, h, a.port, not a.no_browser)
         return 0
     if a.cmd == "status":
         st = load_json(os.path.join(run, "run_state.json"))

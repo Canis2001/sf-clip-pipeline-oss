@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SFCP 工程ボード</title>
+<style>
+  :root {
+    --bg: #f7f8fb; --card: #ffffff; --line: #e6e8ef; --text: #1d2330; --sub: #5b6476; --muted: #8b93a5;
+    --accent: #4f6bed; --accent-soft: #eef1fe;
+    --done: #2f9e6b; --done-soft: #e3f5ec; --run: #4f6bed; --run-soft: #e8ecfd; --claimed: #7a5af5; --claimed-soft: #efeafe;
+    --ready: #0e9fb5; --ready-soft: #e1f5f8; --wait: #a0a7b6; --wait-soft: #f0f1f5; --fail: #d9534f; --fail-soft: #fbe9e8;
+    --person: #d98a1c; --person-soft: #fdf1df;
+    --r: 12px; --shadow: 0 1px 2px rgba(20, 30, 60, .05), 0 4px 16px rgba(20, 30, 60, .05);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.5 "Inter", "Segoe UI", "Hiragino Sans", "Yu Gothic UI", system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 14px; padding: 14px 22px; background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+  .logo { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, #6a7ff5, #43c6d9); }
+  h1 { font-size: 15px; margin: 0; font-weight: 650; }
+  .runname { color: var(--sub); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40vw; }
+  .live { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--sub); font-size: 12px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--done); box-shadow: 0 0 0 3px var(--done-soft); }
+  .dot.off { background: var(--fail); box-shadow: 0 0 0 3px var(--fail-soft); }
+  button { font: inherit; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 8px; padding: 5px 11px; cursor: pointer; }
+  button:hover { border-color: #c8cde0; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: #4058d6; }
+  button.ghost { background: transparent; }
+  button:disabled { opacity: .45; cursor: default; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; padding: 16px 22px 40px; }
+  .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); padding: 14px 16px; min-width: 0; }
+  .card h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--sub); margin: 0 0 10px; font-weight: 650; display: flex; align-items: center; gap: 8px; }
+  .card h2 .hint { text-transform: none; letter-spacing: 0; color: var(--muted); font-weight: 400; }
+  /* gate bar */
+  .gates { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+  .gate { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; position: relative; }
+  .gate .g { font-weight: 700; font-size: 13px; }
+  .gate .n { color: var(--sub); font-size: 12px; }
+  .gate .meta { color: var(--muted); font-size: 11px; min-height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gate.locked { border-color: #bfe5d2; background: linear-gradient(180deg, #f4fbf7, #fff); }
+  .gate.reopened { border-color: #f1c2c0; background: linear-gradient(180deg, #fdf3f2, #fff); }
+  .gate.disabled { opacity: .55; }
+  .gate .acts { display: flex; gap: 6px; }
+  .pill { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 1px 9px; font-size: 11px; font-weight: 600; width: fit-content; }
+  .s-done { background: var(--done-soft); color: var(--done); } .s-running { background: var(--run-soft); color: var(--run); }
+  .s-claimed { background: var(--claimed-soft); color: var(--claimed); } .s-ready { background: var(--ready-soft); color: var(--ready); }
+  .s-waiting { background: var(--wait-soft); color: #6f7687; } .s-failed, .s-blocked { background: var(--fail-soft); color: var(--fail); }
+  .s-needs_person { background: var(--person-soft); color: var(--person); }
+  .s-locked { background: var(--done-soft); color: var(--done); } .s-open { background: var(--wait-soft); color: #6f7687; } .s-reopened { background: var(--fail-soft); color: var(--fail); }
+  /* gantt */
+  .gantt { position: relative; overflow-x: auto; }
+  .gantt svg { display: block; }
+  .legend { display: flex; gap: 14px; color: var(--sub); font-size: 11px; margin-top: 6px; flex-wrap: wrap; }
+  .sw { display: inline-block; width: 14px; height: 8px; border-radius: 3px; vertical-align: middle; margin-right: 4px; }
+  /* scene x stage */
+  table { border-collapse: separate; border-spacing: 4px; width: 100%; }
+  th { font-size: 11px; color: var(--sub); font-weight: 600; text-align: left; padding: 2px 6px; }
+  td.cell { border-radius: 8px; padding: 8px 9px; cursor: pointer; font-size: 11px; min-width: 70px; border: 1px solid transparent; }
+  td.cell:hover { border-color: #c8cde0; }
+  td.cell.sel { outline: 2px solid var(--accent); outline-offset: 1px; }
+  td.cell .c { font-weight: 650; font-size: 12px; } td.cell .m { opacity: .8; }
+  td.empty { background: repeating-linear-gradient(45deg, #fafbfd, #fafbfd 6px, #f3f4f8 6px, #f3f4f8 12px); border-radius: 8px; }
+  td.scene { font-weight: 650; padding-right: 10px; white-space: nowrap; }
+  /* detail */
+  .kv { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 4px 10px; font-size: 12px; }
+  .kv .k { color: var(--muted); } .kv .v { overflow-wrap: anywhere; }
+  .io { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 11px; background: #f6f7fb; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; margin: 3px 0; overflow-wrap: anywhere; }
+  .coord { display: inline-block; font-size: 10px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 5px; padding: 0 5px; margin-left: 6px; font-family: inherit; }
+  .why { background: var(--accent-soft); border-radius: 8px; padding: 7px 10px; color: #33408a; font-size: 12px; margin: 6px 0 2px; }
+  .bar2 { height: 8px; background: var(--wait-soft); border-radius: 5px; position: relative; overflow: hidden; margin-top: 4px; }
+  .bar2 > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; }
+  .thumbs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  .thumbs img { width: 96px; height: 54px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
+  pre.log { max-height: 160px; overflow: auto; background: #10131c; color: #cfd6e6; border-radius: 8px; padding: 8px; font-size: 11px; white-space: pre-wrap; margin: 6px 0 0; }
+  .list { display: flex; flex-direction: column; gap: 4px; max-height: 210px; overflow: auto; margin-bottom: 8px; }
+  .list .it { display: flex; gap: 8px; align-items: center; padding: 4px 6px; border-radius: 7px; cursor: pointer; }
+  .list .it:hover { background: #f3f5fa; } .list .it.sel { background: var(--accent-soft); }
+  .list .it .id { font-family: ui-monospace, Consolas, monospace; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* cost */
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  .stat .l { color: var(--muted); font-size: 11px; } .stat .v { font-size: 17px; font-weight: 700; }
+  .stat .b { color: var(--muted); font-size: 11px; } .stat.over { border-color: #f1c2c0; background: var(--fail-soft); }
+  .stat.save .v { color: var(--done); }
+  /* person tray */
+  .tray .job { border: 1px solid #f1dcb7; background: #fffaf1; border-radius: 10px; padding: 9px 11px; margin-bottom: 8px; }
+  .tray .job .t { font-weight: 650; font-size: 12px; } .tray .job .r { color: var(--sub); font-size: 11px; overflow-wrap: anywhere; }
+  .tray .job .acts { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+  .empty-note { color: var(--muted); font-size: 12px; padding: 6px 0; }
+  .toast { position: fixed; right: 20px; bottom: 20px; background: #1d2330; color: #fff; padding: 9px 14px; border-radius: 10px; font-size: 12px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 420px; }
+  .toast.on { opacity: .95; }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } .gates { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"></div>
+  <div><h1>工程ボード</h1><div class="runname" id="runname">…</div></div>
+  <div class="live"><span id="planinfo"></span><span class="dot" id="dot"></span><span id="updated">接続中…</span></div>
+</header>
+<main>
+  <div class="col">
+    <section class="card"><h2>関門 <span class="hint">合意は人だけ。押すと記録（時刻・誰が・成果物のダイジェスト）が残ります</span></h2><div class="gates" id="gates"></div></section>
+    <section class="card"><h2>資源レーン <span class="hint">薄い = 予定 / 濃い = 実績 / 赤 = 予定より遅れ</span></h2><div class="gantt" id="gantt"></div>
+      <div class="legend"><span><i class="sw" style="background:#c9d2fb"></i>予定</span><span><i class="sw" style="background:var(--run)"></i>実行中</span><span><i class="sw" style="background:var(--done)"></i>完了</span><span><i class="sw" style="background:var(--fail)"></i>遅れ・失敗</span><span><i class="sw" style="background:#1d2330;width:2px"></i>現在</span></div></section>
+    <section class="card"><h2>場面 × 工程 <span class="hint">セルを押すと task の詳細</span></h2><div id="matrix"></div></section>
+  </div>
+  <div class="col">
+    <section class="card"><h2>task の詳細</h2><div id="detail"><div class="empty-note">左の表かレーンの task を選んでください。</div></div></section>
+    <section class="card"><h2>費用</h2><div id="cost"></div></section>
+    <section class="card tray"><h2>人の作業 <span class="hint">AI Studio・Flow への手渡し、人の判断待ち</span></h2><div id="tray"></div></section>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+const GATES = [["idea", "G0", "アイデア"], ["motion", "G1", "動きの線"], ["look", "G2", "画像様式"], ["plan", "G3", "計画承認"], ["delivery", "G4", "納品"]];
+const STAGES = [["motion", "線"], ["look", "様式"], ["render", "描画"], ["comp", "合成"], ["upscale", "拡大"], ["other", "その他"]];
+const STATUS_JA = {done: "完了", running: "実行中", claimed: "取得済", ready: "実行可", waiting: "待ち", failed: "失敗", blocked: "停止", needs_person: "人の判断"};
+const RANK = {failed: 7, blocked: 6, needs_person: 5, running: 4, claimed: 3, ready: 2, waiting: 1, done: 0};
+const LANE_JA = {pc_gpu: "PC GPU", pc_cpu: "PC CPU", colab_l4: "Colab L4", aistudio_web: "AI Studio", flow_web: "Flow", planner: "監督", person: "人", any: "未割当", local: "local", colab: "colab"};
+let plan = null, state = null, selected = null, selCell = null, planFp = undefined, lastPlanFetch = 0;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const fmtS = (s) => { if (s == null || isNaN(s)) return "—"; s = Math.round(s); if (s < 90) return s + " 秒"; if (s < 5400) return Math.round(s / 60) + " 分"; return (s / 3600).toFixed(1) + " 時間"; };
+const pill = (s) => `<span class="pill s-${esc(s)}">${esc(STATUS_JA[s] || s)}</span>`;
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 3200); }
+function parseStamp(s) { if (!s) return null; const t = Date.parse(s.length === 19 ? s : s.slice(0, 19)); return isNaN(t) ? null : t / 1000; }
+function planTask(id) { return plan && plan.tasks ? plan.tasks.find((t) => t.id === id) : null; }
+function stageOf(kind) {
+  if (/^(asset\.|motion\.block|rough\.|scene\.merge)/.test(kind)) return "motion";
+  if (/^(look\.|scene\.fx|scene\.occlusion)/.test(kind)) return "look";
+  if (/^(render\.|ext\.flow)/.test(kind)) return "render";
+  if (/^(comp\.|frames\.join|edit\.)/.test(kind)) return "comp";
+  if (/^upscale/.test(kind)) return "upscale";
+  return "other";
+}
+
+async function api(path, body) {
+  const r = await fetch(path, body ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)} : {});
+  let j = {}; try { j = await r.json(); } catch (e) { /* empty */ }
+  if (!r.ok && !j.error && !j.note) j.error = r.status + " " + r.statusText;
+  j._status = r.status; return j;
+}
+
+async function tick() {
+  try {
+    const s = await api("/api/state");
+    if (s._status !== 200) throw new Error(s.error);
+    state = s;
+    const now = Date.now() / 1000;
+    if (!plan || s.fingerprint !== planFp || now - lastPlanFetch > 15) { plan = await api("/api/plan"); planFp = s.fingerprint; lastPlanFetch = now; }
+    $("dot").classList.remove("off");
+    $("updated").textContent = "更新 " + new Date().toLocaleTimeString();
+    render();
+  } catch (e) {
+    $("dot").classList.add("off"); $("updated").textContent = "接続できません";
+  }
+}
+
+function render() {
+  $("runname").textContent = state.run;
+  $("planinfo").textContent = state.has_plan ? "計画 " + (state.fingerprint || "").slice(0, 8) : "計画なし（jobs.json から表示）";
+  renderGates(); renderGantt(); renderMatrix(); renderDetail(); renderCost(); renderTray();
+}
+
+function renderGates() {
+  $("gates").innerHTML = GATES.map(([g, label, name]) => {
+    const r = state.gates[g] || {status: "open"};
+    const meta = r.status === "locked" ? `${esc(r.at || "")} · ${esc(r.by || "")}${r.digest ? " · " + esc(String(r.digest).slice(0, 8)) : ""}`
+      : r.status === "reopened" ? `戻し: ${esc(r.reason || "")}` : (r.enabled === false ? "無効（設定）" : "未合意");
+    const quote = r.quote ? ` title="${esc(r.quote)}"` : "";
+    return `<div class="gate ${esc(r.status)}${r.enabled === false ? " disabled" : ""}"${quote}>
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="g">${label}</span><span class="pill s-${esc(r.status)}">${r.status === "locked" ? "合意済" : r.status === "reopened" ? "差し戻し" : "未合意"}</span></div>
+      <div class="n">${name}</div><div class="meta">${meta}</div>
+      <div class="acts">${r.status === "locked" ? `<button class="ghost" data-gate="${g}" data-act="reopen">戻す</button>` : `<button class="primary" data-gate="${g}" data-act="lock">合意</button>`}</div></div>`;
+  }).join("");
+  $("gates").querySelectorAll("button[data-gate]").forEach((b) => b.onclick = () => gateClick(b.dataset.gate, b.dataset.act));
+}
+
+async function gateClick(g, act) {
+  const label = GATES.find((x) => x[0] === g)[1];
+  let reason = "";
+  if (act === "lock") { if (!confirm(`${label} に合意しますか？（あなた＝人として記録されます）`)) return; }
+  else { reason = prompt(`${label} を戻す理由`) || ""; if (!reason) return; }
+  const r = await api("/api/gate", {gate: g, action: act, by: "person", reason});
+  toast(r.ok ? `${label}: ${act === "lock" ? "合意を記録しました" : "差し戻しました"}` : `拒否: ${r.error}`);
+  tick();
+}
+
+function laneOf(t) {
+  if (t.resource && t.resource !== "any") return t.resource;
+  return t.executor || "any";
+}
+
+function renderGantt() {
+  const tasks = state.tasks, now = state.now;
+  const sched = (plan && plan.schedule && plan.schedule.lanes) || {};
+  const lanes = [];
+  const order = ["pc_gpu", "pc_cpu", "colab_l4", "aistudio_web", "flow_web", "planner", "person"];
+  const add = (l) => { if (!lanes.includes(l)) lanes.push(l); };
+  order.forEach((l) => { if (sched[l] || tasks.some((t) => laneOf(t) === l)) add(l); });
+  Object.keys(sched).forEach(add); tasks.forEach((t) => add(laneOf(t)));
+  if (!lanes.length) { $("gantt").innerHTML = `<div class="empty-note">task がありません。</div>`; return; }
+  const starts = tasks.map((t) => parseStamp(t.started || t.claimed)).filter((x) => x != null);
+  const t0 = starts.length ? Math.min(...starts) : now;  // planned time 0 = when the first task started (or now)
+  const bars = [];
+  const plannedEnd = {};
+  for (const [l, arr] of Object.entries(sched)) for (const b of arr) { bars.push({lane: l, a: t0 + b.start_s, b: t0 + b.end_s, kind: "plan", id: b.task}); plannedEnd[b.task] = t0 + b.end_s; }
+  for (const t of tasks) {
+    const a = parseStamp(t.started || t.claimed); if (a == null) continue;
+    let b = t.actual_seconds != null ? a + Number(t.actual_seconds) : (parseStamp(t.ended) || (["running", "claimed"].includes(t.status) ? now : a + 1));
+    const late = plannedEnd[t.id] != null && b > plannedEnd[t.id] + 1;
+    bars.push({lane: laneOf(t), a, b, kind: t.status === "failed" || t.status === "blocked" || late ? "late" : (t.status === "done" ? "done" : "run"), id: t.id});
+  }
+  let lo = Math.min(t0, ...bars.map((x) => x.a)), hi = Math.max(now, t0 + ((plan && plan.schedule && plan.schedule.makespan_s) || 0), ...bars.map((x) => x.b));
+  if (hi - lo < 60) hi = lo + 60;
+  const W = Math.max(640, $("gantt").clientWidth || 640), L = 92, R = 12, rowH = 30, top = 22, H = top + lanes.length * rowH + 6;
+  const x = (t) => L + (t - lo) / (hi - lo) * (W - L - R);
+  let svg = `<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg" font-family="inherit">`;
+  const span = hi - lo, step = [60, 300, 600, 1800, 3600, 7200, 21600].find((s) => span / s <= 8) || 43200;
+  for (let t = 0; t <= span; t += step) { const xx = x(lo + t); svg += `<line x1="${xx}" x2="${xx}" y1="${top - 4}" y2="${H}" stroke="#eef0f5"/><text x="${xx + 3}" y="12" font-size="10" fill="#8b93a5">+${fmtS(t)}</text>`; }
+  lanes.forEach((l, i) => {
+    const y = top + i * rowH;
+    svg += `<rect x="0" y="${y}" width="${W}" height="${rowH}" fill="${i % 2 ? "#fbfcfe" : "#fff"}"/><text x="8" y="${y + 19}" font-size="11" fill="#5b6476" font-weight="600">${esc(LANE_JA[l] || l)}</text>`;
+  });
+  const colors = {plan: "#c9d2fb", run: "#4f6bed", done: "#2f9e6b", late: "#d9534f"};
+  for (const b of bars) {
+    const i = lanes.indexOf(b.lane); if (i < 0) continue;
+    const y = top + i * rowH + (b.kind === "plan" ? 5 : 11), h = b.kind === "plan" ? 20 : 9;
+    const w = Math.max(3, x(b.b) - x(b.a));
+    svg += `<rect class="gb" data-id="${esc(b.id)}" x="${x(b.a)}" y="${y}" width="${w}" height="${h}" rx="4" fill="${colors[b.kind]}" opacity="${b.kind === "plan" ? 0.75 : 1}" style="cursor:pointer"${selected === b.id ? ' stroke="#1d2330" stroke-width="1.5"' : ""}><title>${esc(b.id)}</title></rect>`;
+  }
+  svg += `<line x1="${x(now)}" x2="${x(now)}" y1="${top - 4}" y2="${H}" stroke="#1d2330" stroke-width="1.2"/></svg>`;
+  $("gantt").innerHTML = svg;
+  $("gantt").querySelectorAll(".gb").forEach((r) => r.onclick = () => { selected = r.dataset.id; selCell = null; render(); });
+}
+
+function renderMatrix() {
+  const rows = {};
+  for (const t of state.tasks) {
+    const sc = t.scene || "全体", st = stageOf(t.kind);
+    ((rows[sc] = rows[sc] || {})[st] = rows[sc][st] || []).push(t);
+  }
+  const scenes = Object.keys(rows).sort((a, b) => (a === "全体") - (b === "全体") || a.localeCompare(b, undefined, {numeric: true}));
+  const cols = STAGES.filter(([k]) => scenes.some((s) => rows[s][k]));
+  if (!scenes.length) { $("matrix").innerHTML = `<div class="empty-note">task がありません。</div>`; return; }
+  let h = `<table><tr><th></th>${cols.map(([, n]) => `<th>${n}</th>`).join("")}</tr>`;
+  for (const s of scenes) {
+    h += `<tr><td class="scene">${esc(s)}</td>`;
+    for (const [k] of cols) {
+      const ts = rows[s][k];
+      if (!ts) { h += `<td class="empty"></td>`; continue; }
+      const worst = ts.every((t) => t.status === "done") ? "done" : ts.reduce((m, t) => RANK[t.status] > RANK[m] && t.status !== "done" ? t.status : m, "waiting");
+      const nd = ts.filter((t) => t.status === "done").length;
+      const key = s + "|" + k;
+      h += `<td class="cell s-${worst}${selCell === key ? " sel" : ""}" data-key="${esc(key)}"><div class="c">${esc(STATUS_JA[worst])}</div><div class="m">${nd}/${ts.length}</div></td>`;
+    }
+    h += `</tr>`;
+  }
+  $("matrix").innerHTML = h + `</table>`;
+  $("matrix").querySelectorAll("td.cell").forEach((c) => c.onclick = () => {
+    selCell = c.dataset.key; const [s, k] = selCell.split("|");
+    const ts = rows[s][k]; selected = (ts.find((t) => t.status !== "done") || ts[0]).id; render();
+  });
+  matrix.rows = rows;
+}
+const matrix = {rows: {}};
+
+function fileLink(p) {
+  if (!p || /^[a-z]+:\/\//i.test(p) || p.startsWith("@repo/") || /^[A-Za-z]:[\\/]/.test(p) || p.startsWith("/")) return esc(p);
+  return `<a href="/files/${encodeURI(p)}" target="_blank" rel="noopener">${esc(p)}</a>`;
+}
+
+function renderDetail() {
+  if (!selected) return;
+  const t = state.tasks.find((x) => x.id === selected);
+  if (!t) { $("detail").innerHTML = `<div class="empty-note">選んだ task は計画にありません。</div>`; return; }
+  const p = planTask(t.id) || {}, a = p.assign || {}, io = p.io || {}, est = p.estimate || {};
+  let list = "";
+  if (selCell) {
+    const [s, k] = selCell.split("|"); const ts = (matrix.rows[s] || {})[k] || [];
+    if (ts.length > 1) list = `<div class="list">${ts.map((x) => `<div class="it${x.id === t.id ? " sel" : ""}" data-id="${esc(x.id)}">${pill(x.status)}<span class="id">${esc(x.id)}</span></div>`).join("")}</div>`;
+  }
+  const actual = t.actual_seconds != null ? Number(t.actual_seconds) : (t.status === "running" || t.status === "claimed") && parseStamp(t.started) ? state.now - parseStamp(t.started) : null;
+  const pct = est.seconds && actual != null ? Math.min(100, actual / est.seconds * 100) : 0;
+  const over = est.seconds && actual != null && actual > est.seconds;
+  const ioRow = (f) => `<div class="io">${fileLink(f.path)}<span class="coord">${esc(f.coord || "none")}</span>${f.format ? ` <span style="color:#8b93a5">${esc(f.format)}</span>` : ""}</div>`;
+  const imgs = (t.evidence || []).filter((e) => /\.(png|jpe?g|webp|gif)$/i.test(e) && !/^([a-z]+:|\/|[A-Za-z]:)/i.test(e));
+  const sav = (p.savings || {}).occlusion;
+  $("detail").innerHTML = `${list}
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">${pill(t.status)}<b style="overflow-wrap:anywhere">${esc(t.id)}</b></div>
+    ${p.title ? `<div style="color:var(--sub);margin-bottom:6px">${esc(p.title)}</div>` : ""}
+    ${a.why ? `<div class="why">${esc(a.why)}</div>` : ""}
+    <div class="kv" style="margin-top:8px">
+      <div class="k">種類</div><div class="v">${esc(t.kind)} · 段階 ${esc(t.gate)}</div>
+      <div class="k">資源</div><div class="v">${esc(LANE_JA[t.resource] || t.resource)}${a.executor ? " · " + esc(a.executor) : ""}${t.executor ? " (実行: " + esc(t.executor) + ")" : ""}</div>
+      <div class="k">アプリ</div><div class="v">${esc(a.app || "—")}${a.app_mode ? " · " + esc(a.app_mode) : ""}</div>
+      <div class="k">GPU</div><div class="v">${esc(a.gpu || "—")}</div>
+      <div class="k">モデル</div><div class="v">${esc(a.model || "—")}</div>
+      <div class="k">API</div><div class="v">${a.api ? esc(a.api.type) + (a.api.ref ? " · " + esc(a.api.ref) : "") : "—"}</div>
+      <div class="k">役割</div><div class="v">${esc(a.agent_role || t.role || "—")}${a.rule ? " · 規則 " + esc(a.rule) : ""}</div>
+      <div class="k">担当</div><div class="v">${esc(t.owner || "—")}${t.lease_left_s != null ? ` · リース残り ${fmtS(t.lease_left_s)}` : ""}${t.attempts ? ` · 試行 ${t.attempts}` : ""}</div>
+      <div class="k">依存</div><div class="v">${(t.depends || []).map(esc).join(", ") || "—"}</div>
+      ${t.waiting_for_gates && t.waiting_for_gates.length ? `<div class="k">関門待ち</div><div class="v">${t.waiting_for_gates.map((g) => esc((GATES.find((x) => x[0] === g) || [, g])[1])).join(", ")}</div>` : ""}
+    </div>
+    <div style="margin-top:10px"><div class="kv"><div class="k">予想 / 実績</div><div class="v">${fmtS(est.seconds)} / ${fmtS(actual)}${est.basis ? ` <span style="color:#8b93a5">(${esc(est.basis)}${est.samples ? " n=" + est.samples : ""})</span>` : ""}</div></div>
+      <div class="bar2"><i style="width:${pct}%;background:${over ? "var(--fail)" : "var(--run)"}"></i></div>
+      ${est.frames ? `<div style="color:#8b93a5;font-size:11px;margin-top:3px">${est.frames} フレーム × ${est.sec_per_frame ?? "?"} 秒 + 準備 ${fmtS(est.setup_s)}</div>` : ""}
+      ${sav ? `<div style="color:var(--done);font-size:11px;margin-top:3px">隠れ判定で省略: ${sav.frames_skipped ?? 0} フレーム, ${fmtS(sav.seconds_saved)}</div>` : ""}</div>
+    ${io.inputs ? `<div style="margin-top:10px;color:var(--sub);font-size:11px;font-weight:600">入力</div>${io.inputs.map(ioRow).join("") || '<div class="empty-note">—</div>'}` : ""}
+    ${io.outputs ? `<div style="margin-top:6px;color:var(--sub);font-size:11px;font-weight:600">出力</div>${io.outputs.map(ioRow).join("")}` : ""}
+    ${io.transforms && io.transforms.length ? `<div style="margin-top:6px;color:var(--sub);font-size:11px;font-weight:600">座標の変換</div>${io.transforms.map((x) => `<div class="io">${esc(x)}</div>`).join("")}` : ""}
+    ${(t.evidence || []).length ? `<div style="margin-top:8px;color:var(--sub);font-size:11px;font-weight:600">証拠</div>${t.evidence.map((e) => `<div class="io">${fileLink(e)}</div>`).join("")}<div class="thumbs">${imgs.map((e) => `<img src="/files/${encodeURI(e)}" alt="">`).join("")}</div>` : ""}
+    ${t.note ? `<div style="margin-top:8px" class="kv"><div class="k">メモ</div><div class="v">${esc(t.note)}</div></div>` : ""}
+    ${t.log ? `<pre class="log">${esc(t.log.slice(-1500))}</pre>` : ""}`;
+  $("detail").querySelectorAll(".list .it").forEach((el) => el.onclick = () => { selected = el.dataset.id; render(); });
+}
+
+function renderCost() {
+  const tot = (plan && plan.totals) || {}, goal = (plan && plan.goal) || {}, bud = goal.budget || {}, sch = (plan && plan.schedule) || {};
+  let saved = tot.saved_seconds, frames = 0;
+  if (plan && plan.tasks) { let s = 0; for (const t of plan.tasks) { const o = (t.savings || {}).occlusion; if (o) { s += Number(o.seconds_saved || 0); frames += Number(o.frames_skipped || 0); } } if (saved == null) saved = s; }
+  const actual = state.tasks.reduce((m, t) => m + (Number(t.actual_seconds) || 0), 0);
+  const over = new Set(tot.over_budget || []);
+  const stat = (label, v, b, key, cls = "") => `<div class="stat ${cls}${over.has(key) ? " over" : ""}"><div class="l">${label}</div><div class="v">${v}</div><div class="b">${b || "&nbsp;"}</div></div>`;
+  const done = state.tasks.filter((t) => t.status === "done").length;
+  $("cost").innerHTML = `<div class="stats">
+    ${stat("予定の所要時間", fmtS(sch.makespan_s ?? tot.seconds), sch.slack_s != null ? `締め切りまで余裕 ${fmtS(sch.slack_s)}` : (goal.deadline ? "締め切り " + esc(goal.deadline) : "締め切りなし"), "max_hours")}
+    ${stat("実績（合計）", fmtS(actual), `完了 ${done} / ${state.tasks.length} task`, "")}
+    ${stat("Colab 時間", tot.colab_hours != null ? Number(tot.colab_hours).toFixed(2) + " h" : "—", bud.max_colab_hours != null ? `上限 ${bud.max_colab_hours} h` : "", "max_colab_hours")}
+    ${stat("AI Studio 画像", tot.aistudio_images ?? "—", bud.max_aistudio_images != null ? `上限 ${bud.max_aistudio_images} 枚` : "", "max_aistudio_images")}
+    ${stat("Flow クレジット", tot.flow_credits ?? "—", bud.max_flow_credits != null ? `上限 ${bud.max_flow_credits}` : "", "max_flow_credits")}
+    ${stat("隠れ判定で省略", fmtS(saved), frames ? `${frames} フレーム描かない` : "", "", "save")}
+  </div>${over.size ? `<div class="why" style="background:var(--fail-soft);color:var(--fail);margin-top:8px">予算超過: ${[...over].map(esc).join(", ")}</div>` : ""}
+  ${!state.has_plan ? `<div class="empty-note" style="margin-top:6px">production_plan.json がまだありません（harness schedule）。</div>` : ""}
+  <div style="margin-top:8px;display:flex;justify-content:flex-end"><button id="replan">計画をやり直す</button></div>`;
+  $("replan").onclick = async () => { const r = await api("/api/replan", {}); toast(r._status === 200 ? "計画を作り直しました" : (r.error || "失敗")); plan = null; tick(); };
+}
+
+function renderTray() {
+  const items = state.tasks.filter((t) => t.status === "needs_person" || (["aistudio_web", "flow_web"].includes(t.resource) && t.status !== "done"));
+  if (!items.length) { $("tray").innerHTML = `<div class="empty-note">いま人の手が要る作業はありません。</div>`; return; }
+  $("tray").innerHTML = items.map((t) => {
+    const p = planTask(t.id) || {}, a = p.assign || {}, ins = ((p.io || {}).inputs || []);
+    const ref = a.api && a.api.ref ? a.api.ref : "";
+    return `<div class="job"><div style="display:flex;gap:8px;align-items:center">${pill(t.status)}<span class="t">${esc(p.title || t.id)}</span></div>
+      <div class="r">${esc(LANE_JA[t.resource] || t.resource)}${a.model ? " · " + esc(a.model) : ""}${t.note ? " · " + esc(t.note) : ""}</div>
+      ${ref ? `<div class="r">依頼文: ${fileLink(ref)}</div>` : ""}
+      ${ins.length ? `<div class="r">構図ガイド: ${ins.map((f) => fileLink(f.path)).join(", ")}</div>` : ""}
+      <div class="acts">${ref ? `<button data-copy="${esc(ref)}">依頼文のパスをコピー</button>` : ""}<button data-open="${esc(t.id)}">詳細</button>
+        <button class="primary" data-done="${esc(t.id)}">終わった（出力を確認）</button></div></div>`;
+  }).join("");
+  $("tray").querySelectorAll("[data-copy]").forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast("コピーしました"); } catch (e) { toast(b.dataset.copy); } });
+  $("tray").querySelectorAll("[data-open]").forEach((b) => b.onclick = () => { selected = b.dataset.open; selCell = null; render(); });
+  $("tray").querySelectorAll("[data-done]").forEach((b) => b.onclick = async () => {
+    const r = await api("/api/report", {task: b.dataset.done, agent: "person", status: "done"});
+    toast(r.ok ? "完了を記録しました" : `受理されません: ${r.note || r.error}`); tick();
+  });
+}
+
+tick();
+setInterval(tick, 2000);
+</script>
+</body>
+</html>
