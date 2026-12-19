@@ -311,5 +311,31 @@ def render_out(argv, out, tag):
     elif still:
         sc.frame_set(int(still)); sc.render.filepath = os.path.join(out, f"{tag}_{int(still):04d}.png")
         bpy.ops.render.render(write_still=True); print(tag.upper() + "_STILL", sc.render.filepath)
+    elif opt(argv, "--cull") not in (None, "", "-") and os.path.exists(opt(argv, "--cull")):
+        _render_culled(sc, out, opt(argv, "--cull")); print(tag.upper() + "_FRAMES_DONE")
     else:
         sc.render.filepath = os.path.join(out, "frames", ""); bpy.ops.render.render(animation=True); print(tag.upper() + "_FRAMES_DONE")
+
+
+def _render_culled(sc, out, path):
+    """harness/occlude.py plan: ships under an explosion are switched off on those frames, fully covered frames are
+    not rendered (the composite repeats the frame before)."""
+    import json
+    p = json.load(open(path, encoding="utf-8"))
+    inr = lambda f, rs: any(a <= f <= b for a, b in rs)
+    objs = {a: [o for o in sc.objects if o.name == a or o.name.startswith(a + "_")] for a in p.get("hide", {})}
+    was = {o.name: o.hide_render for os_ in objs.values() for o in os_}
+    skipped = hidden = 0
+    for f in range(sc.frame_start, sc.frame_end + 1):
+        if inr(f, p.get("skip", [])):
+            skipped += 1
+            continue
+        for a, os_ in objs.items():
+            off = inr(f, p["hide"][a])
+            hidden += off * len(os_) > 0
+            for o in os_:
+                o.hide_render = True if off else was[o.name]
+        sc.frame_set(f)
+        sc.render.filepath = os.path.join(out, "frames", f"{f:04d}.png")
+        bpy.ops.render.render(write_still=True)
+    print("CULL frames skipped", skipped, "ship-frames hidden", hidden)

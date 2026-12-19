@@ -94,7 +94,7 @@ def overlay_events(sl, types, rw, rh, scale=1.0):
                 sizes = sorted(p[3] for p in tr) or [0.1]
                 size = max(0.1, min(0.9, sizes[len(sizes) // 2] * OVER[t] * scale))
                 ev.append({"type": t, "t": round(th, 3), "dur": dur, "x": round(q[0] / rw, 4), "y": round(q[1] / rh, 4),
-                           "size": round(size, 4), "blend": "over", "track": tr, "src": f"assets/fx/{t}_rgba"})
+                           "size": round(size, 4), "blend": "over", "track": tr, "src": f"assets/fx/{t}_rgba", "to": f["to"]})
                 continue
             size = 0.45 if t == "flash" else max(0.08, min(0.6, sl["actors"][f["to"]]["size"] * 1.5 * q[3] / q[2] / rw))
             ev.append({"type": t, "t": round(th, 3), "dur": FX_DUR.get(t, 1.0), "x": round(q[0] / rw, 4), "y": round(q[1] / rh, 4),
@@ -258,9 +258,23 @@ def decompose(run, clip, cfg_h):
                 if b_ >= a_:
                     cuts.append((f"C{k + 1}", a_, b_))
 
+        # the edit-layer sprites first: what they will cover is left out of the 3D render (harness/occlude.py)
+        ovfx = overlay_events(sl, fx_edit, rw, rh, scale=_cal(run).get("flash_scale", 1.0))
+        from . import occlude as OC
+        cull = OC.plan(ovfx, n, fps)
+        cull_path = ""
+        if cull["ship_frames"] or cull["frames"]:
+            cull_path = os.path.abspath(os.path.join(run, w, "cull.json"))
+            save_json(cull_path, cull)
+            msg = OC.note(sid, cull, n, len([a for a, v in sl["actors"].items() if v.get("shape") != "planet"]))
+            if msg:
+                print(msg)
+        plan.setdefault("occlusion", {})[sid] = {k: cull[k] for k in ("ship_frames", "frames")}
+
         def render(kind, jid, frames_out, **args):
             """One job, or one per cut (run side by side within limits.local) plus a join into frames_out."""
-            args.update(res=[rw, rh], style=style, fx_render=fx_render, style_pack=pack["id"], preset=preset, threads=threads)
+            args.update(res=[rw, rh], style=style, fx_render=fx_render, style_pack=pack["id"], preset=preset, threads=threads,
+                        cull=cull_path)
             if len(cuts) < 2:
                 return add(kind, jid, needs=[fxj], scene=sid, executor=rexec, outputs=[frames_out], frames=[1, n], **args)
             base = frames_out[: -len("/frames")]
@@ -286,7 +300,7 @@ def decompose(run, clip, cfg_h):
         comp_ids.append(last)
         comp["scenes"].append({"id": sid, "frames": n, "sources": sources, "comp": f"{w}/comp/comp.mp4",
                                "final": final, "transition": sc.get("transition", "cut"), "fx": fx_render,
-                               "overlay_fx": overlay_events(sl, fx_edit, rw, rh, scale=_cal(run).get("flash_scale", 1.0))})
+                               "overlay_fx": ovfx})
     comp["finish"] = clip.get("finish", [])  # telops / cut-ins / effects: merge layer only
     add("edit.timeline", "edit", needs=comp_ids, outputs=["edit/timeline.otio", "edit/final.mp4"], finish=comp["finish"])
 

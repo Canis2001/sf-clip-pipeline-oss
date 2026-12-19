@@ -19,12 +19,12 @@ TEMPLATES = {
                     "--res", "{rw}", "{rh}"],
     "scene.fx": ["{blender}", "-b", "{merged}", "-P", "{repo}/step4_fx/effects.py", "--", "{work}", "--save-only", "--res", "{rw}", "{rh}"],
     "render.beauty": ["{blender}", "-b", "{fx}", "-t", "{threads}", "-P", "{repo}/step4_fx/anime_look.py", "--", "{work}",
-                      "--frames", "{fa}", "{fb}", "--res", "{rw}", "{rh}", "--line", "{line}", "--preset", "{preset}"],
+                      "--frames", "{fa}", "{fb}", "--res", "{rw}", "{rh}", "--line", "{line}", "--preset", "{preset}", "--cull", "{cull}"],
     "render.beauty.realistic": ["{blender}", "-b", "{merged}", "-t", "{threads}", "-P", "{repo}/step4_fx/effects.py", "--", "{work}",
                                 "--frames", "{fa}", "{fb}", "--res", "{rw}", "{rh}", "--preset", "{preset}"],
     # contract only: --layer bg|ships|fx -> RGBA PNGs in {work}/frames (ships hold out the fx, fx on black)
     "render.layer": ["{blender}", "-b", "{fx}", "-t", "{threads}", "-P", "{repo}/step4_fx/render_layer.py", "--", "{work}", "--layer", "{layer}", "--fx-types", "{fx_types}",
-                     "--frames", "{fa}", "{fb}", "--res", "{rw}", "{rh}", "--preset", "{preset}"],
+                     "--frames", "{fa}", "{fb}", "--res", "{rw}", "{rh}", "--preset", "{preset}", "--cull", "{cull}"],
     "upscale": ["{python}", "{repo}/step5_upscale/upscale.py", "{src_frames}", "{work}", "--scale", "{scale}"],
 }
 BUILTIN = {"comp.scene", "edit.timeline", "rough.trajectory", "frames.join"}  # done in-process (harness.merge / harness.styles)
@@ -49,7 +49,7 @@ def context(run, job, tools, scene_of=None):
            "blender": tools["blender"], "python": tools["python"], "repo": REPO, "run": os.path.abspath(run),
            "work": os.path.abspath(work_dir(run, job)), "models": os.path.abspath(os.path.join(run, "work/assets/models.blend")),
            "fa": fr[0], "fb": fr[1], "rw": res[0], "rh": res[1], "spec": spec or "",
-           "preset": a.get("preset", ""), "threads": a.get("threads", 0),
+           "preset": a.get("preset", ""), "threads": a.get("threads", 0), "cull": a.get("cull", "") or "-",
            "fx_types": ",".join(job.get("args", {}).get("fx_render") or []) or "none"}
     if a.get("shotlist"):
         ctx["shotlist"] = os.path.abspath(os.path.join(run, a["shotlist"]))

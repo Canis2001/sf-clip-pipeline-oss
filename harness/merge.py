@@ -18,8 +18,33 @@ def _recipe(run):
     return load_json(os.path.join(run, "comp_recipe.json"))
 
 
+def fill_gaps(folder):
+    """A frame missing inside a sequence is one the occlusion plan did not render (it is covered by the edit layer):
+    the frame before stands in for it. Returns how many were filled."""
+    import shutil
+    files = sorted(glob.glob(os.path.join(folder, "*.png")))
+    nums = {}
+    for f in files:
+        m = re.match(r"^(.*?)(\d+)\.png$", os.path.basename(f))
+        if m:
+            nums[int(m.group(2))] = (m.group(1), len(m.group(2)), f)
+    if not nums:
+        return 0
+    lo, hi = min(nums), max(nums)
+    filled = 0
+    for k in range(lo + 1, hi + 1):
+        if k not in nums:
+            pre, wd, src = nums[k - 1]
+            dst = os.path.join(folder, f"{pre}{k:0{wd}d}.png")
+            shutil.copyfile(src, dst)
+            nums[k] = (pre, wd, dst)
+            filled += 1
+    return filled
+
+
 def seq_input(folder, fps):
     """ffmpeg input args for a numbered PNG sequence (Blender writes 0001.png ...; glob is not available on Windows)."""
+    fill_gaps(folder)
     files = sorted(glob.glob(os.path.join(folder, "*.png")))
     if not files:
         raise FileNotFoundError(f"no PNG frames in {folder}")
@@ -215,7 +240,7 @@ def edit_timeline(run, job, tools, log=print):
     fc = ";".join(parts) + ";" + "".join(f"[v{i}]" for i in range(len(clips))) + f"concat=n={len(clips)}:v=1:a=0"
     k = float(rec["edit"].get("grade", {}).get("contrast", 1.0))
     if abs(k - 1.0) > 0.01:  # contrast gain about the picture's own dark level: space stays black, lit parts spread
-        fc += f",eq=contrast={k:.3f}:brightness={-0.06 * (k - 1):.3f}"
+        fc += f",lutyuv=y='clip((val-16)*{k:.3f}+16\,16\,235)'"  # stretch from black up: eq pivots at mid grey and darkens a dark frame
     out = "[out]"
     if items:  # telops, cut-ins and screen effects on the joined picture (harness/finish.py)
         from . import finish
