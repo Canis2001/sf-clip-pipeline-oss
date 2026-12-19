@@ -377,6 +377,24 @@ The loop is tested end to end on synthetic videos (`tests/test_reference_loop.py
 lock -> look -> edit -> result, and a tracked cut whose `match` camera keeps both objects inside the frame.
 Tracking needs `opencv-contrib-python` (CSRT tracker; plain `opencv-python` falls back to MIL, which drifts) and `scipy`.
 
+## Complaints become rules (taste)
+
+Every remark the person makes is recorded (`feedback_record`, `harness feedback "…"`, and every `tune` remark) and
+grows the taste wiki. On top of the wiki, `harness/taste.py` turns the complaints that can be measured into rules the
+harness keeps, newest remark first:
+
+| said (examples) | rule | applied at decompose | checked by `taste.check(run)` |
+|---|---|---|---|
+| カメラが移動してない / カメラワークが初期より悪化 | every camera moves; classic camera | preset `classic` | camera travel per shot |
+| カットが多い・せわしない | shots ≥ 2.5 s | `min_s` of the preset | shot length |
+| ズームがぐらぐら | one focal length per shot | classic (fixed lens) | lens range per shot |
+| 片方しか映ってない | both ships of the exchange in frame | classic pulls back until they fit | share of frames inside 90 % |
+| 寄りすぎ / 艦が小さい | framing margin | `fit` | — |
+
+What the clip says always wins over a rule. `features_write` and `result` return `taste_violations`, so the agent sees
+a broken rule before showing the clip. The director brief and the wiki's first page list the rules with the remark
+behind each. Set `harness.taste` to false to ignore them.
+
 ## Benchmarks
 
 `python -m harness bench` (CI runs it with `--check`) needs no Blender or GPU:
@@ -386,6 +404,11 @@ Tracking needs `opencv-contrib-python` (CSRT tracker; plain `opencv-python` fall
   biggest frame-to-frame lens change, number of distinct cut lengths;
 - **recompute**: the demo is run with a stand-in Blender, then edited (nothing, a telop, a planet in S1, line width,
   restyle) and the planned redo set must be exactly the expected one;
+- **taste**: the complaints made about the v10 camera are recorded, then the demo and the four scenarios are
+  decomposed with the default camera; no rule may be broken, and a run forced onto the automatic camera must be
+  caught. The first run found the classic camera losing a ship in a head-on pass, a tight turn and the fleet. Since then
+  the classic camera keeps a distance proportional to the gap between the two ships, never orbits between them, and
+  pulls back until both stay in the frame;
 - **speed**: decompose and rough trajectory per scene.
 
 Floors live in `harness/bench.py` (`FLOORS`); raise them as things improve. The first run found the auto lens

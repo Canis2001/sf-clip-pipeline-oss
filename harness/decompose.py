@@ -97,8 +97,10 @@ def scene_frames(sc, fps):
 
 
 def decompose(run, clip, cfg_h):
-    from . import styles
-    clip, pack = styles.apply(clip)  # the look comes from a swappable style pack; the rough does not depend on it
+    from . import styles, taste as T
+    clip, pack = styles.apply(clip)
+    # the person's standing complaints, as defaults (what the clip says wins); off with harness.taste = false
+    taste = T.prefs() if cfg_h.get("taste", True) else {}  # the look comes from a swappable style pack; the rough does not depend on it
     out = clip["output"]
     fps = out["fps"]
     W, H = out["resolution"]
@@ -122,7 +124,7 @@ def decompose(run, clip, cfg_h):
                 assets[a] = {"spec": workspace.path_of(hit), "as": hit["name"]}
                 workspace.mark_used(hit["id"])
 
-    plan = {"version": 1, "title": clip.get("title", ""), "fps": fps, "render_res": [rw, rh], "final_res": [W, H],
+    plan = {"version": 1, "title": clip.get("title", ""), "taste_rules": [v["rule"] for v in taste.values()], "fps": fps, "render_res": [rw, rh], "final_res": [W, H],
             "layered": layered, "reused_assets": reused, "style_pack": pack["id"], "scenes": []}
     jobs = []
 
@@ -156,7 +158,7 @@ def decompose(run, clip, cfg_h):
         from . import camera as K
         # camera preset: "classic" (default) re-cuts every scene in the style of the first cut (v4): long shots, both
         # ships in every frame, one lens per shot. "tension" = harness.camera.auto_cut. "manual" keeps the planner's shots.
-        preset = sc.get("cutting") or look.get("camera") or "classic"
+        preset = sc.get("cutting") or look.get("camera") or T.value(taste, "camera.preset") or "classic"
         if preset == "auto":
             preset = "tension"
         if sl.get("shots") == "auto" and preset == "manual":
@@ -168,7 +170,7 @@ def decompose(run, clip, cfg_h):
                 isinstance(s.get("camera"), dict) and s["camera"].get("type") not in PLAIN_CAMERAS for s in sl["shots"]):
             preset = "manual"
         if preset in K.PRESETS:
-            cut = K.PRESETS[preset](sl, **sc.get("cutting_opts", {}))
+            cut = K.PRESETS[preset](sl, **{**T.cutting(taste, preset), **sc.get("cutting_opts", {})})
             if isinstance(cut, dict):  # a camera rig: cameras + switch table
                 sl.update(cut)
             else:

@@ -22,6 +22,8 @@ FLOORS = {
     "camera.lens_jump_max": 0.08,         # biggest frame-to-frame focal length change (log ratio) inside a cut
     "camera.cut_variety_min": 2,          # distinct cut lengths per scenario
     "recompute.correct": 1.0,             # share of edit scenarios where the redo set is exactly the expected one
+    "taste.violations_max": 0,            # rules from the person's complaints that the default camera still breaks
+    "taste.detects": 1.0,                 # the check catches a run that ignores the rules (automatic camera)
     "speed.decompose_s_per_scene_max": 1.5,
     "speed.rough_s_per_scene_max": 3.0,
 }
@@ -141,6 +143,38 @@ def recompute_scores(tmp):
 
 # ---- speed -----------------------------------------------------------------------------------------------------
 
+COMPLAINTS = ["カメラワークが初期より悪化してる", "カメラが移動してないんじゃない？", "カットが多すぎてせわしない",
+              "ズームがぐらぐらして嫌", "片方しか映ってないカットがある"]  # what was actually said about the v10 camera
+
+
+def taste_scores(tmp):
+    """Record the complaints, decompose the demo and every camera scenario: the default must keep every rule,
+    and a run forced onto the automatic camera must be caught."""
+    from .core import load_config
+    from .decompose import decompose
+    from .feedback import record
+    from . import taste
+    for c in COMPLAINTS:
+        record(c, "bench")
+    _, h = load_config(os.path.join(tmp, "none.json"))
+    demo = load_json(os.path.join(REPO, "examples", "harness_demo", "clip.json"))
+    scen = [{"id": f"B{i + 1}", "summary": k, "shotlist": {**sl, "shots": "auto"}, "engine": "eevee"}
+            for i, (k, sl) in enumerate(scenarios().items())]
+    out, found = {}, {}
+    for name, clip in (("demo", demo), ("scenarios", {**demo, "scenes": scen})):
+        for mode in ("default", "tension"):
+            c = json.loads(json.dumps(clip))
+            if mode == "tension":
+                c.setdefault("look", {})["camera"] = "tension"
+            run = os.path.join(tmp, f"taste_{name}_{mode}")
+            decompose(run, c, h)
+            found[(name, mode)] = taste.check(run)
+    out["violations"] = [v for (n, m), vs in found.items() if m == "default" for v in vs]
+    out["detects"] = sum(bool(vs) for (n, m), vs in found.items() if m == "tension") / 2
+    out["rules"] = [v["rule"] for v in taste.prefs().values()]
+    return out
+
+
 def speed_scores(tmp):
     from .decompose import decompose
     from .styles import write_trajectory
@@ -165,7 +199,7 @@ def run_all():
     os.environ["SFCP_HOME"] = os.path.join(tmp, "home")
     try:
         res = {"camera": {k: camera_scores(v) for k, v in scenarios().items()},
-               "speed": speed_scores(tmp)}
+               "speed": speed_scores(tmp), "taste": taste_scores(tmp)}
         if shutil.which("ffmpeg"):
             res["recompute"] = recompute_scores(tmp)
     finally:
@@ -179,6 +213,8 @@ def run_all():
         "camera.required_inside_min": min(c["required_inside_min"] for c in cam),
         "camera.lens_jump_max": max(c["lens_jump_max"] for c in cam),
         "camera.cut_variety_min": min(len(c["cut_lengths"]) for c in cam),
+        "taste.violations_max": len(res["taste"]["violations"]),
+        "taste.detects": res["taste"]["detects"],
         "speed.decompose_s_per_scene_max": res["speed"]["decompose_s_per_scene"],
         "speed.rough_s_per_scene_max": res["speed"]["rough_s_per_scene"],
         **({"recompute.correct": res["recompute"]["correct"]} if "recompute" in res else {}),
@@ -206,6 +242,8 @@ def main(check=False, out="bench_results.json"):
         print(f"camera {name:9} cuts {c['cuts']:2}  inside80(min) {c['required_inside_min']:.3f}  "
               f"target size {c['target_size_mean']:.3f}  lens jump {c['lens_jump_max']:.3f}  lengths {c['cut_lengths']}")
     print("speed", res["speed"])
+    for v in res["taste"]["violations"]:
+        print(f"taste FAIL {v['scene']} {v['shot']}: {v['rule']} ({v['found']})")
     if "recompute" in res:
         for c in res["recompute"]["cases"]:
             print(f"recompute {'OK  ' if c['ok'] else 'FAIL'} {c['case']}" + ("" if c["ok"] or "redo" not in c else
