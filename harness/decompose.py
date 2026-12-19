@@ -7,7 +7,7 @@ Deterministic rules, so the same clip always gives the same jobs and a person ca
 """
 import os
 
-from .core import save_json, slug
+from .core import load_json, save_json, slug
 
 MODE = {"hero": "mesh", "support": "proxy", "crowd": "impostor", "far": "image"}
 FX_DEFAULT = {  # white core, colored outer glow, ring; per type so a beam and an explosion differ
@@ -40,7 +40,16 @@ def fx_stages(clip, sc, fx):
     return out
 
 
-def overlay_events(sl, types, rw, rh):
+def _cal(run):
+    """Feedback settings from the last compare of this run (harness.compare.feedback)."""
+    p = os.path.join(run, "reference", "calibration.json")
+    try:
+        return load_json(p) if os.path.exists(p) else {}
+    except Exception:
+        return {}
+
+
+def overlay_events(sl, types, rw, rh, scale=1.0):
     """Edit-layer effects as timed events at the hit point on screen (projected through the shot camera)."""
     from .sketch import Motion, add as vadd, project
     m = Motion(sl)
@@ -83,7 +92,7 @@ def overlay_events(sl, types, rw, rh):
                         tr.append([round(tt, 3), round(qq[0] / rw, 4), round(qq[1] / rh, 4),
                                    round(sl["actors"][f["to"]]["size"] * qq[3] / qq[2] / rw, 4)])
                 sizes = sorted(p[3] for p in tr) or [0.1]
-                size = max(0.1, min(0.9, sizes[len(sizes) // 2] * OVER[t]))
+                size = max(0.1, min(0.9, sizes[len(sizes) // 2] * OVER[t] * scale))
                 ev.append({"type": t, "t": round(th, 3), "dur": dur, "x": round(q[0] / rw, 4), "y": round(q[1] / rh, 4),
                            "size": round(size, 4), "blend": "over", "track": tr, "src": f"assets/fx/{t}_rgba"})
                 continue
@@ -155,7 +164,8 @@ def decompose(run, clip, cfg_h):
 
     # --- scenes ----------------------------------------------------------------------------------
     comp = {"version": 1, "fps": fps, "final_res": [W, H], "fx_colors": {**FX_DEFAULT, **look.get("fx_colors", {})},
-            "scenes": [], "edit": {"timeline": "edit/timeline.otio", "final": "edit/final.mp4", "fade_s": 0.5}}
+            "scenes": [], "edit": {"timeline": "edit/timeline.otio", "final": "edit/final.mp4", "fade_s": 0.5,
+                                   "grade": {"contrast": _cal(run).get("grade_contrast", 1.0)}}}
     comp_ids = []
     for ci, sc in enumerate(clip["scenes"]):
         sid = slug(sc["id"])
@@ -276,7 +286,7 @@ def decompose(run, clip, cfg_h):
         comp_ids.append(last)
         comp["scenes"].append({"id": sid, "frames": n, "sources": sources, "comp": f"{w}/comp/comp.mp4",
                                "final": final, "transition": sc.get("transition", "cut"), "fx": fx_render,
-                               "overlay_fx": overlay_events(sl, fx_edit, rw, rh)})
+                               "overlay_fx": overlay_events(sl, fx_edit, rw, rh, scale=_cal(run).get("flash_scale", 1.0))})
     comp["finish"] = clip.get("finish", [])  # telops / cut-ins / effects: merge layer only
     add("edit.timeline", "edit", needs=comp_ids, outputs=["edit/timeline.otio", "edit/final.mp4"], finish=comp["finish"])
 
