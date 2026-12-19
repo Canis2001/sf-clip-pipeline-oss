@@ -192,7 +192,7 @@ def speckle(tools, path, start=None, end=None, step=0.5):
                     continue
                 ring = (g[row + x - 3], g[row + x + 3], g[row - 3 * SW + x], g[row + 3 * SW + x], g[row - 3 * SW + x - 3],
                         g[row + 3 * SW + x + 3], g[row - 3 * SW + x + 3], g[row + 3 * SW + x - 3])
-                if sum(1 for r in ring if r > v + 60) >= 7:
+                if sum(1 for r in ring if v + 60 < r < 225) >= 7:  # a glowing ring (engine nozzle, window) is not paint: skip it
                     specks += 1
         vals.append(1000 * specks / max(bright, 1) if bright > 0.01 * n else 0.0)
     return round(sum(vals) / len(vals), 2) if vals else None

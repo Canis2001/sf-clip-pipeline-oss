@@ -310,6 +310,12 @@ def render_out(argv, out, tag):
     if opt(argv, "--preset"):  # named render settings (config/render_presets.json), applied last so they win
         import render_settings; render_settings.apply(sc, opt(argv, "--preset"))
     if "--save-only" in argv: return
+    if not still:  # a full range render owns out/frames: frames from an older, longer cut must not survive into the edit
+        fd = os.path.join(out, "frames")
+        keep = {f"{f:04d}.png" for f in range(sc.frame_start, sc.frame_end + 1)}
+        for n in (os.listdir(fd) if os.path.isdir(fd) else []):
+            if n.endswith(".png") and n not in keep:
+                os.remove(os.path.join(fd, n))
     if still and "," in still:   # --still 70,150,225 : several checks with one scene load (was one Blender start per still)
         for f in [int(x) for x in still.split(",") if x]:
             sc.frame_set(f); sc.render.filepath = os.path.join(out, f"{tag}_{f:04d}.png")

@@ -125,8 +125,13 @@ for ob in list(sc.objects):
             sd = ob.modifiers.new("sub", "SUBSURF"); sd.levels = sd.render_levels = 2
             dp = ob.modifiers.new("lumps", "DISPLACE"); dp.texture = tex; dp.strength = _ex["lumps"]; dp.mid_level = 0.5
         for p in ob.data.polygons: p.use_smooth = True
+        # smoke and fire get only an outer contour (their own line set below): crease/inner lines on the lumpy
+        # surface drew black specks all over the smoke (speckle 20-27 in S5/S6)
+        sm_col = bpy.data.collections.get("FX_INK") or bpy.data.collections.new("FX_INK")
+        if sm_col.name not in sc.collection.children: sc.collection.children.link(sm_col)
+        if ob.name not in sm_col.objects: sm_col.objects.link(ob)
         hs = bpy.data.collections.get("HERO_SHIPS")
-        if hs and ob.name not in hs.objects: hs.objects.link(ob)
+        if hs and ob.name in hs.objects: hs.objects.unlink(ob)
 
 # ink lines on hulls only (not on beams, smoke, shield, stars)
 ink = bpy.data.collections.get("HERO_SHIPS") or bpy.data.collections.new("HERO_SHIPS")
@@ -142,9 +147,17 @@ ls2 = fs.linesets.new("inner"); ls2.select_by_collection = True; ls2.collection 
 ls2.select_by_edge_types = True
 for k in ("select_silhouette", "select_border", "select_contour", "select_crease"): setattr(ls2, k, False)
 ls2.select_material_boundary = True
+_fx = bpy.data.collections.get("FX_INK")
+if _fx:
+    ls3 = fs.linesets.new("fx_contour"); ls3.select_by_collection = True; ls3.collection = _fx; ls3.select_by_edge_types = True
+    for k in ("select_border", "select_crease", "select_contour", "select_material_boundary"): setattr(ls3, k, False)
+    ls3.select_silhouette = True; ls3.linestyle.color = srgb((40, 30, 34)); ls3.linestyle.thickness = 1.1
 l2 = ls2.linestyle; l2.color = srgb((46, 34, 30)); l2.thickness = 0.55; l2.alpha = 0.85
 try:   # thinner lines far away (keeps distant ships from turning into black blobs)
-    dm = lst.thickness_modifiers.new("dist", "DISTANCE_FROM_CAMERA"); dm.range_min = 40; dm.range_max = 900; dm.value_min = 1.4; dm.value_max = 0.4; dm.mapping = "LINEAR"
+    # ranges in metres (ships are 180-320 m): full ink up close, a hairline far away, inner lines gone beyond 1.5 km.
+    # With the old 40..900 range every ship past 900 m was drawn with heavy ink: a mess of black specks (speckle 40)
+    dm = lst.thickness_modifiers.new("dist", "DISTANCE_FROM_CAMERA"); dm.range_min = 300; dm.range_max = 4000; dm.value_min = 1.4; dm.value_max = 0.25; dm.mapping = "LINEAR"
+    am = l2.alpha_modifiers.new("dist", "DISTANCE_FROM_CAMERA"); am.range_min = 300; am.range_max = 1500; am.value_min = 1.0; am.value_max = 0.0; am.mapping = "LINEAR"
 except Exception as e: print("THICK_MOD_SKIP", e)
 for ob in sc.objects:  # debris chunks get lines too
     if ob.name.startswith(("debris", "breach_hole")) and ob.name not in ink.objects: ink.objects.link(ob)
