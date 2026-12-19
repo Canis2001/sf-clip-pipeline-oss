@@ -65,29 +65,47 @@ def _corr(a, b):
     return sum((x - ma) * (y - mb) for x, y in zip(a[:n], b[:n])) / (va * vb) ** 0.5
 
 
-def cut_times(tools, path, floor=0.06, k_med=8.0, iso_s=0.5, iso_k=2.0, same=0.15, min_len=0.4):
-    """Cuts that hold for dark space shots and ignore flashes: a scene-score spike well above its neighbourhood
-    (not a fixed threshold, which a mostly black starfield never reaches), alone in its half second (a flicker or a
-    fireball spikes again and again), after which the picture is not the one from before (a flash goes away)."""
+def cut_times(tools, path, floor=0.045, k_med=6.0, drop=0.25, flash=0.6, merge_s=0.5):
+    """Cuts that hold for dark space shots and ignore flashes and fireballs.
+    Candidates: scene-score spikes well above their neighbourhood (a fixed threshold never fires between two mostly
+    black starfields). A candidate is a cut when the picture across it (t-0.3 vs t+0.3) correlates much less than
+    the picture inside the shots on either side (t-0.9 vs t-0.3, t+0.3 vs t+0.9), or when the spike is huge and the
+    picture does change; a flash or a fireball leaves the picture behind it in place. Candidates within merge_s
+    are one cut (a cut often lands on a flash)."""
     r = subprocess.run([_ff(tools), "-hide_banner", "-i", path, "-vf",
                         "scale=320:-2,select='gte(scene,0)',metadata=print:key=lavfi.scene_score", "-f", "null", "-"],
                        capture_output=True, text=True)
     ts = [float(x) for x in re.findall(r"pts_time:([0-9.]+)", r.stderr)]
     sc = list(zip(ts, [float(x) for x in re.findall(r"scene_score=([0-9.]+)", r.stderr)]))
-    out = []
-    for i, (t, s) in enumerate(sc):
-        if s < floor or (out and t - out[-1] < min_len):
+    th = {}
+
+    def g(x):
+        k = round(x, 2)
+        if k not in th:
+            th[k] = _thumb(tools, path, x)
+        return th[k]
+
+    hits = []
+    for t, s in sc:
+        if s < floor:
             continue
-        near = sorted(x for (u, x) in sc if abs(u - t) <= 1.0 and u != t)
+        near = sorted(x for (u, x) in sc if 0.25 < abs(u - t) <= 1.0)
         if near and s < k_med * near[len(near) // 2]:
             continue
-        rivals = [x for j, (u, x) in enumerate(sc) if abs(u - t) <= iso_s and abs(j - i) > 1]
-        if rivals and s < iso_k * max(rivals):
+        across = _corr(g(t - 0.3), g(t + 0.3))
+        if across > flash:
             continue
-        if _corr(_thumb(tools, path, t - 0.3), _thumb(tools, path, t + 0.3)) > same:
+        inside = max(_corr(g(t - 0.9), g(t - 0.3)), _corr(g(t + 0.3), g(t + 0.9)))
+        if s >= 0.5 or inside - across >= drop or (inside < 0.35 and across < 0.12):  # dark shots barely correlate even inside
+            hits.append((t, s))
+    out = []
+    for t, s in hits:
+        if out and t - out[-1][0] < merge_s:
+            if s > out[-1][1]:
+                out[-1] = (t, s)
             continue
-        out.append(round(t, 3))
-    return out
+        out.append((t, s))
+    return [round(t, 3) for t, _ in out]
 
 
 def frame(tools, path, t, out, width=640):
@@ -115,7 +133,9 @@ def study(tools, path, run, threshold=0.32):
     """Probe + cuts + contact sheet + the first and middle frame of every cut -> run/reference/study.json."""
     ref = os.path.join(run, "reference")
     info = probe(tools, path)
-    cl = cuts(tools, path, threshold)
+    ts = cut_times(tools, path)  # the same cuts compare uses: they hold in dark space shots and skip flashes
+    edges = [0.0, *ts, info["duration_s"]]
+    cl = [[round(x, 3), round(y, 3)] for x, y in zip(edges, edges[1:])]
     sheet = contact_sheet(tools, path, os.path.join(ref, "contact.png"))
     shots = []
     for i, (a, b) in enumerate(cl):
