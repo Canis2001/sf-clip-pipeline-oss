@@ -37,6 +37,14 @@ def _code_hash(kind):
             f = os.path.join(REPO, m.group(1))
             if os.path.isfile(f):
                 h.update(open(f, "rb").read().replace(b"\r\n", b"\n"))
+    # and the shared tables every stage script reads (effect presets, render presets): a retuned explosion redoes fx
+    if kind.startswith(("scene.", "render.", "comp.", "asset.")):
+        for d in ("assets", "config"):
+            dd = os.path.join(REPO, d)
+            for f in sorted(os.listdir(dd)) if os.path.isdir(dd) else []:
+                fp = os.path.join(dd, f)
+                if f.endswith(".json") and not f.endswith(".local.json") and os.path.getsize(fp) < 1_000_000:
+                    h.update(f.encode()); h.update(open(fp, "rb").read().replace(b"\r\n", b"\n"))
     _CODE[kind] = h.hexdigest()[:16]
     return _CODE[kind]
 
