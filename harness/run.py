@@ -20,12 +20,20 @@ def fingerprints(run, jobs):
     needs. Edit one scene's trajectory or a planet's position and only that scene's chain (and the final edit) gets a
     new fingerprint; change only the style pack and only style jobs do. Everything else is reused as it is."""
     fp = {}
+    rp = os.path.join(run, "comp_recipe.json")
+    recipe = json.load(open(rp, encoding="utf-8-sig")) if os.path.isfile(rp) else {}
+    by_scene = {s.get("id"): s for s in recipe.get("scenes", [])}
 
     def one(i, seen=()):
         if i in fp:
             return fp[i]
         j = jobs[i]
         h = hashlib.sha256(json.dumps([j["kind"], j.get("args", {}), j["outputs"]], sort_keys=True).encode())
+        # the composite and the edit read the recipe: an edit-layer effect added or moved redoes them (and only them)
+        if j["kind"] == "comp.scene":
+            h.update(json.dumps(by_scene.get(j.get("scene") or j.get("args", {}).get("scene")), sort_keys=True).encode())
+        elif j["kind"] == "edit.timeline":
+            h.update(json.dumps({k: v for k, v in recipe.items() if k != "scenes"}, sort_keys=True).encode())
         for key in ("shotlist", "spec"):
             f = j.get("args", {}).get(key)
             for c in ([os.path.join(run, f)] if f else []):
