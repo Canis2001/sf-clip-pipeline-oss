@@ -17,6 +17,9 @@ def norm(a):
     return mul(a, 1 / n) if n > 1e-9 else [0.0, 1.0, 0.0]
 
 
+HEADING_S = 0.5  # stage1_motion/scene_from_shotlist.py uses the same
+
+
 class Motion:
     def __init__(self, sl):
         self.sl = sl
@@ -48,7 +51,10 @@ class Motion:
         else:
             tgt, lag = path["target"], path.get("lag_s", 1.0)
             p = add(self.pos(tgt, t - lag, depth + 1), path.get("offset", [0, 0, 0]))
-            fwd = norm(sub(self.pos(tgt, t - lag + 0.05, depth + 1), self.pos(tgt, t - lag - 0.05, depth + 1)))
+            # the leader's heading over +-heading_s (a chord, not the instant tangent): a formation offset of a few
+            # hundred metres turns every wobble of the instant direction into visible shaking of the wing ships
+            hw = path.get("heading_s", HEADING_S)
+            fwd = norm(sub(self.pos(tgt, t - lag + hw, depth + 1), self.pos(tgt, t - lag - hw, depth + 1)))
             side = norm(cross(fwd, [0, 0, 1]))
             up = norm(cross(side, fwd))
             if path.get("formation"):  # offset in the leader's own frame: the formation turns with it

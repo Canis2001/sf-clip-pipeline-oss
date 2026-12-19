@@ -55,7 +55,27 @@ OWNER = {
     "fx_size": "harness/decompose.py overlay_events（閃光・爆炎の大きさ：calibration.flash_scale で参考の flash_area に寄せる）",
     "look": "harness/merge.py edit_timeline の grade（calibration.grade_contrast で参考の contrast に寄せる）",
     "cutting": "harness/camera.py の切り方（参考の shot_s に合わせる）",
+    "motion": "harness/camera.py envelope_smooth・harness/sketch.py の隊形の向き（艦の震え：jitter が 1 px 以下）",
 }
+
+
+def jitter_rows(run, rows):
+    """Shaking, measured on our motion (harness/jitter.py), added to the cut it falls in: the reference is steady."""
+    try:
+        from .jitter import JITTER_PX, run_jitter
+        js = run_jitter(run)
+    except Exception:
+        return
+    for r in rows:
+        a, b = r["start"] or 0.0, r["end"] or 1e9
+        over = [j for j in js if min(b, j[1]) - max(a, j[0]) > 0.1]  # the scenes that really share the cut
+        worst = max(over, key=lambda j: j[4]) if over else None
+        r["ours"]["jitter_px"] = worst[4] if worst else 0.0
+        r["reference"]["jitter_px"] = None
+        if worst and worst[4] > JITTER_PX:
+            r["shortfalls"].append({"metric": "jitter_px", "reference": JITTER_PX, "ours": worst[4], "ratio": round(JITTER_PX / worst[4], 2),
+                                    "mechanism": "motion", "owner": OWNER["motion"],
+                                    "what": f"艦が震えている（{worst[2]} の {worst[3]}、フレーム間 {worst[4]} px）"})
 
 
 def _ff(tools):
@@ -205,6 +225,7 @@ def compare(tools, run, reference=None, result=None):
         sf = shortfalls(R, O)
         rows.append({"cut": cut, "start": a, "end": b, "reference": R, "ours": O, "shortfalls": sf})
         targets[str(cut)] = R
+    jitter_rows(run, rows)
     worst = {}
     for r in rows:
         for s in r["shortfalls"]:
@@ -292,11 +313,14 @@ def feedback(run, rows):
     res = os.path.join(run, "edit", "final.mp4")
     made = round(os.path.getmtime(res), 1) if os.path.exists(res) else None
     if made is not None and prev.get("fed_from") == made:  # one step per video: comparing the same video again changes nothing
-        return {k: prev[k] for k in ("flash_scale", "grade_contrast", "fed_from") if k in prev}
+        return {k: prev[k] for k in ("flash_scale", "grade_contrast", "fed_from", "flash_area_ref") if k in prev}
     out = {"fed_from": made}
-    fa = _ratio(rows, "flash_area", missing=0.002)
-    if not fa and any(r["reference"].get("flash_area") and not r["ours"].get("flashes_per_10s") for r in rows):
-        fa = 1.8 ** 2  # the reference flashes and nothing of ours even registers: grow by the largest step
+    ra = sorted(r["reference"]["flash_area"] for r in rows if r["reference"].get("flash_area"))
+    if ra:  # how big one beat of light is in the reference: the floor that makes every hit of ours read as one
+        out["flash_area_ref"] = ra[len(ra) // 2]
+    # size only from cuts where both have light: a cut with none of ours is a count problem (hits now have a visible
+    # floor, decompose.hit_floor), and counting it as tiny would blow the big fireballs up instead
+    fa = _ratio(rows, "flash_area")
     if fa:
         out["flash_scale"] = round(clamp(prev.get("flash_scale", 1.0) * clamp(math.sqrt(fa), 0.67, 1.8), 0.5, 4.0), 3)
     cr = _ratio(rows, "contrast")

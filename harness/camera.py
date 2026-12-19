@@ -153,6 +153,7 @@ class Solver:
             backs[i] = max(backs[i], backs[i + 1] / (1 + 1.5 / self.fps))
         for i in range(1, len(backs)):
             backs[i] = max(backs[i], backs[i - 1] * (1 - 0.5 / self.fps))
+        backs = envelope_smooth(backs, c.get("smooth_zoom_s", ZOOM_SMOOTH_S) * self.fps, lower=False)
         cps = [add(la, mul(sub(cp, la), bk)) for (cp, la, _, _), bk in zip(raw, backs)]
         if c.get("lens", "auto") == "auto":
             need = [lens_to_fit(cp, r[1], r[2], fit, lo=lo, hi=hi) for cp, r in zip(cps, raw)]
@@ -161,10 +162,37 @@ class Solver:
                 lens[i] = min(lens[i], lens[i + 1] * (1 + zoom_out / self.fps))
             for i in range(1, len(lens)):  # push in slowly
                 lens[i] = min(lens[i], lens[i - 1] * (1 + zoom_in / self.fps))
+            # the rate limits leave sharp corners where a push-in turns into a pull-back: the frame edge pumps and
+            # every ship near it shakes. Round them off below the need (never tighter than what keeps all in frame).
+            lens = envelope_smooth(lens, c.get("smooth_zoom_s", ZOOM_SMOOTH_S) * self.fps, lower=True)
         else:
             lens = [float(c["lens"])] * len(raw)
         return [{"f": fr, "pos": [round(v, 3) for v in cp], "look_at": [round(v, 3) for v in r[1]], "lens": round(L, 2)}
                 for fr, cp, r, L in zip(frames, cps, raw, lens)]
+
+
+ZOOM_SMOOTH_S = 0.35
+
+
+def envelope_smooth(xs, sigma, lower=True):
+    """Gaussian-smoothed min (lower=True) or max envelope over +-2 sigma: as smooth as a blur, never on the wrong
+    side of the input (a lens never tighter, a pull-back never shorter than needed)."""
+    n = len(xs)
+    if n < 3 or sigma <= 0.5:
+        return list(xs)
+    r = max(1, int(round(2 * sigma)))
+    pick = min if lower else max
+    env = [pick(xs[max(0, i - r):i + r + 1]) for i in range(n)]
+    w = [math.exp(-0.5 * (k / sigma) ** 2) for k in range(-r, r + 1)]
+    out = []
+    for i in range(n):
+        s = ws = 0.0
+        for k in range(-r, r + 1):
+            j = min(n - 1, max(0, i + k))
+            s += env[j] * w[k + r]
+            ws += w[k + r]
+        out.append(s / ws)
+    return out  # each output averages minima of windows that all contain i: never past xs[i]
 
 
 def solve(sl, fps=None):

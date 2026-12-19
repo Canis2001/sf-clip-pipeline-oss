@@ -327,7 +327,8 @@ class FxStage(unittest.TestCase):
         self.assertEqual(fx_layer["types"], ["beam"])
         ev = comp["scenes"][0]["overlay_fx"]
         self.assertTrue(ev and all(0 <= e["x"] <= 1 and 0 <= e["y"] <= 1 for e in ev))
-        self.assertEqual({e["type"] for e in ev}, {"explosion", "shockwave", "flash"})
+        self.assertEqual({e["type"] for e in ev if not e.get("muzzle")}, {"explosion", "shockwave", "flash"})
+        self.assertTrue(all(e["type"] == "impact" for e in ev if e.get("muzzle")))  # every shot flashes at its gun
         self.assertFalse(any(L["id"] == "fx" for L in p["scenes"][1]["layers"]))  # no effects -> no fx layer
         clip["scenes"][0]["fx_stage"] = {"beam": "sometimes"}
         self.assertTrue(any("fx_stage" in e for e in plan.validate_clip(clip)))

@@ -5,6 +5,7 @@ Deterministic rules, so the same clip always gives the same jobs and a person ca
   engine cycles -> render on Colab (route_cycles_to), eevee -> local GPU
   output.upscale > 1 -> an upscale job per scene (Colab by default)
 """
+import math
 import os
 
 from .core import load_json, save_json, slug
@@ -49,8 +50,21 @@ def _cal(run):
         return {}
 
 
-def overlay_events(sl, types, rw, rh, scale=1.0):
-    """Edit-layer effects as timed events at the hit point on screen (projected through the shot camera)."""
+# share of an impact sprite's square that is white-hot at its brightest (step6_finish/fx_sprites.py impact(), measured)
+IMPACT_CORE = 0.127
+FLASH_SEEN = 0.006  # compare.measure counts a beat of light when >0.4% of the frame turns white; keep a margin
+
+
+def hit_floor(rw, rh, ref_area=None):
+    """Smallest impact sprite (share of the width) whose white core covers the reference's typical flash area, so a
+    hit on a far, tiny ship still reads as a beat of light."""
+    area = max(ref_area or 0.0, FLASH_SEEN)
+    return min(0.5, math.sqrt(area / (IMPACT_CORE * rw / rh)))
+
+
+def overlay_events(sl, types, rw, rh, scale=1.0, ref_area=None, muzzle=True):
+    """Edit-layer effects as timed events at the hit point on screen (projected through the shot camera).
+    Every shot also flashes at the gun that fired it when the gun is on screen (the target may be out of frame)."""
     from .sketch import Motion, add as vadd, project
     m = Motion(sl)
     ev = []
@@ -60,6 +74,19 @@ def overlay_events(sl, types, rw, rh, scale=1.0):
         hits[f["to"]] = hits.get(f["to"], 0) + 1
     victim = max(hits, key=hits.get) if hits else None  # the ship this scene is about; return fire never burns
     on_victim = [i for i, f in enumerate(fires) if f["to"] == victim]
+    floor = hit_floor(rw, rh, ref_area)
+    if muzzle:
+        for f in fires:
+            if f.get("from") not in sl["actors"] or f["t"] >= sl["duration_s"]:
+                continue
+            shot = next((s for s in sl["shots"] if s["start"] <= f["t"] < s["end"]), sl["shots"][-1])
+            cp, la, lens = m.camera(shot, f["t"])
+            q = project(cp, la, lens, m.pos(f["from"], f["t"]), rw, rh)
+            if q and 0 <= q[0] <= rw and 0 <= q[1] <= rh:
+                ev.append({"type": "impact", "t": round(f["t"], 3), "dur": FX_DUR.get("impact", 0.4), "x": round(q[0] / rw, 4),
+                           "y": round(q[1] / rh, 4), "size": round(floor * 0.8, 4), "blend": "over",
+                           "track": [[round(f["t"], 3), round(q[0] / rw, 4), round(q[1] / rh, 4), 0.0]],
+                           "src": "assets/fx/impact_rgba", "to": f["from"], "muzzle": True})
     for fi, f in enumerate(fires):
         # every shot that lands reads on screen as a beat of light, whatever 3D effects the scene has
         hit = not any(f.get("miss") or [0, 0, 0]) if isinstance(f.get("miss"), list) else not f.get("miss")
@@ -92,7 +119,7 @@ def overlay_events(sl, types, rw, rh, scale=1.0):
                         tr.append([round(tt, 3), round(qq[0] / rw, 4), round(qq[1] / rh, 4),
                                    round(sl["actors"][f["to"]]["size"] * qq[3] / qq[2] / rw, 4)])
                 sizes = sorted(p[3] for p in tr) or [0.1]
-                size = max(0.1, min(0.9, sizes[len(sizes) // 2] * OVER[t] * scale))
+                size = max(floor if t == "impact" else 0.1, min(0.9, sizes[len(sizes) // 2] * OVER[t] * scale))
                 ev.append({"type": t, "t": round(th, 3), "dur": dur, "x": round(q[0] / rw, 4), "y": round(q[1] / rh, 4),
                            "size": round(size, 4), "blend": "over", "track": tr, "src": f"assets/fx/{t}_rgba", "to": f["to"]})
                 continue
@@ -259,7 +286,7 @@ def decompose(run, clip, cfg_h):
                     cuts.append((f"C{k + 1}", a_, b_))
 
         # the edit-layer sprites first: what they will cover is left out of the 3D render (harness/occlude.py)
-        ovfx = overlay_events(sl, fx_edit, rw, rh, scale=_cal(run).get("flash_scale", 1.0))
+        ovfx = overlay_events(sl, fx_edit, rw, rh, scale=_cal(run).get("flash_scale", 1.0), ref_area=_cal(run).get("flash_area_ref"))
         from . import occlusion as OC
         occ_on = cfg_h.get("occlusion", {}).get("enabled", True) and isinstance(sl.get("shots"), list)
         occ = OC.compute(sl, ovfx, n, fps, rw, rh) if occ_on else None

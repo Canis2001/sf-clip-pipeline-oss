@@ -32,7 +32,8 @@ def pos(name, t):
     elif path["type"] == "pursuit":  # chase a target: follow its past position + offset, spiralling around the chase axis
         tgt = path["target"]; lag = path.get("lag_s", 1.0)
         base = pos(tgt, t - lag) + Vector(path.get("offset", (0, 0, 0)))
-        fwd = (pos(tgt, t - lag + 0.05) - pos(tgt, t - lag - 0.05)); fwd = fwd.normalized() if fwd.length > 1e-6 else Vector((0, 1, 0))
+        hw = path.get("heading_s", 0.5)  # the leader's heading over +-hw s, as harness.sketch (no shaking wing ships)
+        fwd = (pos(tgt, t - lag + hw) - pos(tgt, t - lag - hw)); fwd = fwd.normalized() if fwd.length > 1e-6 else Vector((0, 1, 0))
         side = fwd.cross(Vector((0, 0, 1))); side = side.normalized() if side.length > 1e-6 else Vector((1, 0, 0))
         up = side.cross(fwd).normalized()
         if path.get("formation"):  # offset in the leader's own frame (harness.sketch does the same)
