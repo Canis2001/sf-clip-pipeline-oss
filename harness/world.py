@@ -1,4 +1,4 @@
-"""The scene's world frame: real units, real ship sizes, a planet that behaves like a planet, cameras in ship lengths.
+﻿"""The scene's world frame: real units, real ship sizes, a planet that behaves like a planet, cameras in ship lengths.
 
 Why: shotlists were sketched in loose units (ships "size 60", a planet 2400 across 2800 away, a pursuer 30 behind
 its target). Rendered with real ship models that reads as toys: ships nearly touching, a planet the size of a
@@ -94,6 +94,13 @@ def world(sl, lengths, sid=None, run=None):
         sl["cameras"] = _scale3(sl["cameras"], k)
     if isinstance(sl.get("shots"), list):
         sl["shots"] = [dict(s, camera=_scale3(s["camera"], k)) if isinstance(s.get("camera"), dict) else s for s in sl["shots"]]
+    # beams were sketched 0.6 wide: in metres that is a hair against a 300 m hull. Width follows the gun's ship
+    # (3 % of its length: anime beams read as thick bars) and a near miss is moved by the same factor as the layout
+    for f in sl.get("fire", []):
+        src = ships.get(f.get("from"), {}).get("size")
+        f["width"] = round(max(float(f.get("width", 0.6)) * k, 0.03 * float(src or 0)), 2)
+        if isinstance(f.get("miss"), list):
+            f["miss"] = [round(v * k, 2) for v in f["miss"]]
     some = ", ".join("%s %.0f m" % (a, v["size"]) for a, v in list(ships.items())[:3])
     notes.append(f"metres: layout x{k:.2f} (ships {some}...)")
     _spacing(sl, notes)

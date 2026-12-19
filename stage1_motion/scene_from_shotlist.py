@@ -101,8 +101,18 @@ for k, f in enumerate(SL.get("fire", [])):
     bpy.ops.mesh.primitive_cylinder_add(radius=f.get("width", 0.6), depth=1, vertices=12)
     b = bpy.context.object; b.name = f"beam_{k}"; b.color = tuple(f.get("color", (1, 0.95, 0.4))) + (1,)
     b.rotation_mode = "QUATERNION"; beams.append((b, f))
+# muzzle flash at every shot: a bright burst at the gun for the first frames of the beam (sized to the firing ship)
+_mz = bpy.data.materials.get("muzzle") or bpy.data.materials.new("muzzle"); _mz.use_nodes = True
+_en = _mz.node_tree.nodes; _em = _en.get("Emission") or _en.new("ShaderNodeEmission")
+_em.inputs["Color"].default_value = (1.0, 0.85, 0.55, 1); _em.inputs["Strength"].default_value = 12
+_mo = next(n for n in _en if n.type == "OUTPUT_MATERIAL"); _mz.node_tree.links.new(_em.outputs[0], _mo.inputs["Surface"])
+muzzles = []
+for k, f in enumerate(SL.get("fire", [])):
+    r = SL["actors"][f["from"]]["size"] * 0.035
+    bpy.ops.mesh.primitive_ico_sphere_add(radius=r, subdivisions=2); m_ = bpy.context.object; m_.name = f"spark_muzzle_{k}"
+    m_.data.materials.append(_mz); muzzles.append((m_, f))
 
-cd = bpy.data.cameras.new("cam"); cd.sensor_width = 36; cd.clip_end = 20000
+cd = bpy.data.cameras.new("cam"); cd.sensor_width = 36; cd.clip_end = 500000
 cam = bpy.data.objects.new("CAM", cd); sc.collection.objects.link(cam); sc.camera = cam
 
 def resolve(p, t):
@@ -150,6 +160,13 @@ for fi in range(N):
         b.location = src + d / 2; b.rotation_quaternion = d.to_track_quat("Z", "Y")
         b.scale = (1, 1, d.length if on else 0.001); b.hide_render = not on
         for path in ("location", "rotation_quaternion", "scale", "hide_render"): b.keyframe_insert(path, frame=fr)
+    for m_, f in muzzles:
+        age = (t - f["t"]) * FPS
+        on = 0 <= age < 4
+        m_.location = pos(f["from"], t) + vel(f["from"], t).normalized() * SL["actors"][f["from"]]["size"] * 0.75
+        s_ = (1.6 - 0.3 * age) if on else 0.001
+        m_.scale = (s_, s_, s_); m_.hide_render = not on
+        for path in ("location", "scale", "hide_render"): m_.keyframe_insert(path, frame=fr)
     cp, q, lens, shot = camera_at(t)
     cam.location = cp; cam.rotation_mode = "QUATERNION"; cam.rotation_quaternion = q; cd.lens = lens
     cam.keyframe_insert("location", frame=fr); cam.keyframe_insert("rotation_quaternion", frame=fr); cd.keyframe_insert("lens", frame=fr)

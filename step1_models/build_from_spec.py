@@ -119,6 +119,9 @@ for pid in det:
         if "char" not in [m.name for m in d.data.materials if m]: d.data.materials.append(char)
         debris.append(d)
 glow = H.join(glows, AS.replace("_hero", "") + "_engine_glow") if glows else None
+if glow:  # the join keeps the first disc's turn (90 deg about X) as the object's own: bake it into the mesh, or any
+    # code that resets location/rotation swings every nozzle glow off the hull (the white ovals hanging under the ship)
+    glow.data.transform(glow.matrix_world); glow.matrix_world = __import__("mathutils").Matrix.Identity(4)
 
 for v in parts.values():
     for o in v["objs"]:

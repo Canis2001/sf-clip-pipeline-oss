@@ -17,6 +17,30 @@ from .core import load_json
 from .executors import EXECUTORS, outputs_exist
 
 
+_CODE = {}
+
+
+def _code_hash(kind):
+    if kind in _CODE:
+        return _CODE[kind]
+    import re
+    from . import commands
+    from .core import REPO
+    tm = list(commands.TEMPLATES.get(kind) or [])
+    for k2, v in commands.TEMPLATES.items():
+        if k2.startswith(kind + "."):
+            tm += list(v)
+    h = hashlib.sha256()
+    for tok in tm:
+        m = re.match(r"\{repo\}/(.+\.py)$", str(tok))
+        if m:
+            f = os.path.join(REPO, m.group(1))
+            if os.path.isfile(f):
+                h.update(open(f, "rb").read().replace(b"\r\n", b"\n"))
+    _CODE[kind] = h.hexdigest()[:16]
+    return _CODE[kind]
+
+
 def fingerprints(run, jobs):
     """Per job: hash of its own settings, the files it reads (shot list, ship spec) and the fingerprints of what it
     needs. Edit one scene's trajectory or a planet's position and only that scene's chain (and the final edit) gets a
@@ -36,6 +60,9 @@ def fingerprints(run, jobs):
             h.update(json.dumps(by_scene.get(j.get("scene") or j.get("args", {}).get("scene")), sort_keys=True).encode())
         elif j["kind"] == "edit.timeline":
             h.update(json.dumps({k: v for k, v in recipe.items() if k != "scenes"}, sort_keys=True).encode())
+        # the code that makes it: the stage script(s) its command runs. A fixed script must redo its outputs, or a
+        # bug fixed in code keeps showing in the frames (engine glows fixed in build_from_spec, model not rebuilt)
+        h.update(_code_hash(j["kind"]).encode())
         for key in ("shotlist", "spec"):
             f = j.get("args", {}).get(key)
             for c in ([os.path.join(run, f)] if f else []):
