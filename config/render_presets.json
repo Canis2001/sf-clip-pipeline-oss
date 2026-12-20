@@ -1,31 +1,91 @@
 {
-  "_doc": "Blender render settings by name. Any stage script takes --preset <name> (applied right before rendering, lib/render_settings.py). Style packs pick one; override in sfcp.config.json -> harness.render_presets.",
-  "rough": {
-    "engine": "BLENDER_WORKBENCH", "resolution_percentage": 50, "view_transform": "Standard",
-    "motion_blur": false, "color_depth": "8", "film_transparent": false
-  },
-  "cel_preview": {
-    "engine": "BLENDER_EEVEE_NEXT", "eevee_samples": 8, "resolution_percentage": 50, "view_transform": "Standard",
-    "motion_blur": false, "color_depth": "8"
-  },
-  "cel_fast": {
-    "engine": "BLENDER_EEVEE_NEXT", "eevee_samples": 8, "resolution_percentage": 100, "view_transform": "Standard",
-    "motion_blur": false, "color_depth": "8", "persistent_data": true
-  },
-  "cel_final": {
-    "engine": "BLENDER_EEVEE_NEXT", "eevee_samples": 32, "resolution_percentage": 100, "view_transform": "Standard",
-    "motion_blur": false, "color_depth": "8", "persistent_data": true
-  },
-  "real_preview": {
-    "engine": "CYCLES", "cycles_samples": 32, "denoise": true, "adaptive": true, "resolution_percentage": 50,
-    "view_transform": "AgX", "look": "AgX - Punchy", "motion_blur": false, "color_depth": "8", "device": "GPU"
-  },
-  "real_final": {
-    "engine": "CYCLES", "cycles_samples": 128, "denoise": true, "adaptive": true, "resolution_percentage": 100,
-    "view_transform": "AgX", "look": "AgX - Punchy", "motion_blur": true, "shutter": 0.5, "color_depth": "16",
-    "device": "GPU", "persistent_data": true, "max_bounces": 6
-  },
-  "layer_rgba": {
-    "film_transparent": true, "color_depth": "16", "color_mode": "RGBA"
-  }
+ "_doc": "Blender render settings by name. Any stage script takes --preset <name> (applied right before rendering, lib/render_settings.py). Style packs pick one; override in sfcp.config.json -> harness.render_presets.",
+ "rough": {
+  "engine": "BLENDER_WORKBENCH",
+  "resolution_percentage": 50,
+  "view_transform": "Standard",
+  "motion_blur": false,
+  "color_depth": "8",
+  "film_transparent": false
+ },
+ "cel_preview": {
+  "engine": "BLENDER_EEVEE_NEXT",
+  "eevee_samples": 8,
+  "resolution_percentage": 50,
+  "view_transform": "Standard",
+  "motion_blur": false,
+  "color_depth": "8"
+ },
+ "cel_fast": {
+  "engine": "BLENDER_EEVEE_NEXT",
+  "eevee_samples": 8,
+  "resolution_percentage": 100,
+  "view_transform": "Standard",
+  "motion_blur": false,
+  "color_depth": "8",
+  "persistent_data": true
+ },
+ "cel_final": {
+  "engine": "BLENDER_EEVEE_NEXT",
+  "eevee_samples": 32,
+  "resolution_percentage": 100,
+  "view_transform": "Standard",
+  "motion_blur": false,
+  "color_depth": "8",
+  "persistent_data": true
+ },
+ "real_preview": {
+  "engine": "CYCLES",
+  "cycles_samples": 32,
+  "denoise": true,
+  "adaptive": true,
+  "resolution_percentage": 50,
+  "view_transform": "AgX",
+  "look": "AgX - Punchy",
+  "motion_blur": false,
+  "color_depth": "8",
+  "device": "GPU",
+  "adaptive_threshold": 0.02,
+  "clamp_indirect": 8.0,
+  "diffuse_bounces": 3,
+  "glossy_bounces": 4,
+  "transmission_bounces": 6,
+  "volume_bounces": 1,
+  "caustics": false,
+  "denoiser": "OPENIMAGEDENOISE",
+  "denoise_passes": "RGB_ALBEDO_NORMAL",
+  "simplify_subdiv": 3,
+  "texture_limit": "4096"
+ },
+ "real_final": {
+  "engine": "CYCLES",
+  "cycles_samples": 128,
+  "denoise": true,
+  "adaptive": true,
+  "resolution_percentage": 100,
+  "view_transform": "AgX",
+  "look": "AgX - Punchy",
+  "motion_blur": true,
+  "shutter": 0.5,
+  "color_depth": "16",
+  "device": "GPU",
+  "persistent_data": true,
+  "max_bounces": 8,
+  "adaptive_threshold": 0.02,
+  "clamp_indirect": 8.0,
+  "diffuse_bounces": 3,
+  "glossy_bounces": 4,
+  "transmission_bounces": 6,
+  "volume_bounces": 1,
+  "caustics": false,
+  "denoiser": "OPENIMAGEDENOISE",
+  "denoise_passes": "RGB_ALBEDO_NORMAL",
+  "simplify_subdiv": 3,
+  "texture_limit": "4096"
+ },
+ "layer_rgba": {
+  "film_transparent": true,
+  "color_depth": "16",
+  "color_mode": "RGBA"
+ }
 }

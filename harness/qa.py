@@ -1,4 +1,4 @@
-﻿"""Production gate: every failure seen while building the fleet bench becomes a check that runs on its own.
+"""Production gate: every failure seen while building the fleet bench becomes a check that runs on its own.
 
 Two stages, one table. A check that fails at "stop" level blocks the stage (render is not sent, the cut is not
 delivered); "warn" goes in the report. Each check names the incident it comes from, so the list stays honest.
@@ -29,6 +29,7 @@ import glob
 import json
 import math
 import os
+import subprocess
 import sys
 
 STOP, WARN = "stop", "warn"
@@ -277,6 +278,37 @@ def post(run):
         R += post_checks(run, sid, os.path.join(run, "work", sid, "render", "frames"), fb - fa + 1, load_config()[0])
         from . import gpucheck
         R.append(gpucheck.frame_time(run, sid, j))
+    R += grade_drift(run)
+    return R
+
+
+def _rgb_at(path, sec, tools=None):
+    ff = (tools or {}).get("ffmpeg", "ffmpeg")
+    raw = subprocess.run([ff, "-v", "error", "-ss", f"{sec:.3f}", "-i", path, "-frames:v", "1", "-vf", "scale=64:36,format=rgb24",
+                          "-f", "rawvideo", "-"], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
+    return raw if len(raw) == 64 * 36 * 3 else None
+
+
+def grade_drift(run, tools=None):
+    """The edit (grade, overlays) must not repaint the picture: final.mp4 against each scene's comp at the same moment.
+    2026-12-20: a tone curve fitted on an older render turned the whole film green and magenta; nothing caught it."""
+    rec = json.load(open(os.path.join(run, "comp_recipe.json"), encoding="utf-8"))
+    fps = float(rec.get("fps", 24)); final = os.path.join(run, "edit", "final.mp4")
+    if not os.path.isfile(final):
+        return [{"scene": "-", "check": "grade_drift", "level": STOP, "ok": False, "detail": "no edit/final.mp4"}]
+    R, t0 = [], 0.0
+    for sc in rec["scenes"]:
+        d = sc["frames"] / fps; comp = os.path.join(run, sc["comp"])
+        worst = 0.0
+        for k in (0.3, 0.6):
+            a, b = _rgb_at(comp, d * k, tools), _rgb_at(final, t0 + d * k, tools)
+            if a and b:
+                lit = [i for i in range(0, len(a), 3) if max(a[i:i + 3]) > 40 or max(b[i:i + 3]) > 40]  # the picture, not the black sky
+                if lit:
+                    worst = max(worst, sum(abs(a[i + c] - b[i + c]) for i in lit for c in range(3)) / (3 * len(lit)))
+        R.append({"scene": sc["id"], "check": "grade_drift", "level": STOP, "ok": worst <= 20,
+                  "detail": f"final differs from the scene comp by {worst:.1f}/255 per channel on average over lit pixels (limit 20)"})
+        t0 += d
     return R
 
 

@@ -195,6 +195,7 @@ def decompose(run, clip, cfg_h):
             "scenes": [], "edit": {"timeline": "edit/timeline.otio", "final": "edit/final.mp4", "fade_s": 0.5,
                                    "grade": {"contrast": _cal(run).get("grade_contrast", 1.0)}}}
     comp_ids = []
+    render_plans = []
     for ci, sc in enumerate(clip["scenes"]):
         sid = slug(sc["id"])
         sl = dict(sc["shotlist"])
@@ -333,10 +334,15 @@ def decompose(run, clip, cfg_h):
         occj = add("scene.occlusion", f"occl:{sid}", needs=[fxj], scene=sid, outputs=[f"{w}/occlusion.json"],
                    scene_id=sid) if occ_on else fxj
 
+        from . import render_plan as RP
+        rp = RP.decide(sid, style, n, [rw, rh], [W, H], look, cfg_h, preset)   # every render choice, before rendering
+        render_plans.append(rp)
+        rexec = None if rp["executor"] == "local" else rp["executor"]
+
         def render(kind, jid, frames_out, **args):
             """One job, or one per cut (run side by side within limits.local) plus a join into frames_out."""
-            args.update(res=[rw, rh], style=style, fx_render=fx_render, style_pack=pack["id"], preset=preset, threads=threads,
-                        **occ_args)
+            args.update(res=[rw, rh], style=style, fx_render=fx_render, style_pack=pack["id"], preset=rp["preset"], threads=threads,
+                        ink=rp["ink"], **occ_args)
             if len(cuts) < 2:
                 return add(kind, jid, needs=[occj], scene=sid, executor=rexec, outputs=[frames_out], frames=[1, n], **args)
             base = frames_out[: -len("/frames")]
@@ -363,6 +369,7 @@ def decompose(run, clip, cfg_h):
         comp["scenes"].append({"id": sid, "frames": n, "sources": sources, "comp": f"{w}/comp/comp.mp4",
                                "final": final, "transition": sc.get("transition", "cut"), "fx": fx_render,
                                "overlay_fx": ovfx})
+    RP.write(run, render_plans)
     comp["finish"] = clip.get("finish", [])  # telops / cut-ins / effects: merge layer only
     add("edit.timeline", "edit", needs=comp_ids, outputs=["edit/timeline.otio", "edit/final.mp4"], finish=comp["finish"])
 

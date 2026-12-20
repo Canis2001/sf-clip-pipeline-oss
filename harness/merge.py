@@ -249,6 +249,19 @@ def otio_timeline(name, fps, clips):
             "global_start_time": None, "tracks": stack}
 
 
+def gentle_curve(spec, max_slope=1.8, mix=0.5):
+    """A tone curve fitted on one render can be a cliff (green 0.643->0.498, 0.655->0.843: slope 29) and turned the
+    2026-12-20 edit green and magenta. Keep it monotonic, half way to identity, and never steeper than max_slope."""
+    pts = sorted((float(a), float(b)) for a, b in (p.split("/") for p in spec.split()))
+    pts = [(x, x + mix * (y - x)) for x, y in pts]
+    out = [pts[0]]
+    for x, y in pts[1:]:
+        px, py = out[-1]
+        y = max(py, min(y, py + max_slope * (x - px)))
+        out.append((x, y))
+    return " ".join(f"{x:.3f}/{y:.3f}" for x, y in out)
+
+
 def edit_timeline(run, job, tools, log=print):
     rec = _recipe(run)
     fps, (W, H) = rec["fps"], rec["final_res"]
@@ -271,6 +284,7 @@ def edit_timeline(run, job, tools, log=print):
     from . import palette as PAL
     tone = ((PAL.load(run) or {}).get("tone") or {}).get("curves")
     if tone:  # per-channel histogram match onto the reference (harness/palette.py); replaces the contrast gain
+        tone = {c: gentle_curve(tone[c]) for c in ("r", "g", "b")}
         fc += f",curves=r='{tone['r']}':g='{tone['g']}':b='{tone['b']}'"
     elif abs(k - 1.0) > 0.01:  # contrast gain about the picture's own dark level: space stays black, lit parts spread
         fc += f",lutyuv=y='clip((val-16)*{k:.3f}+16\\,16\\,235)'"  # stretch from black up: eq pivots at mid grey and darkens a dark frame

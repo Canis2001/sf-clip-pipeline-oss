@@ -22,7 +22,7 @@ TEMPLATES = {
                     "--res", "{rw}", "{rh}"],
     "scene.fx": ["{blender}", "-b", "{merged}", "-P", "{repo}/step4_fx/effects.py", "--", "{work}", "--save-only", "--res", "{rw}", "{rh}"],
     "render.beauty": ["{blender}", "-b", "{fx}", "-t", "{threads}", "-P", "{repo}/step4_fx/anime_look.py", "--", "{work}",
-                      "--frames", "{fa}", "{fb}", "--res", "{rw}", "{rh}", "--line", "{line}", "--preset", "{preset}", "--hide", "{hide_s}", "--skip-frames", "{skip_s}",
+                      "--frames", "{fa}", "{fb}", "--res", "{rw}", "{rh}", "--line", "{line}", "--ink", "{ink}", "--preset", "{preset}", "--hide", "{hide_s}", "--skip-frames", "{skip_s}",
                       "--planet", "{planet}", "--planet-json", "{planet_json}"],
     "render.beauty.realistic": ["{blender}", "-b", "{merged}", "-t", "{threads}", "-P", "{repo}/step4_fx/effects.py", "--", "{work}",
                                 "--frames", "{fa}", "{fb}", "--res", "{rw}", "{rh}", "--preset", "{preset}"],

@@ -152,6 +152,12 @@ def frame_time(run, sid, job, cfg=None):
     gaps = sorted(b - a for a, b in zip(ts, ts[1:]))
     med = gaps[len(gaps) // 2]
     lim = budget(job, cfg)
+    try:  # the next plan uses what this render really took
+        from . import render_plan as RP
+        a = job.get("args", {}); w, h = (a.get("res") or [960, 540])[:2]
+        RP.record_speed(RP.key_of(a.get("style"), a.get("ink", "hull"), job.get("executor") or "local"), med, w * h)
+    except Exception as e:  # noqa: BLE001
+        print("speed not recorded:", e)
     return {"scene": sid, "check": "frame_time", "level": STOP, "ok": med <= lim,
             "detail": f"median {med:.1f} s/frame over {len(ts)} frames (budget {lim:.1f})"}
 
