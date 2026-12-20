@@ -15,10 +15,17 @@ os.makedirs(os.path.join(OUT, "preview"), exist_ok=True)
 def catmull(keys, t):
     """keys = [[t, [x,y,z]], ...] sorted; Catmull-Rom through the points, clamped at the ends."""
     ts = [k[0] for k in keys]; ps = [Vector(k[1]) for k in keys]
+    # Past the ends a ship keeps flying at its end velocity: ships are already moving when a shot starts.
+    # Clamped ends made pursuers sit still for their lag, then lurch into motion, and their wing ships swung
+    # round with them (S1 f12, 2026-12-20). harness/sketch.py does the same.
+    if len(ps) > 1 and t < ts[0]: return ps[0] + (ps[1] - ps[0]) * ((t - ts[0]) / max(ts[1] - ts[0], 1e-6))
+    if len(ps) > 1 and t > ts[-1]: return ps[-1] + (ps[-1] - ps[-2]) * ((t - ts[-1]) / max(ts[-1] - ts[-2], 1e-6))
     if t <= ts[0]: return ps[0].copy()
     if t >= ts[-1]: return ps[-1].copy()
     i = max(j for j in range(len(ts) - 1) if ts[j] <= t)
-    p0, p1, p2, p3 = ps[max(i - 1, 0)], ps[i], ps[i + 1], ps[min(i + 2, len(ps) - 1)]
+    p1, p2 = ps[i], ps[i + 1]  # end segments: a mirrored phantom point, so the curve leaves the end at the same
+    p0 = ps[i - 1] if i > 0 else 2 * p1 - p2  # velocity the straight extrapolation keeps (no speed dip and lurch)
+    p3 = ps[i + 2] if i + 2 < len(ps) else 2 * p2 - p1
     u = (t - ts[i]) / (ts[i + 1] - ts[i]); u2, u3 = u * u, u * u * u
     return 0.5 * ((2 * p1) + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u2 + (-p0 + 3 * p1 - 3 * p2 + p3) * u3)
 

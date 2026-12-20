@@ -14,7 +14,10 @@ Budget: config "gpu_check": {"cel_s_per_frame": 4, "real_s_per_frame": 60, "min_
 scaled by the job's pixel count.
 """
 import json
+import glob
+import json
 import os
+import time
 import re
 import shutil
 import subprocess
@@ -172,3 +175,118 @@ def colab_auth(cgi):
     if rc != 0 or bad:
         return False, f"colab sign-in is not usable ({(bad.group(0) if bad else 'exit %s' % rc)}): sign in once, then rerun"
     return True, "colab CLI signed in"
+
+
+# ---- continuous watch: every local GPU job is sampled while it runs, the log says who used the GPU and how much
+WATCH = {"every_s": 2.0, "warmup_s": 20.0, "kill_util": 10, "kill_after_s": 60.0, "warn_util": 40}
+
+
+def gpu_state():
+    """{util, mem_mb, power_w, procs:[name]} of GPU 0 or None."""
+    try:
+        q = subprocess.run(["nvidia-smi", "--query-gpu=utilization.gpu,memory.used,power.draw", "--format=csv,noheader,nounits"],
+                           capture_output=True, text=True, timeout=10, creationflags=NOWIN).stdout.strip().splitlines()[0]
+        u, m, w = [x.strip() for x in q.split(",")]
+        pr = subprocess.run(["nvidia-smi", "--query-compute-apps=process_name", "--format=csv,noheader"],
+                            capture_output=True, text=True, timeout=10, creationflags=NOWIN).stdout.splitlines()
+        return {"util": int(u), "mem_mb": int(float(m)), "power_w": round(float(w), 1) if w not in ("[N/A]", "") else None,
+                "procs": sorted({os.path.basename(x.strip().replace("\\", "/")) for x in pr if x.strip()})}
+    except Exception:  # noqa: BLE001
+        return None
+
+
+class Watch:
+    """Samples the GPU while one job runs; appends to runs/<run>/gpu_log.jsonl. If the GPU sits below kill_util for
+    kill_after_s after warmup, calls stop(cause) so a CPU-bound render is ended, not waited out (2026-12-19: Freestyle
+    renders held the GPU at 2% for hours)."""
+
+    def __init__(self, run, job_id, kind, stop=None, cfg=None):
+        self.c = {**WATCH, **(cfg or {})}
+        self.path = os.path.join(run, "gpu_log.jsonl")
+        self.job, self.kind, self.stop_cb = job_id, kind, stop
+        self.vals, self.cause, self._stop = [], None, threading.Event()
+        self.t = threading.Thread(target=self._run, daemon=True)
+
+    def _run(self):
+        t0 = time.time(); low_since = None
+        while not self._stop.wait(self.c["every_s"]):
+            s = gpu_state()
+            if s is None:
+                continue
+            el = time.time() - t0
+            self.vals.append(s["util"])
+            rec = {"t": time.strftime("%Y-%m-%dT%H:%M:%S"), "job": self.job, "kind": self.kind, "elapsed_s": round(el, 1), **s}
+            with open(self.path, "a", encoding="utf-8") as f:
+                f.write(json.dumps(rec) + "\n")
+            if el < self.c["warmup_s"]:
+                continue
+            if s["util"] < self.c["kill_util"]:
+                low_since = low_since or time.time()
+                if time.time() - low_since >= self.c["kill_after_s"] and self.stop_cb and not self.cause:
+                    self.cause = (f"GPU at {s['util']}% for {int(time.time() - low_since)} s while {self.job} runs: "
+                                  "the work is on the CPU (Freestyle, simulation bake, CPU device, single-threaded Python)")
+                    self.stop_cb(self.cause)
+            else:
+                low_since = None
+
+    def __enter__(self):
+        self.t.start(); return self
+
+    def __exit__(self, *a):
+        self._stop.set(); self.t.join(5)
+
+    def summary(self):
+        v = sorted(self.vals)
+        if not v:
+            return {"samples": 0}
+        return {"samples": len(v), "median": v[len(v) // 2], "p10": v[len(v) // 10], "max": v[-1],
+                "low": v[len(v) // 2] < self.c["warn_util"], "stopped": self.cause}
+
+
+def report(run, cfg=None):
+    """Who used the GPU, how much, and where it sat idle: from gpu_log.jsonl and the job states.
+    -> {"jobs": {job: {...}}, "idle_gaps": [...], "underused": [...], "wasted": [...]}."""
+    c = {**WATCH, **(cfg or {})}
+    path = os.path.join(run, "gpu_log.jsonl")
+    recs = []
+    if os.path.isfile(path):
+        for ln in open(path, encoding="utf-8"):
+            try:
+                recs.append(json.loads(ln))
+            except ValueError:
+                pass
+    jobs = {}
+    for r in recs:
+        j = jobs.setdefault(r["job"], {"kind": r["kind"], "utils": [], "first": r["t"], "last": r["t"]})
+        j["utils"].append(r["util"]); j["last"] = r["t"]
+    out = {}
+    for k, j in jobs.items():
+        u = sorted(j["utils"])
+        out[k] = {"kind": j["kind"], "from": j["first"], "to": j["last"], "samples": len(u), "median_util": u[len(u) // 2]}
+    import datetime as _d
+    ts = sorted((_d.datetime.fromisoformat(r["t"]), r["job"]) for r in recs)
+    gaps = [{"from": a[0].isoformat(), "to": b[0].isoformat(), "minutes": round((b[0] - a[0]).total_seconds() / 60, 1)}
+            for a, b in zip(ts, ts[1:]) if (b[0] - a[0]).total_seconds() > 300]
+    under = [k for k, v in out.items() if v["kind"] == "render.beauty" and v["median_util"] < c["warn_util"]]
+    # meaningless work: frames rendered that no comp uses, renders of the same inputs more than once
+    wasted = []
+    st = os.path.join(run, "state.json")
+    if os.path.isfile(st):
+        try:
+            sj = json.load(open(st, encoding="utf-8"))
+            for k, v in (sj.get("jobs") or {}).items():
+                if k.startswith("render:") and int(v.get("runs", 1) or 1) > 1 and v.get("same_fp_reruns"):
+                    wasted.append(f"{k} rendered {v['same_fp_reruns']} more time(s) with unchanged inputs")
+        except (OSError, ValueError):
+            pass
+    for sid_dir in sorted(glob.glob(os.path.join(run, "work", "S*"))):
+        fr = glob.glob(os.path.join(sid_dir, "render", "frames", "*.png"))
+        sl = os.path.join(sid_dir, "motion", "motion_log.json")
+        if fr and os.path.isfile(sl):
+            try:
+                n = len(json.load(open(sl, encoding="utf-8")))
+            except (OSError, ValueError):
+                continue
+            if len(fr) > n:
+                wasted.append(f"{os.path.basename(sid_dir)}: {len(fr) - n} rendered frames outside the scene")
+    return {"jobs": out, "idle_gaps": gaps, "underused": under, "wasted": wasted}

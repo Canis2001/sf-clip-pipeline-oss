@@ -28,12 +28,20 @@ class Motion:
     def catmull(self, keys, t):
         ts = [k[0] for k in keys]
         ps = [k[1] for k in keys]
+        if len(ps) > 1 and t < ts[0]:  # past the ends: keep the end velocity (as stage1_motion/scene_from_shotlist.py)
+            u = (t - ts[0]) / max(ts[1] - ts[0], 1e-6)
+            return [ps[0][k] + (ps[1][k] - ps[0][k]) * u for k in range(3)]
+        if len(ps) > 1 and t > ts[-1]:
+            u = (t - ts[-1]) / max(ts[-1] - ts[-2], 1e-6)
+            return [ps[-1][k] + (ps[-1][k] - ps[-2][k]) * u for k in range(3)]
         if t <= ts[0]:
             return list(ps[0])
         if t >= ts[-1]:
             return list(ps[-1])
         i = max(j for j in range(len(ts) - 1) if ts[j] <= t)
-        p0, p1, p2, p3 = ps[max(i - 1, 0)], ps[i], ps[i + 1], ps[min(i + 2, len(ps) - 1)]
+        p1, p2 = ps[i], ps[i + 1]  # end segments: mirrored phantom point, as stage1_motion/scene_from_shotlist.py
+        p0 = ps[i - 1] if i > 0 else [2 * a - b for a, b in zip(p1, p2)]
+        p3 = ps[i + 2] if i + 2 < len(ps) else [2 * b - a for a, b in zip(p1, p2)]
         u = (t - ts[i]) / (ts[i + 1] - ts[i])
         return [0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * u + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * u * u
                        + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * u ** 3) for k in range(3)]
