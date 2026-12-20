@@ -71,7 +71,7 @@ def fingerprints(run, jobs):
         # the code that makes it: the stage script(s) its command runs. A fixed script must redo its outputs, or a
         # bug fixed in code keeps showing in the frames (engine glows fixed in build_from_spec, model not rebuilt)
         h.update(_code_hash(j["kind"]).encode())
-        for key in ("shotlist", "spec"):
+        for key in ("shotlist", "spec", "poses"):
             f = j.get("args", {}).get(key)
             for c in ([os.path.join(run, f)] if f else []):
                 if os.path.isfile(c):

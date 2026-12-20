@@ -251,6 +251,18 @@ def decompose(run, clip, cfg_h):
             print(f"qa {sid}: {note}")
         sl_path = os.path.join(run, "scenes", sid, "shotlist.json")
         save_json(sl_path, sl)
+        # every frame's coordinates fixed and checked before anything is built (harness/poses.py)
+        from . import poses as PO
+        pnotes = []
+        ps = PO.write(run, sid, sl, notes=pnotes)
+        if ps["shotlist"] is not sl:
+            sl = ps["shotlist"]
+            save_json(sl_path, sl)
+        for note in pnotes:
+            print(f"poses {sid}: {note}")
+        for c in ps["checks"]:
+            if not c["ok"]:
+                print(f"poses {sid}: {'STOP' if c['level'] == 'stop' else 'warn'} {c['check']}: {c['detail']}")
         n = scene_frames(sc, fps)
         actors = sl["actors"]
         roles = {a: sc.get("roles", {}).get(a, default_role(v)) for a, v in actors.items()}
@@ -282,7 +294,7 @@ def decompose(run, clip, cfg_h):
 
         w = f"work/{sid}"
         mot = add("motion.block", f"motion:{sid}", scene=sid, outputs=[f"{w}/motion/stage1_blocking.blend"],
-                  shotlist=f"scenes/{sid}/shotlist.json")
+                  shotlist=f"scenes/{sid}/shotlist.json", poses=f"scenes/{sid}/poses.json")
         traj = add("rough.trajectory", f"rough:{sid}", scene=sid, outputs=[f"{w}/rough/trajectory.json"],
                    shotlist=f"scenes/{sid}/shotlist.json")
         mer = add("scene.merge", f"merge:{sid}", needs=[mot, models_ready], scene=sid, outputs=[f"{w}/merge/merged.blend"],

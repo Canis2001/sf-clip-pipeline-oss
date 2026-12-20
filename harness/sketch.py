@@ -63,6 +63,17 @@ class Motion:
             # hundred metres turns every wobble of the instant direction into visible shaking of the wing ships
             hw = path.get("heading_s", HEADING_S)
             ch = sub(self.pos(tgt, t - lag + hw, depth + 1), self.pos(tgt, t - lag - hw, depth + 1))
+            o_ = path.get("offset", [0, 0, 0])
+            arm = math.hypot(o_[0], o_[2]) if path.get("formation") else 0.0
+            sp = math.sqrt(dot(ch, ch)) / (2 * hw)
+            if arm > 0 and sp > 1.0:
+                # a formation turns as one body: a wing ship `arm` metres out sweeps sideways at turn_rate * arm.
+                # Above ~0.6 of the leader's speed it flies sideways or backwards (S1 blue4: 120 deg off its travel,
+                # 2026-12-20). Average the leader's heading over long enough that the sweep stays flyable.
+                hw2 = min(8.0, max(hw, 1.6 * arm / sp))
+                if hw2 > hw:
+                    hw = hw2
+                    ch = sub(self.pos(tgt, t - lag + hw, depth + 1), self.pos(tgt, t - lag - hw, depth + 1))
             # a leader at rest (before its path starts, or held by a lag) has no heading: borrow the nearest heading in
             # time instead of a zero vector, or the formation flips its offset when the leader starts (800 m jump)
             k = 1
@@ -81,7 +92,11 @@ class Motion:
                 p = add(self.pos(tgt, t - lag, depth + 1), add(add(mul(side, o[0]), mul(fwd, o[1])), mul(up, o[2])))
             orb = path.get("orbit")
             if orb:
-                ang = 2 * math.pi * t / orb["period_s"] + math.radians(orb.get("phase_deg", 0))
+                # an orbit faster than the ship can fly is a ship skidding sideways: the circling speed stays under
+                # 0.6 of the leader's speed (period stretched, the radius the director chose is kept)
+                sp_ = math.sqrt(dot(ch, ch)) / (2 * hw)
+                per = max(orb["period_s"], 2 * math.pi * orb["radius"] / max(0.6 * sp_, 1e-3)) if sp_ > 1.0 else orb["period_s"]
+                ang = 2 * math.pi * t / per + math.radians(orb.get("phase_deg", 0))
                 p = add(p, mul(add(mul(side, math.cos(ang)), mul(up, math.sin(ang))), orb["radius"]))
         self.cache[key] = p
         return p

@@ -10,6 +10,15 @@ DO_RENDER = "--no-render" not in argv
 SCALE = float(argv[argv.index("--scale") + 1]) if "--scale" in argv else 0.5
 FPS = SL.get("fps", 24); N = int(round(SL["duration_s"] * FPS)); RW, RH = SL.get("resolution", [1280, 720])
 os.makedirs(os.path.join(OUT, "preview"), exist_ok=True)
+# The pose sheet (harness/poses.py) fixes every frame's position, bow, up, guns and camera before anything is built.
+# When it exists Blender keys exactly those numbers; a sheet with a failed stop check is refused here.
+_pp = os.path.join(os.path.dirname(os.path.abspath(argv[0])), "poses.json")
+PS = json.load(open(_pp, encoding="utf-8")) if os.path.isfile(_pp) else None
+if PS is not None and not PS.get("ok", True):
+    bad = [c["check"] + ": " + c["detail"] for c in PS["checks"] if c["level"] == "stop" and not c["ok"]]
+    raise SystemExit("POSE_SHEET_REFUSED " + " | ".join(bad))
+if PS is not None:
+    print("POSE_SHEET", _pp, PS["n"], "frames")
 
 # ---------- motion maths ----------
 def catmull(keys, t):
@@ -173,9 +182,24 @@ def camera_at(t):
     return cp, q, lens, shot
 
 log = []
+if PS is not None:  # the sheet is the only source: positions and headings come from it, not from pos()/orient()
+    def pos(name, t):
+        i = min(len(PS["frames"]) - 1, max(0, int(round(t * FPS))))
+        return Vector(PS["frames"][i]["actors"][name]["pos"])
+
+    def vel(name, t, h=1 / 48):
+        i = min(len(PS["frames"]) - 1, max(0, int(round(t * FPS))))
+        a = PS["frames"][i]["actors"][name]
+        return Vector(a.get("bow", (0, 1, 0)))
 for fi in range(N):
     t = fi / FPS; fr = fi + 1
     for n, ob in obs.items():
+        if PS is not None and fi < len(PS["frames"]):
+            pa = PS["frames"][fi]["actors"][n]
+            ob.location = Vector(pa["pos"]); ob.keyframe_insert("location", frame=fr)
+            if SL["actors"][n]["shape"] != "planet":
+                ob.rotation_quaternion = Quaternion(pa["q"]); ob.keyframe_insert("rotation_quaternion", frame=fr)
+            continue
         ob.location = pos(n, t); ob.keyframe_insert("location", frame=fr)
         if SL["actors"][n]["shape"] != "planet":
             ob.rotation_quaternion = orient(n, t); ob.keyframe_insert("rotation_quaternion", frame=fr)
@@ -195,6 +219,9 @@ for fi in range(N):
         m_.scale = (s_, s_, s_); m_.hide_render = not on
         for path in ("location", "scale", "hide_render"): m_.keyframe_insert(path, frame=fr)
     cp, q, lens, shot = camera_at(t)
+    if PS is not None and fi < len(PS["frames"]):
+        pc = PS["frames"][fi]["camera"]
+        cp, q, lens = Vector(pc["pos"]), Quaternion(pc["q"]), pc["lens"]
     cam.location = cp; cam.rotation_mode = "QUATERNION"; cam.rotation_quaternion = q; cd.lens = lens
     cam.keyframe_insert("location", frame=fr); cam.keyframe_insert("rotation_quaternion", frame=fr); cd.keyframe_insert("lens", frame=fr)
     sc.frame_set(fr); bpy.context.view_layer.update()
