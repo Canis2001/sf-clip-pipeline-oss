@@ -7,22 +7,21 @@ SF クリップ制作(艦隊戦の完コピ・ベンチ)の作業を Antigravity
 `main.md`(本編)、`fable.md`(別ルート)、`explosion.md`(爆発)、`ships.md`(艦)、`copy8j.md`(2本目)、`harness.md`(ハーネス)、`background.md`(背景と護衛艦。担当メモが間に合わなかったので取り込み仕様の README の写し)。
 下の 5 章は 18:00 時点の記述で、**食い違う場合は `docs/handoff/` のメモが新しい**です。
 
-## 0. 最優先課題: 艦の向きが安定しない
+## 0. 残課題の一覧(最優先は 1)
 
-発注者の指摘: 宇宙船の向きが回ごとに安定しない。
+| # | 課題 | 担当ファイル | メモ(`docs/handoff/`、PC は `D:\ai_tmp\HANDOFF\`) |
+|---|---|---|---|
+| 1 | **艦の向き・位置が不安定。** 座標系と配置の予定表をハーネスで先に決めていなかった。場面表が本編と Fable 版で別々にあり、艦1隻分しか決めていない。やること: 場面表を1枚に統合する。全艦の艦首ベクトルと位置、惑星の縁、カメラを先に固定する。描画前に全カットを自動検査し、外れたら描かない | `examples/fleet_bench/scene_table.json`、`wip/fleet_fable/scene_table.json`(`keys=[t,u,v,size_w,bow_x,bow_y,bow_z,roll]`)、`harness/scene_table.py`、`harness/features.py`、PC の `runs\fb1\features.json` | `main.md`、`fable.md` |
+| 2 | 本編カット 1・2・8 の構図が参考と合っていない(惑星前の艦列、頭上の巨大な艦底、艦の大きさと数) | `examples/fleet_bench/scene_table.json`、`examples/fleet_bench/reference/storyboard.json`、PC の `D:\ai_tmp\sfcp-fleet\runs\fb1\` | `main.md` |
+| 3 | 艦の見た目(表面が平ら、Spaceship Generator 未導入、新しい艦が本編に反映しきれていない) | `wip/turret_closeup/`(`asset/SPEC_ships.md`、.blend、`build_ships.py`)、`step3_merge/merge.py`。`build_ships2.py` `gn_greebles.py` `hero_render2.py` は PC の `D:\ai_tmp\turret_closeup\` のみ | `ships.md` |
+| 4 | 爆発 v3(火球の縁のにじみ、破片の量)。設定済みで未描画 | `wip/cut05_explosion/`(`README.md`、`src/`)、PC の `D:\ai_tmp\cut05_explosion\colab\` | `explosion.md` |
+| 5 | Fable 版(カット 8 の星雲、旗艦の向き、赤い照り返し、無音、本番解像度が未描画) | `wip/fleet_fable/`(`scene_table.json`、`scripts/`) | `fable.md` |
+| 6 | 2本目(mp4 に未結合、C19 の 145 秒、C25 の帯の向き) | `wip/copy_8JKikIU1wto/`(`SCRIPT.md`、`scripts/design.py`)、PC の `D:\ai_tmp\copy_8JKikIU1wto\frames_full\` | `copy8j.md` |
+| 7 | 背景カット 1・6・8 が最新のカメラで未再生成 | `wip/cut_bg_fleet/`(`README.md`、`scripts/build.py`、`scripts/render_all.sh`) | `background.md`(担当メモ未着。README の写し) |
+| 8 | ハーネス(Colab への転送が終わらない、共有ランタイムと Kaggle は作りかけ、分担・受け渡し・再開・PC と Colab の振り分けの自動化が未完成、AI 拡大は PC のみ) | `harness/`(`run.py`、`executors.py`、`runtimes.py`)、`tools/colab_cgi.sh`、`wip/harness_run_fixes/`。最新は非公開側のブランチ `claude/harness-gpu-colab-fix`(5d65700)で、ここには未収録 | `harness.md` |
+| 9 | 公開リポジトリ。.blend 4 個は送信済み。元の非公開リポジトリ側のまとめブランチと PR が未作成。`feat/fleet` の 17:00 以降の変更と、ハーネスの最新 4 コミットが未収録 | `docs/PUBLISH_MANIFEST.md` | なし |
 
-原因の見立て(コーディネーターの整理。検証はまだ):
-1. 場面表が各カット1隻分の位置しか持っていない(ほかの艦の向きが決まらない)。
-2. 本編(`sfcp-fleet` の `examples/fleet_bench/scene_table.json`)と別ルート(`fleet_fable` の `scene_table.json`)で場面表が別々。
-3. カメラを途中で何度も変えた(背景・爆発・艦の各レイヤーが古いカメラ基準のまま残る)。
-
-対策:
-1. 場面表を1枚に統合する。
-2. 全艦の艦首ベクトルと位置、惑星の縁を、複数点で固定する(fleet_fable の `keys = [t,u,v,size_w,bow_x,bow_y,bow_z,roll]` が艦首ベクトルを持つ形式)。
-3. カメラを先に確定し、確定後は変えない。変えたら背景・爆発を作り直す。
-4. 描画の前に全カットの艦首向きを自動で検査し、外れていたら描画しない。
-
-## 0.1 残っている課題の一覧(全担当分)
+## 0.1 課題の詳細(担当ごと)
 
 本編(23回目、全8カット完成。`docs/handoff/main.md`):
 - 1カット目: 惑星の前に艦が並ぶ構図になっていない。艦隊が小さい。
