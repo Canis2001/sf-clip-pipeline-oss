@@ -33,12 +33,22 @@ def wsl_path(p):
                           creationflags=NOWIN).stdout.strip()
 
 
+import re
+AUTH_LOST = re.compile(r"sign in again|Unlock or configure your keyring", re.I)
+
+
+class AuthLost(RuntimeError):
+    """The Colab CLI lost its sign-in: retrying cannot help until a person signs in once."""
+
+
 def cgi(*args, timeout=900):
     script = wsl_path(os.path.join(REPO, "tools", "colab_cgi.sh"))
     argv = (["wsl", "env", "COLAB_SESSION=batch", "bash", script] if os.name == "nt"
             else ["env", "COLAB_SESSION=batch", "bash", script]) + list(args)
     r = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, creationflags=NOWIN)
     out = (r.stdout or "") + (r.stderr or "")
+    if AUTH_LOST.search(out):  # 2026-12-20: 9 of 13 batches died this way and were retried blind for 4 hours
+        raise AuthLost(out.strip()[-300:])
     if args and args[0] in ("new", "stop"):
         from colab_ledger import record
         record(args[0], "batch", args[1] if args[0] == "new" and len(args) > 1 else None,
@@ -195,9 +205,18 @@ def main():
                 return 3
         log(cgi("run", "colab_batch_job.sh").strip()[-200:])
         t0, last, empty = time.time(), "", 0
+        from harness import gpucheck
+        lim = gpucheck.budget(jobs[0]) * 1.5   # remote may be a bit slower than the plan, not 15x slower
         while time.time() - t0 < a.timeout_s:
             time.sleep(60)
-            s = cgi("status", "6")
+            s = cgi("status", "60")
+            ts = gpucheck._saved_times(s)
+            if len(ts) >= 6:
+                gaps = sorted(b - x for x, b in zip(ts, ts[1:]))
+                med = gaps[len(gaps) // 2]
+                if med > lim:  # the GPU is not doing the work (2026-12-20: Freestyle on the CPU, ~60 s a frame)
+                    log(f"BATCH_SLOW: {med:.0f} s per frame on Colab, budget {lim:.0f}: stopping, render these locally")
+                    return 8
             empty = empty + 1 if not s.strip() else 0
             if empty >= 5:  # five silent minutes: the runtime no longer answers
                 log("BATCH_LOST: the runtime stopped answering; run again to ask for a new one")
@@ -247,4 +266,8 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except AuthLost as e:  # stop at once: the session (if any) is released by main()'s finally
+        log("BATCH_AUTH: Colab sign-in lost, nothing more is tried until a person signs in once: " + str(e)[-200:])
+        sys.exit(7)

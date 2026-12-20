@@ -275,6 +275,8 @@ def post(run):
         fa, fb = j["args"]["frames"]
         from .core import load_config
         R += post_checks(run, sid, os.path.join(run, "work", sid, "render", "frames"), fb - fa + 1, load_config()[0])
+        from . import gpucheck
+        R.append(gpucheck.frame_time(run, sid, j))
     return R
 
 
@@ -293,9 +295,13 @@ def main(argv=None):
     import argparse
     ap = argparse.ArgumentParser(prog="harness qa")
     ap.add_argument("run")
-    ap.add_argument("--stage", choices=["pre", "post"], default="pre")
+    ap.add_argument("--stage", choices=["pre", "post", "gpu"], default="pre")
     a = ap.parse_args(argv)
-    R = pre(a.run) if a.stage == "pre" else post(a.run)
+    if a.stage == "gpu":
+        from . import gpucheck
+        R = gpucheck.pre_checks(a.run)
+    else:
+        R = pre(a.run) if a.stage == "pre" else post(a.run)
     return report(a.run, a.stage, R)
 
 

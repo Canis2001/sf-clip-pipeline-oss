@@ -192,6 +192,18 @@ def run_jobs(run, cfg_h, tools, dry=False, only=None, executor=None, log=print, 
     done |= set(jobs) - selected if only else set()
     failed = set()
     pending = [i for i in jobs if i not in done]
+    # GPU check before any frame is rendered here: one job renders 2 frames while the GPU is watched; over budget,
+    # idle GPU or a CPU-only feature stops every local render of this run (harness/gpucheck.py)
+    rend = [i for i in pending if jobs[i]["kind"] == "render.beauty" and ex_name(jobs[i]) == "local"]
+    if rend and not dry and cfg_h.get("gpu_check", True):
+        from . import gpucheck
+        r = gpucheck.probe_job(run, jobs[rend[0]], tools)
+        log(f"[gpu] {rend[0]}: {r['detail']}")
+        if not r["ok"]:
+            for i in rend:
+                put(i, status="failed", note="gpu check: " + r["detail"])
+            pending = [i for i in pending if i not in rend]
+            failed.update(rend)
     insts, sems = {}, {}
     limits = cfg_h.get("limits", {})
 
