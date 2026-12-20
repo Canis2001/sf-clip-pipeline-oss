@@ -316,13 +316,11 @@
  "assets": {
   "blue": {
    "spec": "design/specs/blue_cruiser_oc_v4.json",
-   "as": "blue_hero",
-   "blend": "C:\\Users\\Public\\sfcp_director\\ships\\blue_cruiser_v6.blend"
+   "as": "blue_hero"
   },
   "yellow": {
    "spec": "design/specs/yellow_battleship_oc_v4.json",
-   "as": "yellow_hero",
-   "blend": "C:\\Users\\Public\\sfcp_director\\ships\\yellow_battleship_v6.blend"
+   "as": "yellow_hero"
   }
  }
 }

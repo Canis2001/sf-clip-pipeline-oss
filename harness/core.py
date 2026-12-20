@@ -85,6 +85,11 @@ def load_config(path=None):
     path = path or os.environ.get("SFCP_CONFIG") or os.path.join(REPO, "sfcp.config.json")
     raw = load_json(path) if os.path.exists(path) else {}
     h = deep_merge(DEFAULT_HARNESS, raw.get("harness", {}))
+    try:  # choices made in the app (SFCP_HOME/settings.json): which mount plans, draws images, makes video
+        from .providers import settings
+        h.update({k: v for k, v in settings().items() if k in ("planner", "image", "video") and v})
+    except Exception:
+        pass
     if os.environ.get("OPENCLAW_URL"):
         h["openclaw"]["url"] = os.environ["OPENCLAW_URL"]
     tools = {
@@ -92,6 +97,7 @@ def load_config(path=None):
         "ffmpeg": os.environ.get("SFCP_FFMPEG") or h.get("ffmpeg") or shutil.which("ffmpeg") or "ffmpeg",
         "colab_cli": os.environ.get("COLAB_CLI") or raw.get("colab_cli") or "",
         "colab_session": os.environ.get("COLAB_SESSION") or raw.get("colab_session") or "cgi",
+        "aistudio_drive_dir": os.environ.get("AISTUDIO_DRIVE_DIR") or raw.get("aistudio_drive_dir") or "",
     }
     tools["python"] = (os.environ.get("SFCP_PYTHON") or raw.get("python")
                        or (blender_python(tools["blender"]) if os.path.exists(tools["blender"]) else None) or sys.executable)

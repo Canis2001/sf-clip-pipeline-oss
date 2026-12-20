@@ -193,6 +193,7 @@ function renderHero() {
     <button class="send" aria-label="送る">${SEND}</button></div></div>
     <div class="eg"><button class="chip">追われて、撃たれて、逃げ切る</button><button class="chip">護衛と合流して惑星を離れる</button><button class="chip">艦隊どうしの正面衝突</button></div></div>`);
   const ta = h.querySelector("textarea");
+  if (location.hash.length > 1) { ta.value = decodeURIComponent(location.hash.slice(1)); }  // prompt handed over by the app
   autoGrow(ta);
   h.querySelectorAll(".eg .chip").forEach((c) => (c.onclick = () => { ta.value = c.textContent; ta.focus(); }));
   const go = () => ta.value.trim() && interview(ta.value.trim());

@@ -6,6 +6,8 @@ Capabilities:
                                                                     openai_compat (any vendor or proxy), cli (nullclaw,
                                                                     opencode, gemini, codex, claude, qwen), web_via_agent
   image   prompt (+ guide image) -> image file                     nano_banana_api, nano_banana_web (manual)
+  video   prompt (+ first frame) -> mp4                            gemini_video (Gemini Omni / Veo, the models behind
+                                                                    Google Flow), flow_web (manual: make it in Flow)
   run     a harness job                                            local, colab, openclaw   (see executors.py)
   search  reference models with licenses                          refs
 
@@ -19,15 +21,21 @@ import base64
 import importlib
 import json
 import os
+import urllib.error
 import urllib.request
 
-from . import keys
+from . import grants, keys
 
 
 class Provider:
     kind = "base"
     caps = ()
     key = None  # name in harness.keys, if the service needs a key
+    grant = None  # service in harness.grants that must be allowed before a paid call
+
+    def need_grant(self):
+        if self.grant:
+            grants.need(self.grant)
 
     def __init__(self, name, opts, cfg_h, fetch=None):
         self.name, self.opts, self.cfg, self._fetch = name, opts, cfg_h, fetch
@@ -37,12 +45,43 @@ class Provider:
             return f"needs key '{self.key}' (python -m harness key set {self.key}, or env {keys.KEYS.get(self.key)})"
         return "ready"
 
-    def post_json(self, url, body, headers, timeout=300):
+    def post_json(self, url, body, headers, timeout=None):
         if self._fetch:
             return self._fetch(url, body, headers)
         req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json", **headers})
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            return json.load(r)
+        try:
+            with urllib.request.urlopen(req, timeout=timeout or self.opts.get("timeout_s", 300)) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            raise ServiceError.from_http(e, self.name) from None
+
+
+class ServiceError(RuntimeError):
+    """An HTTP error with the service's own reason kept (quota, billing, model not found...), never just "HTTP Error 429"."""
+
+    HINTS = {429: "回数や量の上限です。無料枠では画像・動画の上限が0のモデルがあります（AI Studio で課金を有効にすると使えます）",
+             403: "このキーでは使えません（権限・課金・地域）", 404: "モデル名が見つかりません（接続テストの一覧から選び直してください）",
+             400: "送った内容が受け付けられませんでした", 401: "キーが正しくありません"}
+
+    @classmethod
+    def from_http(cls, e, mount=""):
+        try:
+            raw = e.read().decode("utf-8", "replace")
+        except Exception:
+            raw = ""
+        msg = raw
+        try:
+            err = json.loads(raw).get("error", {})
+            msg = err.get("message") or raw
+            for d in err.get("details") or []:  # quota violations name the limit (e.g. free tier, limit 0)
+                for v in d.get("violations") or []:
+                    q = v.get("quotaId") or v.get("quotaMetric")
+                    if q and q not in msg:
+                        msg += f" [{q}]"
+        except (ValueError, AttributeError):
+            pass
+        hint = cls.HINTS.get(e.code, "")
+        return cls(f"{mount}: HTTP {e.code}" + (f"。{hint}" if hint else "") + (f"\n{msg.strip()[:900]}" if msg.strip() else ""))
 
 
 class ManualText(Provider):
@@ -54,8 +93,18 @@ class ManualText(Provider):
 
 
 class GeminiAPI(Provider):
-    """Gemini API generateContent. The model id is required in config (models change; copy it from AI Studio)."""
-    kind, caps, key = "gemini_api", ("plan",), "gemini"
+    """Gemini API generateContent. The model id is required in config (models change; copy it from AI Studio,
+    or pick it from the list on the app's 接続 page)."""
+    kind, caps, key, grant = "gemini_api", ("plan",), "gemini", "plan"
+    MODELS = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000"
+
+    def list_models(self):
+        """Model ids this key can use (free call). [(id, methods)]"""
+        req = urllib.request.Request(self.MODELS, headers={"x-goog-api-key": keys.get(self.key) or ""})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            data = json.load(r)
+        return [(m["name"].split("/", 1)[-1], m.get("supportedGenerationMethods") or m.get("supportedActions") or [])
+                for m in data.get("models", [])]
     URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
     def status(self):
@@ -65,6 +114,7 @@ class GeminiAPI(Provider):
     def complete(self, text, **_):
         if self.status() != "ready":
             raise RuntimeError(f"mount '{self.name}': {self.status()}")
+        self.need_grant()
         data = self.post_json(self.URL.format(model=self.opts["model"]), {"contents": [{"role": "user", "parts": [{"text": text}]}]},
                               {"x-goog-api-key": keys.get(self.key)})
         parts = data["candidates"][0]["content"]["parts"]
@@ -73,11 +123,12 @@ class GeminiAPI(Provider):
 
 class NanoBananaAPI(GeminiAPI):
     """Image generation through the same generateContent endpoint with an image model (Nano Banana family)."""
-    kind, caps = "nano_banana_api", ("image",)
+    kind, caps, grant = "nano_banana_api", ("image",), "image"
 
     def generate_image(self, prompt, out_png, guide_png=None):
         if self.status() != "ready":
             raise RuntimeError(f"mount '{self.name}': {self.status()}")
+        self.need_grant()
         parts = [{"text": prompt}]
         if guide_png:
             with open(guide_png, "rb") as f:
@@ -94,20 +145,130 @@ class NanoBananaAPI(GeminiAPI):
         raise RuntimeError("no image in the reply")
 
 
+class GeminiVideo(GeminiAPI):
+    """Video generation with the Gemini API key: the Google video models that Flow is built on.
+    Default model gemini-omni-1.1-flash (Interactions API, synchronous). A model id starting with "veo-" uses the older
+    predictLongRunning endpoint and is polled. Docs: https://ai.google.dev/gemini-api/docs/omni , .../docs/veo
+      {"name": "video", "provider": "gemini_video", "model": "gemini-omni-1.1-flash", "resolution": "720p"}"""
+    kind, caps, grant = "gemini_video", ("video",), "video"
+    DEFAULT_MODEL = "gemini-omni-1.1-flash"
+    BASE = "https://generativelanguage.googleapis.com/v1beta"
+
+    def model(self):
+        return self.opts.get("model") or self.DEFAULT_MODEL
+
+    def status(self):
+        return Provider.status(self)
+
+    def _get(self, url, timeout=600):
+        req = urllib.request.Request(url, headers={"x-goog-api-key": keys.get(self.key)})
+        try:
+            return urllib.request.urlopen(req, timeout=timeout)
+        except urllib.error.HTTPError as e:
+            raise ServiceError.from_http(e, self.name) from None
+
+    def _save(self, blob, out_mp4):
+        os.makedirs(os.path.dirname(os.path.abspath(out_mp4)), exist_ok=True)
+        with open(out_mp4, "wb") as f:
+            f.write(blob)
+        return out_mp4
+
+    def generate_video(self, prompt, out_mp4, image_png=None, aspect="16:9", resolution=None, poll_s=10, timeout_s=1800):
+        if self.status() != "ready":
+            raise RuntimeError(f"mount '{self.name}': {self.status()}")
+        self.need_grant()
+        import time
+        res = resolution or self.opts.get("resolution", "720p")
+        img = None
+        if image_png:
+            with open(image_png, "rb") as f:
+                img = base64.b64encode(f.read()).decode()
+        hdr = {"x-goog-api-key": keys.get(self.key)}
+        if self.model().startswith("veo-"):
+            inst = {"prompt": prompt}
+            if img:
+                inst["image"] = {"bytesBase64Encoded": img, "mimeType": "image/png"}
+            op = self.post_json(f"{self.BASE}/models/{self.model()}:predictLongRunning",
+                                {"instances": [inst], "parameters": {"aspectRatio": aspect, "resolution": res}}, hdr)
+            t0 = time.time()
+            while not op.get("done"):
+                if time.time() - t0 > timeout_s:
+                    raise TimeoutError(f"video not ready after {timeout_s}s ({op.get('name')})")
+                time.sleep(poll_s)
+                with self._get(f"{self.BASE}/{op['name']}", 60) as r:
+                    op = json.load(r)
+            if op.get("error"):
+                raise RuntimeError(f"video failed: {op['error']}")
+            uri = op["response"]["generateVideoResponse"]["generatedSamples"][0]["video"]["uri"]
+            with self._get(uri) as r:
+                return self._save(r.read(), out_mp4)
+        parts = [{"type": "text", "text": prompt}]
+        if img:
+            parts.append({"type": "image", "data": img, "mime_type": "image/png"})
+        body = {"model": self.model(), "input": parts if img else prompt,
+                "response_format": {"type": "video", "aspect_ratio": aspect, "resolution": res, "delivery": "uri"}}
+        data = self.post_json(f"{self.BASE}/interactions", body, hdr, timeout=timeout_s)
+        for step in data.get("steps", []):
+            for c in step.get("content") or []:
+                if c.get("type") != "video":
+                    continue
+                if c.get("data"):
+                    return self._save(base64.b64decode(c["data"]), out_mp4)
+                if c.get("uri"):
+                    fid = c["uri"].rstrip("/").split("/files/")[-1]
+                    t0 = time.time()
+                    while True:  # a file URI becomes downloadable once ACTIVE
+                        with self._get(f"{self.BASE}/files/{fid}", 60) as r:
+                            st = json.load(r).get("state", "ACTIVE")
+                        if st == "ACTIVE":
+                            break
+                        if st == "FAILED" or time.time() - t0 > timeout_s:
+                            raise RuntimeError(f"video file {fid}: {st}")
+                        time.sleep(poll_s)
+                    with self._get(f"{self.BASE}/files/{fid}:download?alt=media") as r:
+                        return self._save(r.read(), out_mp4)
+        raise RuntimeError("no video in the reply: " + json.dumps(data)[:400])
+
+
+class FlowWeb(Provider):
+    """Make the shot in Google Flow (labs.google) in the person's own browser: free with their plan's credits, no API.
+    Flow has no public API, so the harness opens it with the prompt ready and picks the downloaded mp4 up itself
+    (harness/webhandoff.py)."""
+    kind, caps = "flow_web", ("video",)
+    web = "video"
+
+    def status(self):
+        return "ready (free: opens Flow, picks the downloaded mp4 up)"
+
+    def generate_video(self, prompt, out_mp4, image_png=None, **_):
+        from .webhandoff import request
+        request("video", prompt, out_mp4, image_png)
+        return None  # None = made by the person on the web; the app waits for the file
+
+
 class NanoBananaWeb(Provider):
+    """Nano Banana in AI Studio on the web (free): the harness opens it with the prompt ready and picks the image up from
+    Downloads or from the AI Studio folder Google Drive syncs (harness/webhandoff.py). No key, no billing."""
     kind, caps = "nano_banana_web", ("image",)
+    web = "image"
+
+    def status(self):
+        return "ready (free: opens AI Studio, picks the image up)"
 
     def generate_image(self, prompt, out_png, guide_png=None):
-        return None  # the request file is written; the person renders in AI Studio Web and tools/aistudio_extract.py pulls it back
+        from .webhandoff import request
+        request("image", prompt, out_png, guide_png)
+        return None
 
 
 class OpenClaw(Provider):
-    kind, caps, key = "openclaw", ("plan", "run"), "openclaw"
+    kind, caps, key, grant = "openclaw", ("plan", "run"), "openclaw", "openclaw"
 
     def status(self):
         return "ready" if keys.get(self.key) else "no gateway token (fine if the gateway has auth off on loopback)"
 
     def complete(self, text, session=None, **_):
+        self.need_grant()
         from .executors import OpenClawClient
         c = dict(self.cfg["openclaw"], **{k: v for k, v in self.opts.items() if k in ("url", "agent", "timeout_s", "allow_remote")})
         return OpenClawClient(c).chat(text, agent=self.opts.get("agent") or c.get("director_agent"), session=session)
@@ -120,7 +281,7 @@ class OpenAICompat(Provider):
       {"name": "proxy", "provider": "openai_compat", "base_url": "http://127.0.0.1:4000/v1", "model": "<model>", "key_env": "PROXY_KEY"}
     A plan with its own endpoint (for example a token or coding plan) takes base_url from that plan's docs or from the
     tool already set up for it (opencode keeps it in its config)."""
-    kind, caps = "openai_compat", ("plan",)
+    kind, caps, grant = "openai_compat", ("plan",), "plan"
     PRESETS = {  # documented OpenAI-compatible base URLs
         "openai": "https://api.openai.com/v1",
         "openrouter": "https://openrouter.ai/api/v1",
@@ -149,6 +310,7 @@ class OpenAICompat(Provider):
     def complete(self, text, **_):
         if self.status() != "ready":
             raise RuntimeError(f"mount '{self.name}': {self.status()}")
+        self.need_grant()
         k = (os.environ.get(self.opts["key_env"]) if self.opts.get("key_env") else None) or keys.get(self.name)
         hdr = {"Authorization": f"Bearer {k}"} if k else {}
         body = {"model": self.opts["model"], "messages": [{"role": "user", "content": text}]}
@@ -236,17 +398,40 @@ class Local(Provider):
 
 
 class Colab(Provider):
-    kind, caps = "colab", ("run",)
+    kind, caps, grant = "colab", ("run",), "colab"
 
     def status(self):
-        return "ready (Linux/macOS, or WSL on Windows; needs `colab` CLI signed in)"
+        from .runtimes import colab_argv
+        if colab_argv() is None:
+            return "colab CLI not found (pip install google-colab-cli; on Windows inside WSL)"
+        if not grants.allowed("colab"):
+            return "not allowed yet (app 接続, or `python -m harness grant colab on`)"
+        return "ready (CLI found; sign-in is checked by the app's 接続テスト)"
 
 
-BUILTIN = {c.kind: c for c in (ManualText, GeminiAPI, NanoBananaAPI, NanoBananaWeb, OpenClaw, OpenAICompat, CLIAgent, WebViaAgent,
+BUILTIN = {c.kind: c for c in (ManualText, GeminiAPI, NanoBananaAPI, NanoBananaWeb, GeminiVideo, FlowWeb, OpenClaw, OpenAICompat, CLIAgent, WebViaAgent,
                                 Refs, Local, Colab)}
 DEFAULT_MOUNTS = [{"name": "gemini-web", "provider": "gemini_web"}, {"name": "nano-banana-web", "provider": "nano_banana_web"},
                   {"name": "openclaw", "provider": "openclaw"}, {"name": "local", "provider": "local"},
-                  {"name": "colab", "provider": "colab"}, {"name": "refs", "provider": "refs"}]
+                  {"name": "colab", "provider": "colab"}, {"name": "refs", "provider": "refs"},
+                  {"name": "flow-web", "provider": "flow_web"}, {"name": "video", "provider": "gemini_video"}]
+# Free routes come first: a capability without a chosen mount goes to the web app (AI Studio, Flow), not the paid API.
+
+
+def settings():
+    """Per-person settings the app writes (SFCP_HOME/settings.json): extra mounts and model choices. Not secrets."""
+    try:
+        with open(os.path.join(grants.home(), "settings.json"), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def save_settings(d):
+    p = os.path.join(grants.home(), "settings.json")
+    with open(p + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(d, f, ensure_ascii=False, indent=1)
+    os.replace(p + ".tmp", p)
 
 
 def load_class(spec):
@@ -258,9 +443,11 @@ def load_class(spec):
 
 def mounts(cfg_h, fetch=None):
     out = {}
-    listed = list(cfg_h.get("mounts") or DEFAULT_MOUNTS) + list(cfg_h.get("extra_mounts") or [])
+    st = settings()
+    listed = list(cfg_h.get("mounts") or DEFAULT_MOUNTS) + list(cfg_h.get("extra_mounts") or []) + list(st.get("mounts") or [])
     for m in listed:
         opts = {k: v for k, v in m.items() if k not in ("name", "provider")}
+        opts.update((st.get("mount_opts") or {}).get(m["name"], {}))  # e.g. the model picked in the app
         out[m["name"]] = load_class(m["provider"])(m["name"], opts, cfg_h, fetch=fetch)
     return out
 

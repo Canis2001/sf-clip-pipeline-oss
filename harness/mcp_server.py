@@ -53,6 +53,15 @@ TOOLS = [
      {"run": {"type": "string"}, "items": {"type": "array"}}),
     ("result", "The finished video of a run: its path, a contact sheet of it as an image (to judge it yourself), the framing "
      "report per scene, the person's rules it breaks (taste_violations) and which jobs are not done.", {"run": {"type": "string"}}),
+    # --- outside services, under the person's permissions (harness/grants.py) ---
+    ("video_generate", "Make one shot as video with the video mount (Gemini Omni / Veo through the Gemini API key: the models "
+     "Flow is built on), or mount \"flow-web\" for a Flow request file the person makes by hand. Needs the person's 'video' "
+     "permission. Optional first frame image (png path).",
+     {"run": {"type": "string"}, "prompt": {"type": "string"}, "name": {"type": "string"}, "image": {"type": "string"},
+      "mount": {"type": "string"}}),
+    ("permissions", "Which outside services the person allowed (plan, image, video, colab, openclaw). Read before a paid call.", {}),
+    ("runtimes", "Colab GPU sessions the harness started and has not stopped; release=true stops them all.",
+     {"release": {"type": "boolean"}}),
     ("compare", "After result: measure the finished video against the reference, cut by cut (picture motion, activity, "
      "fill, ship size, light beats, contrast, colour, shot length). Returns every shortfall with the part of the harness "
      "that owns it, and a side-by-side sheet. It also stores the reference's numbers (reference/targets.json) and how far "
@@ -110,10 +119,35 @@ REQUIRED = {"tune": ["run", "remark"], "lock_rough": ["run"], "library_search": 
             "explore_add_variants": ["run", "node", "reply"], "explore_finalize": ["run", "node"], "decompose": ["run"],
             "run_jobs": ["run"], "status": ["run"], "video_study": ["run", "video"], "video_frames": ["run", "video", "times"],
             "video_track": ["run", "video", "cut", "tags"], "features_write": ["run", "features"], "restyle": ["run", "pack"],
-            "finish_set": ["run", "items"], "result": ["run"], "compare": ["run"],
+            "finish_set": ["run", "items"], "result": ["run"], "video_generate": ["run", "prompt"], "compare": ["run"],
             "plan_show": ["run"], "task_claim": ["run", "agent"], "task_heartbeat": ["run", "task", "agent"],
             "task_report": ["run", "task", "agent", "status"], "gate_status": ["run"], "gate_lock": ["run", "gate", "by"],
             "replan": ["run"]}
+
+
+def _video_generate(a, tools, h):
+    from .providers import pick
+    m = pick(h, "video", a.get("mount") or h.get("video"))
+    name = a.get("name") or "shot"
+    if not all(c.isalnum() or c in "-_." for c in name):
+        raise ValueError("name: letters, digits, - _ . only")
+    out = os.path.join(a["run"], "ai_video", name + ".mp4")
+    p = m.generate_video(a["prompt"], out, a.get("image"))
+    if p is None:
+        return {"mount": m.name, "manual": os.path.splitext(out)[0] + ".flow_request.md", "expect": out}
+    return {"mount": m.name, "file": p}
+
+
+def _permissions(a, tools, h):
+    from . import grants
+    return {"services": grants.table()}
+
+
+def _runtimes(a, tools, h):
+    from . import runtimes
+    if a.get("release"):
+        return {"released": runtimes.release_all(tools.get("colab_cli", ""))}
+    return {"open": runtimes.open_sessions(), "recent": runtimes.history(20)}
 
 
 def _board(name, a, h):
@@ -231,7 +265,8 @@ def _result(a, tools, h):
 
 
 LOOP = {"video_study": _video_study, "video_frames": _video_frames, "video_track": _video_track,
-        "features_write": _features_write, "restyle": _restyle, "finish_set": _finish_set, "result": _result, "compare": _compare}
+        "features_write": _features_write, "restyle": _restyle, "finish_set": _finish_set, "result": _result, "compare": _compare,
+        "video_generate": _video_generate, "permissions": _permissions, "runtimes": _runtimes}
 IMAGE_LIMIT = 4 * 1024 * 1024
 
 
