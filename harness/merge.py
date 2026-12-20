@@ -283,6 +283,32 @@ def mean_curve(specs, n=17):
     return " ".join(f"{x:.3f}/{sum(at(s, x) for s in specs) / len(specs):.3f}" for x in xs)
 
 
+def hud_layers(run, rec, W, H, tools, log=print):
+    """One RGBA PNG sequence per scene from its pose sheet; [] when any scene has no sheet (no half-HUD edits)."""
+    out = []
+    env = dict(os.environ)
+    if tools.get("pylib"):
+        env["PYTHONPATH"] = tools["pylib"] + os.pathsep + env.get("PYTHONPATH", "")
+    for sc in rec["scenes"]:
+        sid = sc["id"]
+        ps = os.path.join(run, "scenes", sid, "poses.json")
+        if not os.path.isfile(ps):
+            log(f"[hud] {sid}: no pose sheet, HUD skipped for the edit")
+            return []
+        d = os.path.join(run, "look", "hud", sid)
+        if os.path.isdir(d):
+            shutil.rmtree(d)
+        r = subprocess.run([tools["python"], os.path.join(REPO, "step6_finish", "hud.py"), ps,
+                            os.path.join(run, "scenes", sid, "shotlist.json"), d, str(W), str(H)],
+                           capture_output=True, text=True, env=env, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        if r.returncode:
+            log(f"[hud] {sid}: failed {r.stderr.strip()[-300:]}")
+            return []
+        out.append((d, sc["frames"]))
+    log(f"[hud] {len(out)} scenes")
+    return out
+
+
 def edit_timeline(run, job, tools, log=print):
     rec = _recipe(run)
     fps, (W, H) = rec["fps"], rec["final_res"]
@@ -313,6 +339,17 @@ def edit_timeline(run, job, tools, log=print):
         fc += f",curves=r='{tone['r']}':g='{tone['g']}':b='{tone['b']}'"
     elif abs(k - 1.0) > 0.01:  # contrast gain about the picture's own dark level: space stays black, lit parts spread
         fc += f",lutyuv=y='clip((val-16)*{k:.3f}+16\\,16\\,235)'"  # stretch from black up: eq pivots at mid grey and darkens a dark frame
+    huds = hud_layers(run, rec, W, H, tools, log) if rec["edit"].get("hud", "on") != "off" else []
+    if huds:  # analysis-UI layer pinned to the pose sheet (step6_finish/hud.py), on top of the grade
+        n_in = len(clips)
+        fc += "[graded];"
+        for k, (hdir, nfr) in enumerate(huds):
+            args += ["-framerate", str(fps), "-i", os.path.join(hdir, "%04d.png")]
+            fc += (f"[{n_in + k}:v]format=rgba,scale={W}:{H},trim=end_frame={nfr},setpts=PTS-STARTPTS,"
+                   f"tpad=stop_mode=add:stop={nfr}:color=black@0,trim=end_frame={nfr}[h{k}];")
+        fc += "".join(f"[h{k}]" for k in range(len(huds))) + f"concat=n={len(huds)}:v=1:a=0[hud];[graded][hud]overlay=format=auto"
+        if items:
+            raise RuntimeError("hud with finishing items: input numbering not supported yet")
     out = "[out]"
     if items:  # telops, cut-ins and screen effects on the joined picture (harness/finish.py)
         from . import finish
