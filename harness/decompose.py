@@ -30,7 +30,7 @@ OVER = {"explosion": 2.2, "smoke": 1.3, "impact": 1.2}  # drawn OVER the picture
 FX_DUR = {"impact": 0.45, "explosion": 1.4, "shockwave": 0.9, "flash": 0.35, "warp": 1.0, "debris": 1.5, "smoke": 2.5, "beam": 0.5, "shield": 0.6}
 
 
-PLAIN_CAMERAS = ("chase", "orbit", "fixed", "dolly", "track", "over_shoulder", "follow")
+PLAIN_CAMERAS = ("chase", "orbit", "fixed", "dolly", "track", "over_shoulder", "follow", "detail")
 
 
 def fx_stages(clip, sc, fx):

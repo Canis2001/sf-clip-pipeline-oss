@@ -46,6 +46,8 @@ def motion_paths(kind, dur, att, tgt, others=(), speed=120.0):
             P[att] = _keys(lambda t: [260 * math.cos(t * 0.6 - 0.5), 260 * math.sin(t * 0.6 - 0.5), 30], dur)
     elif kind == "still":
         P[tgt] = _keys(lambda t: [0, 8 * t, 0], dur)
+        if att:  # the enemy stays out in front (a detail shot fires at it), never on top of the target
+            P[att] = _keys(lambda t: [600, 4000 + 8 * t, 500], dur)
     else:  # pursuit / formation: the target weaves ahead, the attacker follows its path
         weave = lambda t: [80 * math.sin(t * 0.9), speed * t, 25 * math.sin(t * 1.6)]
         P[tgt] = _keys(weave, dur)
@@ -151,7 +153,13 @@ def to_clip(features, run, fps=24, res=(1920, 1080)):
         if cam_kind == "match" and c.get("tracks"):
             cam = _match_camera(tr, fps)
         if cam is None:
-            if cam_kind == "over_shoulder" and att:
+            if cam_kind == "detail":  # extreme close-up on the target's fore main turret
+                cam = {"type": "detail", "target": tgt, "lens": c.get("lens", 35)}
+                if c.get("point"):
+                    cam["point"] = c["point"]
+                if c.get("offset"):
+                    cam["offset"] = c["offset"]
+            elif cam_kind == "over_shoulder" and att:
                 cam = {"type": "over_shoulder", "attacker": att, "target": tgt}
             elif cam_kind == "orbit":
                 cam = {"type": "orbit", "target": tgt, "radius": 6 * float(actors[tgt].get("size", 30)), "height": 40,

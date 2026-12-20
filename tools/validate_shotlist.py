@@ -5,7 +5,7 @@
 import json, sys
 
 NEED = {"chase": ["target"], "orbit": ["target", "radius"], "fixed": ["pos"], "dolly": ["from", "to"], "track": ["target"],
-        "over_shoulder": ["attacker", "target"], "follow": ["target"], "baked": ["frames"], "keys": ["keys"]}  # smart types: harness/camera.py
+        "over_shoulder": ["attacker", "target"], "follow": ["target"], "detail": ["target"], "baked": ["frames"], "keys": ["keys"]}  # smart types: harness/camera.py
 
 def vec3(v): return isinstance(v, list) and len(v) == 3 and all(isinstance(x, (int, float)) for x in v)
 

@@ -10,6 +10,9 @@ Shot camera types added on top of chase / orbit / fixed / dolly (shot list `came
   follow         {"target": "blue", "offset": [side, back, up] in target sizes, "smooth_s": 0.5, "with": ["yellow"]}
                  follows the target in the target's own frame: only the heading is smoothed, never the position,
                  so a fast ship cannot lag out of frame.
+  detail         {"target": "blue", "point": [x, y, z], "offset": [side, along, up], "lens": 35}
+                 an extreme close-up locked to a point on the ship (default the fore main turret, = poses.GUN_FWD /
+                 GUN_UP), in target sizes in the ship's own frame; fixed lens, rides with the hull.
   auto lens      any shot with "lens": "auto" (default for the two types above): the focal length is computed every
                  frame so every subject (`subjects`, default target + attacker/with) fits inside the central `fit`
                  (0.8) of the frame; it zooms out at once and in slowly.
@@ -27,7 +30,7 @@ import math
 
 from .sketch import Motion, add, cross, dot, mul, norm, sub
 
-SMART = ("over_shoulder", "follow")
+SMART = ("over_shoulder", "follow", "detail")
 # where a follow camera rides, in multiples of the target's size: [side, ahead(+)/behind(-), up]. The three angles of the
 # PC-side cinematic pass (step4_fx/cine_camera.py), solved here so the sketch, the trajectory and Blender share them.
 ANGLES = {"behind": [0.8, -3.0, 0.9],          # chase from behind and above
@@ -124,6 +127,16 @@ class Solver:
             pts = [pt] + [self.m.pos(n, t) for n in others]
             la = mul([sum(p[k] for p in pts) for k in range(3)], 1 / len(pts))
             subj = c.get("subjects") or [tg] + others
+        elif typ == "detail":
+            tg = c["target"]
+            s = self.size(tg)
+            f, side, up = _basis(self.heading(tg, t, c.get("smooth_s", 0.5)))
+            pt = self.m.pos(tg, t)
+            p = c.get("point", [0.0, 0.26, 0.07])
+            la = add(pt, add(add(mul(side, p[0] * s), mul(f, p[1] * s)), mul(up, p[2] * s)))
+            o = c.get("offset", [0.07, 0.03, 0.035])
+            cp = add(la, add(add(mul(side, o[0] * s), mul(f, o[1] * s)), mul(up, o[2] * s)))
+            subj = []
         else:
             return None
         return cp, la, subj

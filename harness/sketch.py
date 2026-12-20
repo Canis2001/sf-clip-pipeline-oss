@@ -124,7 +124,7 @@ class Motion:
         typ, ts = c["type"], t - shot["start"]
         if typ == "keys":  # x(t): position, look-at and lens keyed in time, eased between keys
             return keyed_camera(c["keys"], t, self)
-        if typ in ("over_shoulder", "follow", "baked"):  # solved per frame by harness.camera
+        if typ in ("over_shoulder", "follow", "detail", "baked"):  # solved per frame by harness.camera
             from . import camera as K
             if typ != "baked":
                 key = ("cam", shot.get("_rig") or id(shot))
