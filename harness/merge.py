@@ -339,7 +339,7 @@ def edit_timeline(run, job, tools, log=print):
         fc += f",curves=r='{tone['r']}':g='{tone['g']}':b='{tone['b']}'"
     elif abs(k - 1.0) > 0.01:  # contrast gain about the picture's own dark level: space stays black, lit parts spread
         fc += f",lutyuv=y='clip((val-16)*{k:.3f}+16\\,16\\,235)'"  # stretch from black up: eq pivots at mid grey and darkens a dark frame
-    huds = hud_layers(run, rec, W, H, tools, log) if rec["edit"].get("hud", "on") != "off" else []
+    huds = hud_layers(run, rec, W, H, tools, log) if rec["edit"].get("hud", "off") == "on" else []  # off unless the plan asks: the benchmark reference has no UI
     if huds:  # analysis-UI layer pinned to the pose sheet (step6_finish/hud.py), on top of the grade
         n_in = len(clips)
         fc += "[graded];"
