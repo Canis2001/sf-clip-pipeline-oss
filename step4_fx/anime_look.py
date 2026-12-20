@@ -163,7 +163,27 @@ _ex = dict(_pj["default"]["explosion"]); _ex.update(_pj.get(sc.get("fx_preset", 
 fire_m = cel_emit("cel_fire", [(p, tuple(c)) for p, c in _ex["cel_colors"]])
 smoke_m = toon("cel_smoke", srgb((92, 86, 98)), 0.7, 0.5, rim=0.0)
 tex = bpy.data.textures.new("lumps", "CLOUDS"); tex.noise_scale = 0.35; tex.noise_depth = 1
+# --smoke volume (default): smoke stays a soft GPU volume (EEVEE volumetrics), lit by the scene, no ink line.
+# The flat cel smoke read as dark opaque discs floating in space (2026-12-20 review: "grey discs", "flat smoke").
+SMOKE = H.opt(argv, "--smoke", 1, "volume")
+def vol_smoke(name, col=(0.30, 0.29, 0.33), density=0.9):
+    m = H.smoke_mat(name, density=density, fire=0.0)
+    for n in m.node_tree.nodes:
+        if n.type == "PRINCIPLED_VOLUME":
+            n.inputs["Color"].default_value = (*col, 1)
+            try: n.inputs["Anisotropy"].default_value = 0.35   # forward scatter: rim-lit edges
+            except KeyError: pass
+    return m
+_vsm = vol_smoke("vol_smoke") if SMOKE == "volume" else None
+if _vsm is not None:
+    try:
+        sc.eevee.volumetric_tile_size = "4"; sc.eevee.volumetric_samples = 48; sc.eevee.volumetric_end = max(sc.eevee.volumetric_end, 6000)  # smoke sits within a few km; further out it would reach the planet's atmosphere shell
+        sc.eevee.use_volumetric_shadows = True
+    except Exception as e: print("VOL_SETTINGS_SKIP", e)
 for ob in list(sc.objects):
+    if _vsm is not None and ob.type == "MESH" and ob.name.startswith("smoke") and ob.name != "smoke0":
+        ob.data.materials.clear(); ob.data.materials.append(_vsm)
+        continue   # no lumps, no ink: a volume has no surface to outline
     if ob.type == "MESH" and (ob.name.startswith("smoke") or ob.name.startswith("fireball")):
         ob.data.materials.clear(); ob.data.materials.append(fire_m if ob.name.startswith("fireball") or ob.name == "smoke0" else smoke_m)
         if not ob.modifiers.get("lumps"):
@@ -234,11 +254,18 @@ if INK == "hull":
         except AttributeError: pass
         return m
     hull_ink, fx_ink = ink_mat("ink_hull", (22, 17, 15)), ink_mat("ink_fx", (40, 30, 34))
-    groups = [(ink, hull_ink, 0.0045), (fine, hull_ink, 0.0030), (bpy.data.collections.get("FX_INK"), fx_ink, 0.012)]
+    # no shell on fire and smoke: they fade out (alpha / scale) while a shell stays opaque, so a spent fireball left
+    # a dark ball the size of the blast on screen (S5, S6 2026-12-20). Their own glow separates them from space.
+    groups = [(ink, hull_ink, 0.0045), (fine, hull_ink, 0.0030)]
     for colx, im, rel in groups:
         if not colx: continue
         for ob in colx.objects:
             if ob.type != "MESH" or ob.modifiers.get("ink_hull"): continue
+            # no shell on see-through things: the inverted hull of the shield (a closed ellipsoid around the ship)
+            # showed through its transparent front as a dark disc, and filled the frame when the camera was inside it
+            if ob.name.startswith(("shield", "beam", "breach_glow", "spark", "wound_emitter")) or \
+                    (ob.name.startswith("smoke") and SMOKE == "volume"):
+                continue
             if ob.data.users > 1: ob.data = ob.data.copy()
             ob.data.materials.append(im)
             size = max(ob.dimensions[k] / max(abs(ob.scale[k]), 1e-6) for k in range(3))   # local size
