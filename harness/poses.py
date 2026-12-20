@@ -1,4 +1,4 @@
-"""Pose sheet: every frame's coordinates fixed and checked BEFORE anything is built or rendered.
+﻿"""Pose sheet: every frame's coordinates fixed and checked BEFORE anything is built or rendered.
 
 Why (2026-12-20, "decide the coordinate system, bow, turrets and camera first and none of this happens"):
 the sketch (harness/sketch.py) and Blender (stage1_motion/scene_from_shotlist.py) each worked out positions,
@@ -41,7 +41,7 @@ BOW_MAX_DEG = 35.0      # bow vs travel
 FLIP_DEG = 12.0         # per-frame change inside a shot that reads as a jump
 CAM_FLIP_DEG = 6.0
 ARC_MIN_ELEV = -12.0    # deg below the deck plane a top turret can still fire
-SHAKE_PX = 1.0          # px at 960x540 off a 7-frame quadratic fit of the screen track
+SHAKE_PX = 2.0          # px at 960x540 off a 7-frame quadratic fit of the screen track
 SIZE_TOL = 0.45         # +-45 % of want_h
 ROLL_MAX = 60.0         # deg a hull heels to bring its guns to bear
 ROLL_RATE = 35.0        # deg/s

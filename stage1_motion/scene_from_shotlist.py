@@ -126,7 +126,7 @@ beams = []
 for k, f in enumerate(SL.get("fire", [])):
     bpy.ops.mesh.primitive_cylinder_add(radius=f.get("width", 0.6), depth=1, vertices=12)
     b = bpy.context.object; b.name = f"beam_{k}"; b.color = tuple(f.get("color", (1, 0.95, 0.4))) + (1,)
-    b.rotation_mode = "QUATERNION"; beams.append((b, f))
+    b.rotation_mode = "QUATERNION"; beams.append((b, f)); b["shooter"] = f["from"]; b["target"] = f["to"]; b["fire_t"] = float(f["t"])
 # muzzle flash at every shot: a bright burst at the gun for the first frames of the beam (sized to the firing ship)
 _mz = bpy.data.materials.get("muzzle") or bpy.data.materials.new("muzzle"); _mz.use_nodes = True
 _en = _mz.node_tree.nodes; _em = _en.get("Emission") or _en.new("ShaderNodeEmission")

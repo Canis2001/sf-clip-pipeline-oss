@@ -157,7 +157,7 @@ class Solver:
             subjects = [(self.m.pos(a, t), 0.0, c.get("shoulder_fit", 0.95)) if a in self.edge_ok else
                         (self.m.pos(a, t), self.size(a) / 2) for a in subj]
             back = 1.0  # if even the widest lens cannot hold everyone, pull back along the line of sight
-            while lens_to_fit(add(la, mul(sub(cp, la), back)), la, subjects, fit, lo=lo, hi=hi) <= lo + 1e-6 and back < 6:
+            while c.get("lens", "auto") == "auto" and lens_to_fit(add(la, mul(sub(cp, la), back)), la, subjects, fit, lo=lo, hi=hi) <= lo + 1e-6 and back < 6:
                 back *= 1.15
             raw.append((cp, la, subjects, back))
         # pull-back: ramp up ahead of need (backward pass), ease out slowly afterwards (forward pass)

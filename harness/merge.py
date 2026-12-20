@@ -89,6 +89,13 @@ def comp_scene(run, job, tools, log=print):
         chain.append(f"{cur}format=gbrp[hb];[{len(sc['sources'])}:v]format=gbrp[hz];[hb][hz]blend=all_mode=lighten[hzo]")
         cur = "[hzo]"
     n_in = len(sc["sources"]) + (1 if hz else 0)
+    layer_dir = os.path.join(REPO, "assets", "fx", "scene_layers", job["scene"])  # a finished full-frame RGBA layer for this scene
+    own_layer = bool(glob.glob(os.path.join(layer_dir, "*.png")))
+    if own_layer:  # e.g. the cut-5 simulated explosion: same camera as the shot, composited over the render
+        args += ["-framerate", str(fps), "-i", os.path.join(layer_dir, "%04d.png")]
+        chain.append(f"[{n_in}:v]format=rgba,scale={W}:{H}[xl];{cur}[xl]overlay=0:0:eof_action=pass[xlo]")
+        cur = "[xlo]"
+        n_in += 1
     evs = sc.get("overlay_fx", [])
     if not rec.get("sprite_fx", False):
         # 2D cel sprites (8-point stars, rings, stacked puffs) on top of a render that already has its fireball,
@@ -98,15 +105,13 @@ def comp_scene(run, job, tools, log=print):
         real = os.path.join(REPO, "assets", "fx", "explosion_real")
         boom = [e for e in evs if e.get("type") == "explosion" and e.get("blend") == "over"]
         evs = [e for e in evs if e.get("blend") != "over" and e.get("type") not in ("impact", "explosion", "smoke", "shockwave")]
-        if boom and glob.glob(os.path.join(real, "*.png")) and rec.get("explosion", "real") == "real":
+        if boom and not own_layer and glob.glob(os.path.join(real, "*.png")) and rec.get("explosion", "real") == "real":
             # the simulated explosion (step6_finish/explosion_sim.py): fire and smoke laid over the dying ship, plus
             # an added halo of light the size of the frame's glow in the reference (white-hot core, red-orange bloom)
             nfr = len(glob.glob(os.path.join(real, "*.png")))
             for e in boom:
-                sz = min(1.4, max(0.35, e["size"] * 1.7))
+                sz = min(1.6, max(0.5, e["size"] * 2.0))
                 evs.append(dict(e, type="explosion_real", src="assets/fx/explosion_real", dur=round(nfr / fps, 3), size=round(sz, 4)))
-                evs.append({"type": "explosion", "t": e["t"], "dur": 1.6, "x": e["x"], "y": e["y"], "size": round(min(1.6, sz * 1.5), 4),
-                            "src": "assets/fx/explosion.mp4"})
     allev = [e for e in evs if _stock(run, e, rec, tools, log)]  # may downgrade over -> add
     ev = [e for e in allev if e.get("blend") != "over"]
     over = sorted([e for e in allev if e.get("blend") == "over"], key=lambda e: e["type"] != "smoke")  # smoke under fire
@@ -132,7 +137,8 @@ def comp_scene(run, job, tools, log=print):
         x_ = _lerp_expr([(p[0], p[1] * W - px / 2) for p in tr])
         ay = ANCHOR_Y.get(e["type"], 0.5)  # where the hit point sits in the sprite (smoke pours from low in it)
         y_ = _lerp_expr([(p[0], p[2] * H - px * ay) for p in tr])
-        chain.append(f"[{j}:v]format=rgba,scale={px}:{px},setpts=PTS-STARTPTS+{e['t']}/TB[o{k}];"
+        tint = ",colorchannelmixer=gg=0.78:bb=0.5" if e["type"] == "explosion_real" else ""  # fire reads orange, not yellow
+        chain.append(f"[{j}:v]format=rgba{tint},scale={px}:{px},setpts=PTS-STARTPTS+{e['t']}/TB[o{k}];"
                      f"{cur}[o{k}]overlay=x='{x_}':y='{y_}':eval=frame:eof_action=pass:"
                      f"enable='between(t,{e['t']},{e['t'] + e['dur']})'[w{k}]")
         cur = f"[w{k}]"

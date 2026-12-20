@@ -24,14 +24,17 @@ PLANET_FAR = 12.0
 CLIP_END_M = 480000  # step3_merge/merge.py camera clip_end is 500000
 
 
-def _scale3(x, k):
+CAMERA_UNITLESS = ("offset", "point")  # camera offsets/points are in ship lengths: the metre scale must not touch them
+
+
+def _scale3(x, k, skip=()):
     """Scale every [x, y, z] number triple inside x (paths, offsets, camera positions); leave times and others."""
     if isinstance(x, list):
         if len(x) == 3 and all(isinstance(v, (int, float)) for v in x):
             return [round(v * k, 3) for v in x]
-        return [_scale3(v, k) for v in x]
+        return [_scale3(v, k, skip) for v in x]
     if isinstance(x, dict):
-        return {a: (_scale3(b, k) if a not in ("lag_s", "t", "start", "end", "f") else b) for a, b in x.items()}
+        return {a: (_scale3(b, k, skip) if a not in ("lag_s", "t", "start", "end", "f") + tuple(skip) else b) for a, b in x.items()}
     return x
 
 
@@ -91,9 +94,9 @@ def world(sl, lengths, sid=None, run=None):
         v["size"] = round(true_len(a) or float(v.get("size", 50)) * k, 1)
     sl["paths"] = _scale3(sl.get("paths", {}), k)
     if isinstance(sl.get("cameras"), dict):
-        sl["cameras"] = _scale3(sl["cameras"], k)
+        sl["cameras"] = _scale3(sl["cameras"], k, CAMERA_UNITLESS)
     if isinstance(sl.get("shots"), list):
-        sl["shots"] = [dict(s, camera=_scale3(s["camera"], k)) if isinstance(s.get("camera"), dict) else s for s in sl["shots"]]
+        sl["shots"] = [dict(s, camera=_scale3(s["camera"], k, CAMERA_UNITLESS)) if isinstance(s.get("camera"), dict) else s for s in sl["shots"]]
     # beams were sketched 0.6 wide: in metres that is a hair against a 300 m hull. Width follows the gun's ship
     # (3 % of its length: anime beams read as thick bars) and a near miss is moved by the same factor as the layout
     for f in sl.get("fire", []):
@@ -116,6 +119,10 @@ def world(sl, lengths, sid=None, run=None):
         v["size"] = round(2 * r * far, 1)
         planets[a] = {"radius_m": round(r * far), "distance_m": round(d * far), "angular_deg": round(2 * math.degrees(math.asin(min(1, r / d))), 1)}
         notes.append(f"{a}: radius {r * far / 1000:.1f} km at {d * far / 1000:.1f} km (same size on screen, {far:.0f}x less parallax)")
+    if sl.get("planet_screen"):  # composition from the storyboard: the planet sits where the reference shows it
+        from .features import place_planet
+        place_planet(sl, sl["planet_screen"])
+        notes.append("planet placed on screen at %s" % sl["planet_screen"])
     sl["world"] = {"units": "m", "scale_from_sketch": round(k, 3), "spacing": SPACING}
     if run and sid:
         from .sketch import Motion

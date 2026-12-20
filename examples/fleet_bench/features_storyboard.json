@@ -63,16 +63,21 @@
     "beam"
    ],
    "offset": [
-    1,
+    0.5,
     -5,
-    6
+    1.2
+   ],
+   "smooth_s": 20.0,
+   "with": [
+    "blue",
+    "yellow"
    ],
    "planet_screen": {
     "centre": [
      0.5,
-     0.2
+     0.17
     ],
-    "diameter_w": 0.58
+    "diameter_w": 0.6
    }
   },
   {
@@ -83,35 +88,54 @@
    "motion": "pass",
    "attacker": "yellow",
    "target": "blue",
-   "camera": "front",
+   "camera": "fixed",
    "fx": [],
+   "offset": [
+    0,
+    -1.5,
+    -0.9
+   ],
+   "with": [
+    "blue"
+   ],
    "planet_screen": {
     "centre": [
-     0.35,
-     0.75
+     0.455,
+     0.38
     ],
-    "diameter_w": 0.7
-   }
+    "diameter_w": 0.48
+   },
+   "smooth_s": 30.0
   },
   {
    "cut": 3,
    "start": 4.0,
    "end": 5.4,
-   "summary": "Extreme close-up: the blue flagship's fore main turret fires.",
+   "summary": "Extreme close-up: the yellow flagship's fore main turret slews onto the enemy and fires.",
    "motion": "still",
-   "attacker": "yellow",
-   "target": "blue",
+   "attacker": "blue",
+   "target": "yellow",
    "camera": "detail",
    "events": [
     {
      "t": 5.1,
      "type": "fire",
-     "from": "blue",
-     "to": "yellow"
+     "from": "yellow",
+     "to": "blue"
     }
    ],
    "fx": [
     "beam"
+   ],
+   "point": [
+    0,
+    0.16,
+    0.075
+   ],
+   "offset": [
+    0.075,
+    -0.02,
+    0.04
    ]
   },
   {
@@ -122,7 +146,7 @@
    "motion": "pursuit",
    "attacker": "blue",
    "target": "yellow",
-   "camera": "follow",
+   "camera": "fixed",
    "events": [
     {
      "t": 5.5,
@@ -140,7 +164,22 @@
    "fx": [
     "beam"
    ],
-   "with": []
+   "with": [
+    "blue"
+   ],
+   "offset": [
+    -2.5,
+    -9,
+    1.2
+   ],
+   "planet_screen": {
+    "centre": [
+     0.5,
+     -1.5
+    ],
+    "diameter_w": 0.6
+   },
+   "smooth_s": 20.0
   },
   {
    "cut": 5,
@@ -173,7 +212,7 @@
    "motion": "pass",
    "attacker": "yellow",
    "target": "blue",
-   "camera": "follow",
+   "camera": "fixed",
    "events": [
     {
      "t": 10.8,
@@ -196,17 +235,18 @@
     "yellow2"
    ],
    "offset": [
-    2.5,
-    0.5,
-    0.6
+    1.2,
+    0.9,
+    0.4
    ],
    "planet_screen": {
     "centre": [
-     0.3,
+     0.38,
      0.6
     ],
-    "diameter_w": 0.55
-   }
+    "diameter_w": 0.45
+   },
+   "smooth_s": 20.0
   },
   {
    "cut": 7,
@@ -216,7 +256,7 @@
    "motion": "pursuit",
    "attacker": "yellow",
    "target": "blue",
-   "camera": "side",
+   "camera": "fixed",
    "events": [
     {
      "t": 12.0,
@@ -239,7 +279,16 @@
    "state": {
     "blue": "damaged"
    },
-   "with": []
+   "with": [
+    "blue"
+   ],
+   "offset": [
+    0,
+    -0.7,
+    0.35
+   ],
+   "no_planet": true,
+   "smooth_s": 3.0
   },
   {
    "cut": 8,
@@ -249,7 +298,7 @@
    "motion": "pursuit",
    "attacker": null,
    "target": "yellow",
-   "camera": "follow",
+   "camera": "fixed",
    "fx": [],
    "with": [
     "yellow2",
@@ -257,9 +306,11 @@
    ],
    "offset": [
     0,
-    -2.2,
-    0.5
-   ]
+    -1.2,
+    0.3
+   ],
+   "no_planet": true,
+   "smooth_s": 3.6
   }
  ],
  "assets": {

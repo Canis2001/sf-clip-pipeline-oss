@@ -1,0 +1,11 @@
+{
+ "_doc": "What the reference shows per cut, as fractions of frame width W (x,y = centre, len_w = on-screen length at mid-cut). Read off the reference by eye+overlay; cut 1 key ship grows 0.12->0.33 W so the mid value is used. Single source for camera fitting.",
+ "cuts": [
+  {"cut": 1, "key": "blue", "x": 0.42, "y": 0.32, "len_w": 0.2, "planet": {"centre": [0.5, 0.17], "diameter_w": 0.57}},
+  {"cut": 2, "key": "blue", "x": 0.5, "y": 0.15, "len_w": 0.9, "planet": {"centre": [0.455, 0.38], "diameter_w": 0.48}},
+  {"cut": 4, "key": "yellow", "x": 0.4, "y": 0.55, "len_w": 0.1},
+  {"cut": 6, "key": "yellow", "x": 0.3, "y": 0.45, "len_w": 0.43, "planet": {"centre": [0.38, 0.6], "diameter_w": 0.45}},
+  {"cut": 7, "key": "blue", "x": 0.38, "y": 0.5, "len_w": 0.65},
+  {"cut": 8, "key": "yellow2", "x": 0.15, "y": 0.8, "len_w": 0.3}
+ ]
+}

@@ -47,7 +47,7 @@ def motion_paths(kind, dur, att, tgt, others=(), speed=120.0):
     elif kind == "still":
         P[tgt] = _keys(lambda t: [0, 8 * t, 0], dur)
         if att:  # the enemy stays out in front (a detail shot fires at it), never on top of the target
-            P[att] = _keys(lambda t: [600, 4000 + 8 * t, 500], dur)
+            P[att] = _keys(lambda t: [2600, 2600 + 8 * t, 500], dur)  # ~45 deg off the bow: the turret has to slew
     else:  # pursuit / formation: the target weaves ahead, the attacker follows its path
         weave = lambda t: [80 * math.sin(t * 0.9), speed * t, 25 * math.sin(t * 1.6)]
         P[tgt] = _keys(weave, dur)
@@ -155,7 +155,7 @@ def to_clip(features, run, fps=24, res=(1920, 1080)):
         actors = {a: {k: v for k, v in acts.get(a, {"shape": "ship", "size": 30}).items() if k in ("shape", "size", "color", "bank")}
                   for a in used}
         for a, v in acts.items():  # planets and other scenery appear in every cut
-            if v.get("shape") == "planet":
+            if v.get("shape") == "planet" and not c.get("no_planet"):
                 actors[a] = {k: v[k] for k in ("shape", "size", "color", "pos") if k in v}
                 actors[a].setdefault("pos", [900, 2600, -500])
         cam_kind = c.get("camera", "follow")
@@ -194,10 +194,13 @@ def to_clip(features, run, fps=24, res=(1920, 1080)):
                 cam = {"type": "orbit", "target": tgt, "radius": 6 * float(actors[tgt].get("size", 30)), "height": 40,
                        "start_deg": 200, "deg_per_s": 15, "lens": 30}
             elif cam_kind == "fixed":
-                cam = {"type": "follow", "target": tgt, "with": wide, "offset": c.get("offset", [3, -8, 1.5]),
-                       "smooth_s": 3.0}  # a nearly locked-off camera that still keeps the ships in frame
+                keep = [a for a in c["with"] if a in actors] if "with" in c else wide  # a named list means exactly these, not the whole fleet
+                cam = {"type": "follow", "target": tgt, "with": keep, "offset": c.get("offset", [3, -8, 1.5]),
+                       "smooth_s": c.get("smooth_s", 3.0)}  # a nearly locked-off camera that still keeps the ships in frame
                 if c.get("fit"):
                     cam["fit"] = c["fit"]
+                if c.get("lens"):
+                    cam["lens"] = c["lens"]  # a number pins the lens (no pull-back to fit the whole fleet): size on screen is then set by it
             else:  # follow / side / front: the follow camera at one of camera.ANGLES
                 angle = {"side": "side_low", "front": "front_quarter"}.get(cam_kind, c.get("angle", "behind"))
                 cam = {"type": "follow", "target": tgt, "angle": angle,
@@ -209,7 +212,7 @@ def to_clip(features, run, fps=24, res=(1920, 1080)):
         sl["cameras"] = {"camera1": cam}  # one moving camera per reference cut; the switch table picks it
         sl["shots"] = [{"name": c.get("summary", f"cut {c['cut']}")[:40], "start": 0, "end": dur, "camera": "camera1"}]
         if c.get("planet_screen"):
-            place_planet(sl, c["planet_screen"])
+            sl["planet_screen"] = c["planet_screen"]  # applied in harness/world.py once the layout is in metres
         roles = {a: acts.get(a, {}).get("role", "hero" if a == tgt else "support") for a in used}
         scenes.append({"id": f"S{c['cut']}", "summary": c.get("summary", ""), "shotlist": sl, "roles": roles,
                        "states": {a: s for a, s in c.get("state", {}).items() if a in sl["actors"]},
