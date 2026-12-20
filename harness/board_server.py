@@ -28,7 +28,7 @@ def preview_items(run):
     frame, the comparison sheets. Only these files are served."""
     import glob
     out = []
-    oc = os.path.join(os.environ.get("PUBLIC", r"C:\Users\Public"), "sfcp_director")
+    oc = os.path.join(os.environ.get("PUBLIC", os.path.join("C:\\", "Users", "Public")), "sfcp_director")
     shots = sorted(glob.glob(os.path.join(oc, "**", "*.png"), recursive=True), key=os.path.getmtime, reverse=True)
     out += [(f"openclaw/{os.path.relpath(f, oc)}", f) for f in shots if os.sep + "ref" + os.sep not in f][:12]
     for d in sorted(glob.glob(os.path.join(run, "work", "S*", "render", "frames"))):

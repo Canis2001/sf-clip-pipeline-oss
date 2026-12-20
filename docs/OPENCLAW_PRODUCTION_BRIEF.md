@@ -42,7 +42,7 @@ What makes that level, and what we need from you:
 
 ## What to deliver, and where
 
-Work in `C:\Users\Public\sfcp_director\` (you can read and write there). For each item, give a `.blend` plus the Python
+Work in `%PUBLIC%\sfcp_director\` (normally the Public user folder) (you can read and write there). For each item, give a `.blend` plus the Python
 script that builds it, so the result can be rebuilt:
 
 | Item | File | Notes |
