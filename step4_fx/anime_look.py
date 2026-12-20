@@ -36,6 +36,8 @@ def toon(name, base, shade_mul=0.62, deep_mul=0.42, rim=0.0, emit=None):
     return m
 
 _auto = {}
+KEEP_DETAIL = H.opt(argv, "--hull-detail", 1, "keep") == "keep"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 def _sock_col(s, depth=0):
     """The colour a socket really gets: follow links through mix / ramp / RGB nodes to the first plain colour."""
     if not s.is_linked or depth > 6:
@@ -67,6 +69,13 @@ def auto_toon(m):
                 c = n.inputs["Color"].default_value; col = (c[0], c[1], c[2]); emit = max(emit, n.inputs["Strength"].default_value)
     else:
         col = tuple(m.diffuse_color[:3])
+    if "window" in m.name.lower() and emit <= 0.5:   # window strips are lights, even when modelled as paint
+        emit, col = 1.0, tuple(min(1.0, v * 1.6 + 0.1) for v in col)
+    if emit <= 0.5 and KEEP_DETAIL:
+        import toon_tex  # the hull keeps its own panel seams, edge wear and grime under the cel light steps
+        kept = toon_tex.toon_keep(m, deep=0.42, shade=0.66, rim=0.22, name="toon_keep_" + m.name)
+        if kept is not None:
+            _auto[m.name] = kept; return kept
     if emit > 0.5:
         out, nt = H.mat("toon_glow_" + m.name); N = nt.nodes
         o = N.new("ShaderNodeOutputMaterial"); e = N.new("ShaderNodeEmission"); e.inputs["Color"].default_value = (*col, 1); e.inputs["Strength"].default_value = 3

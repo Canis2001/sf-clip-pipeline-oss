@@ -89,7 +89,14 @@ def comp_scene(run, job, tools, log=print):
         chain.append(f"{cur}format=gbrp[hb];[{len(sc['sources'])}:v]format=gbrp[hz];[hb][hz]blend=all_mode=lighten[hzo]")
         cur = "[hzo]"
     n_in = len(sc["sources"]) + (1 if hz else 0)
-    allev = [e for e in sc.get("overlay_fx", []) if _stock(run, e, rec, tools, log)]  # may downgrade over -> add
+    evs = sc.get("overlay_fx", [])
+    if not rec.get("sprite_fx", False):
+        # 2D cel sprites (8-point stars, rings, stacked puffs) on top of a render that already has its fireball,
+        # volume smoke and shield hits: they doubled every effect, sat at the wrong ship (S4: the star on the
+        # shooter) and read as cheap (2026-12-20 review). The 3D effects are the effects; recipe "sprite_fx": true
+        # brings the sprites back for a render without them.
+        evs = [e for e in evs if e.get("blend") != "over" and e.get("type") not in ("impact", "explosion", "smoke", "shockwave")]
+    allev = [e for e in evs if _stock(run, e, rec, tools, log)]  # may downgrade over -> add
     ev = [e for e in allev if e.get("blend") != "over"]
     over = sorted([e for e in allev if e.get("blend") == "over"], key=lambda e: e["type"] != "smoke")  # smoke under fire
     if ev:  # one black layer holding every stock effect at its time and place, then added on top
@@ -262,6 +269,20 @@ def gentle_curve(spec, max_slope=1.8, mix=0.5):
     return " ".join(f"{x:.3f}/{y:.3f}" for x, y in out)
 
 
+def mean_curve(specs, n=17):
+    """The average of several ffmpeg curve specs, sampled at n points."""
+    def at(spec, x):
+        pts = sorted((float(a), float(b)) for a, b in (p.split("/") for p in spec.split()))
+        if x <= pts[0][0]:
+            return pts[0][1]
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            if x <= x1:
+                return y0 + (y1 - y0) * (x - x0) / max(x1 - x0, 1e-9)
+        return pts[-1][1]
+    xs = [i / (n - 1) for i in range(n)]
+    return " ".join(f"{x:.3f}/{sum(at(s, x) for s in specs) / len(specs):.3f}" for x in xs)
+
+
 def edit_timeline(run, job, tools, log=print):
     rec = _recipe(run)
     fps, (W, H) = rec["fps"], rec["final_res"]
@@ -285,6 +306,10 @@ def edit_timeline(run, job, tools, log=print):
     tone = ((PAL.load(run) or {}).get("tone") or {}).get("curves")
     if tone:  # per-channel histogram match onto the reference (harness/palette.py); replaces the contrast gain
         tone = {c: gentle_curve(tone[c]) for c in ("r", "g", "b")}
+        if rec["edit"].get("grade", {}).get("hue", "keep") == "keep":
+            # the reference's tone (contrast, black level) without its colour cast: one curve for all three
+            # channels, the mean of the fitted ones. The per-channel match painted the grey planet red-brown.
+            tone = {c: mean_curve([tone["r"], tone["g"], tone["b"]]) for c in ("r", "g", "b")}
         fc += f",curves=r='{tone['r']}':g='{tone['g']}':b='{tone['b']}'"
     elif abs(k - 1.0) > 0.01:  # contrast gain about the picture's own dark level: space stays black, lit parts spread
         fc += f",lutyuv=y='clip((val-16)*{k:.3f}+16\\,16\\,235)'"  # stretch from black up: eq pivots at mid grey and darkens a dark frame
@@ -307,4 +332,12 @@ def edit_timeline(run, job, tools, log=print):
         from .finish import markers
         tl["tracks"]["children"][0]["markers"] = markers(items, fps)
     save_json(os.path.join(run, rec["edit"]["timeline"]), tl)
-    return f"{len(clips)} scenes + {len(items)} finishing items -> {rec['edit']['final']} (exit {rc}) + {rec['edit']['timeline']}"
+    snd = ""
+    if rc == 0 and rec["edit"].get("audio", "on") != "off":  # sound on every effect's frame, mastered (harness/audio.py)
+        try:
+            from . import audio
+            snd = " + sound " + os.path.relpath(audio.build(run, tools, log=log), run)
+        except Exception as e:  # noqa: BLE001  the picture stands without sound; say so
+            snd = f" (sound failed: {e})"
+            log(f"[audio] failed: {e}")
+    return f"{len(clips)} scenes + {len(items)} finishing items -> {rec['edit']['final']} (exit {rc}) + {rec['edit']['timeline']}{snd}"
