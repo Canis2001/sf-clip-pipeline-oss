@@ -171,6 +171,10 @@ def to_clip(features, run, fps=24, res=(1920, 1080)):
                 angle = {"side": "side_low", "front": "front_quarter"}.get(cam_kind, c.get("angle", "behind"))
                 cam = {"type": "follow", "target": tgt, "angle": angle,
                        "with": wide if cam_kind == "follow" else [a for a in (att, *others) if a]}
+                if "with" in c:  # the storyboard names who must be in frame (a medium shot holds only these)
+                    cam["with"] = [a for a in c["with"] if a in actors]
+                if c.get("offset"):
+                    cam["offset"] = c["offset"]
         sl["cameras"] = {"camera1": cam}  # one moving camera per reference cut; the switch table picks it
         sl["shots"] = [{"name": c.get("summary", f"cut {c['cut']}")[:40], "start": 0, "end": dur, "camera": "camera1"}]
         roles = {a: acts.get(a, {}).get("role", "hero" if a == tgt else "support") for a in used}

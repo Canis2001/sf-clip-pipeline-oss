@@ -15,7 +15,26 @@ _pn = H.opt(argv, "--fx-preset", 1, "default"); FX = {k: dict(v) for k, v in _pj
 for k, v in _pj.get(_pn, {}).items():
     if not k.startswith("_"): FX[k].update(v)
 sc["fx_preset"] = _pn; print("FX_PRESET", _pn)
-blu = sc.objects["blue_hero"]; dark = bpy.data.materials.get("gunmetal") or next((m for m in bpy.data.materials if m.name.lower().startswith(("gunmetal", "mat_gunmetal", "dark"))), None) \
+def _victim():
+    """The ship the last beam of the scene ends on (the one that takes the final hit). The storyboard decides who
+    blows up (a yellow destroyer in one cut, a blue cruiser in another); nothing here assumes a side.
+    --victim <actor> overrides."""
+    v = H.opt(argv, "--victim", 1, None)
+    if v:
+        return v
+    cands = [o for o in sc.objects if o.get("_", 0) == 0 and sc.objects.get(o.name + "_hero") is not None]
+    bs = [o for o in sc.objects if o.name.startswith("beam_") and o.type == "MESH" and not o.name.endswith("_sheath")]
+    if not bs or not cands:
+        return "blue"
+    lb = max(bs, key=lambda o: int(o.name.split("_")[1]))
+    fc = [f for f in H.fcurves_of(lb) if f.data_path == "hide_render"]
+    on = [int(k.co[0]) for k in fc[0].keyframe_points if k.co[1] < 0.5] if fc else []
+    if on:
+        sc.frame_set(on[0])
+    end = lb.matrix_world @ Vector((0, 0, 0.5))
+    return min(cands, key=lambda o: (o.matrix_world.translation - end).length).name
+VIC = _victim(); print("FX_VICTIM", VIC)
+blu = sc.objects[VIC + "_hero"]; dark = bpy.data.materials.get("gunmetal") or next((m for m in bpy.data.materials if m.name.lower().startswith(("gunmetal", "mat_gunmetal", "dark"))), None) \
     or next((m for m in bpy.data.materials if "gun" in m.name.lower() or "metal" in m.name.lower()), None)
 if dark is None:  # a ship modelled elsewhere names its materials its own way
     dark = bpy.data.materials.new("gunmetal"); dark.diffuse_color = (0.03, 0.035, 0.04, 1)
@@ -120,7 +139,7 @@ if f0:
             f2.scale = (sc2, sc2, sc2); f2.keyframe_insert("scale", frame=f)
     fl = bpy.data.lights.new("impact_flash", "POINT"); fl.color = tuple(FX["explosion"]["flash_color"]); fl.shadow_soft_size = 0.5
     flo = bpy.data.objects.new("impact_flash", fl); sc.collection.objects.link(flo); flo.parent = blu; flo.matrix_parent_inverse = Matrix.Identity(4)
-    flo.location = hits[2].location; s_b = max(sc.objects["blue"].dimensions)
+    flo.location = hits[2].location; s_b = max(sc.objects[VIC].dimensions)
     _fe = FX["explosion"]["flash_energy"]; _ff = int(FX["explosion"]["flash_frames"])
     for f, e in [(f0 - 1, 0), (f0, _fe * s_b * s_b / 900), (f0 + max(2, _ff // 4), 0.375 * _fe * s_b * s_b / 900), (f0 + _ff, 0)]:
         fl.energy = e; fl.keyframe_insert("energy", frame=f)
@@ -148,7 +167,7 @@ if f0:
 
 # ---- shield: a hex-cell energy shell around the blue ship. Flashes where beams hit, then shatters at the final hit;
 #      after that the ship flees trailing debris and sparks that stay behind in world space.
-shield_fx = "--no-shield" not in argv
+shield_fx = "--shield" in argv  # the benchmark reference has no shields; ask for one with --shield
 if shield_fx:
     sm_, snt = H.mat("shield"); S = snt.nodes
     so = S.new("ShaderNodeOutputMaterial"); tc = S.new("ShaderNodeTexCoord")
@@ -193,7 +212,7 @@ if shield_fx:
     print("FX_DAMAGE_APPEARS", appear)
     # state assets (build_from_spec.py): intact -> damaged at the 2nd hit -> wreck at the final hit, cut on the flash frame.
     # No destruction is simulated; the swap is hidden by the hit flash, and the same assets serve every scene.
-    st_d, st_w = sc.objects.get("blue_hero_damaged"), sc.objects.get("blue_hero_wreck")
+    st_d, st_w = sc.objects.get(VIC + "_hero_damaged"), sc.objects.get(VIC + "_hero_wreck")
     if st_d and st_w and appear:
         for o in (st_d, st_w):
             for slot in o.material_slots:
@@ -204,13 +223,13 @@ if shield_fx:
             if a != sc.frame_start: o.hide_render = False; o.keyframe_insert("hide_render", frame=a)
             if b: o.hide_render = True; o.keyframe_insert("hide_render", frame=b)
         # detached parts: hidden until the final hit, then spin away from the wreck
-        for k, d in enumerate([o for o in sc.objects if o.name.startswith("blue_hero_wd_")]):
+        for k, d in enumerate([o for o in sc.objects if o.name.startswith(VIC + "_hero_wd_")]):
             if not f0: d.hide_render = True; continue
             d.hide_render = True; d.keyframe_insert("hide_render", frame=sc.frame_start)
             d.hide_render = False; d.keyframe_insert("hide_render", frame=f0)
             p0 = Vector(d.location); out_dir = (p0.normalized() if p0.length > 1e-6 else Vector((1, 0, 0))) + Vector((0, -0.4, 0.3))
             d.keyframe_insert("location", frame=f0); d.keyframe_insert("rotation_euler", frame=f0)
-            d.location = p0 + out_dir * max(sc.objects["blue"].dimensions) * FX["debris"]["detached_reach"]
+            d.location = p0 + out_dir * max(sc.objects[VIC].dimensions) * FX["debris"]["detached_reach"]
             d.rotation_euler = (rnd.uniform(3, 7), rnd.uniform(2, 5), rnd.uniform(4, 8)); d.keyframe_insert("location", frame=f0 + int(FX["debris"]["detached_frames"])); d.keyframe_insert("rotation_euler", frame=f0 + int(FX["debris"]["detached_frames"]))
         print("FX_STATE_SWAP", {o.name: (a, b) for o, a, b in plan})
     def key_flash(f, v):
@@ -243,7 +262,7 @@ if shield_fx:
         # trailing debris + sparks while fleeing: emitted at the wound, left behind in world space
         bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.03); em_ = bpy.context.object; em_.name = "wound_emitter"
         em_.parent = blu; em_.matrix_parent_inverse = Matrix.Identity(4); em_.location = hits[2].location; em_.show_instancer_for_render = False
-        sz = max(sc.objects["blue"].dimensions)
+        sz = max(sc.objects[VIC].dimensions)
         bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.012 * sz)
         for v in bm.verts: v.co *= 1 + rnd.uniform(-0.45, 0.45)
         tpl = H.new_obj("debris_tpl", bm); tpl.data.materials.append(dark); tpl.location = (0, 0, -99999)

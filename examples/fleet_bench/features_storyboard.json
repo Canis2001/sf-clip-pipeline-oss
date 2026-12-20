@@ -120,7 +120,8 @@
    ],
    "fx": [
     "beam"
-   ]
+   ],
+   "with": []
   },
   {
    "cut": 5,
@@ -142,7 +143,8 @@
    "fx": [
     "beam",
     "explosion"
-   ]
+   ],
+   "with": []
   },
   {
    "cut": 6,
@@ -201,7 +203,8 @@
    ],
    "state": {
     "blue": "damaged"
-   }
+   },
+   "with": []
   },
   {
    "cut": 8,
