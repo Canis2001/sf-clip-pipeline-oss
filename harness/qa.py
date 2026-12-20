@@ -29,6 +29,7 @@ import glob
 import json
 import math
 import os
+import shutil
 import subprocess
 import sys
 
@@ -146,6 +147,17 @@ def pre_checks(run, sid, sl, lengths):
         acc = [abs(d1[i + 1] - d1[i]) / max(med, 1e-6) for i in range(len(d1) - 1)]
         i = max(range(len(acc)), key=acc.__getitem__)
         return acc[i], seq[i + 1]["f"]
+
+    def kicks(seq, key, floor):
+        """Like jumps, but on the step as a vector: a sideways jolt at steady speed keeps every step the same length
+        and jumps() never saw it (an 80 m jolt on a 300 m ship read x1.2). floor: a step that small is standing still."""
+        if len(seq) < 4:
+            return 0.0, -1
+        d = [[seq[i + 1][key][k] - seq[i][key][k] for k in range(3)] for i in range(len(seq) - 1)]
+        med = max(sorted(math.hypot(*v) for v in d)[len(d) // 2], floor)
+        acc = [math.dist(d[i + 1], d[i]) / med for i in range(len(d) - 1)]
+        i = max(range(len(acc)), key=acc.__getitem__)
+        return acc[i], seq[i + 1]["f"]
     shake = max((sh["camera"].get("shake", 0) or 0) for sh in sl["shots"] if isinstance(sh.get("camera"), dict)) if sl.get("shots") else 0
     jp, fp = jumps(frames, "pos")
     ja, fa = jumps(frames, "look_at")
@@ -155,7 +167,7 @@ def pre_checks(run, sid, sl, lengths):
     sj = (0.0, "")
     for a in names:
         seq = [{"f": f["f"], "p": m.pos(a, f["f"] / fps)} for f in frames]
-        j, fr = jumps(seq, "p")
+        j, fr = kicks(seq, "p", 0.01 * ships[a]["size"])
         if j > sj[0]:
             sj = (j, f"{a} x{j:.1f} at f{fr}")
     add("ship_jitter", STOP, sj[0] <= 4.0, sj[1] or "ok")
@@ -325,9 +337,12 @@ def screen_shake(run, sid, tools=None):
     blend = os.path.join(run, "work", sid, "fx", "fx.blend")
     if not os.path.isfile(blend):
         return {"scene": sid, "check": "screen_shake", "level": STOP, "ok": False, "detail": "no fx.blend yet"}
+    exe = tools.get("blender") or "blender"
+    if not (os.path.exists(exe) or shutil.which(exe)):  # no Blender here means no render here either
+        return {"scene": sid, "check": "screen_shake", "level": WARN, "ok": True, "detail": f"not measured: {exe} not found"}
     out = os.path.join(run, "qa", f"shake_{sid}.json")
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    subprocess.run([tools.get("blender", "blender"), "-b", blend, "-P", os.path.join(REPO, "tools", "screen_jitter.py"), "--", out],
+    subprocess.run([exe, "-b", blend, "-P", os.path.join(REPO, "tools", "screen_jitter.py"), "--", out],
                    capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), timeout=900)
     try:
         res = json.load(open(out, encoding="utf-8"))

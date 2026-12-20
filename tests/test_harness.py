@@ -343,6 +343,12 @@ class FxStage(unittest.TestCase):
         clip["scenes"][0]["fx"] = ["beam", "explosion", "shockwave"]
         clip["scenes"][0]["fx_stage"] = {"explosion": "edit"}
         decompose.decompose(d, clip, h)
+        # 2D sprites over the 3D effects are off by default since 2026-12-20 (they doubled every effect); a render
+        # without its own fireball asks for them with comp_recipe "sprite_fx": true
+        rp = os.path.join(d, "comp_recipe.json")
+        rec = core.load_json(rp)
+        rec["sprite_fx"] = True
+        core.save_json(rp, rec)
         logs = []
         _, s = run.run_jobs(d, h, tools, log=logs.append)
         self.assertEqual(s["failed"], [], "\n".join(logs))

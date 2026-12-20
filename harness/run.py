@@ -197,10 +197,12 @@ def run_jobs(run, cfg_h, tools, dry=False, only=None, executor=None, log=print, 
     rend = [i for i in pending if jobs[i]["kind"] == "render.beauty" and ex_name(jobs[i]) == "local"]
     if rend and not dry and cfg_h.get("gpu_check", True):
         from . import gpucheck
-        r = gpucheck.probe_job(run, jobs[rend[0]], tools)
+        r = gpucheck.probe_job(run, jobs[rend[0]], tools, overrides=cfg_h.get("commands"))
         log(f"[gpu] {rend[0]}: {r['detail']}")
         from . import qa as _qa
         for i in list(rend):  # trembling, measured on the very scene that goes to the renderer
+            if r["detail"].startswith("skipped: not a Blender render"):
+                break  # the render command is replaced (another renderer, a test double): there is no Blender scene to measure
             if not all(n in done for n in jobs[i]["needs"]):
                 continue  # its scene is rebuilt in this run: checked when the run comes back to it
             sh = _qa.screen_shake(run, i.split(":")[1].split("#")[0], tools)

@@ -90,7 +90,8 @@ def decide(sid, style, frames, render_res, final_res, look, cfg_h, preset):
         why.append(f"preset {preset}: OptiX, adaptive 0.02, OIDN albedo+normal, clamp 8, bounces 8/3/4/6, no caustics, simplify")
     else:
         preset = preset or "cel_final"
-    budget = (cfg_h.get("gpu_check", {}).get("real_s_per_frame" if real else "cel_s_per_frame", 60.0 if real else 4.0)) * max(0.25, scale)
+    gc = cfg_h.get("gpu_check")  # a dict of budgets, or false to switch the probe off (run.py reads it as a flag)
+    budget = ((gc if isinstance(gc, dict) else {}).get("real_s_per_frame" if real else "cel_s_per_frame", 60.0 if real else 4.0)) * max(0.25, scale)
     return {"scene": sid, "style": style, "engine": "CYCLES/OPTIX" if real else "EEVEE", "ink": ink, "preset": preset,
             "executor": ex, "render_res": list(render_res), "upscale": up, "budget_s_per_frame": round(budget, 2),
             "est_minutes": round(opts[ex] / 60, 1), "frames": frames,

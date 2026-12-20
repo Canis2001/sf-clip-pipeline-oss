@@ -86,13 +86,19 @@ def budget(job, cfg=None):
     return (cfg["real_s_per_frame"] if real else cfg["cel_s_per_frame"]) * scale
 
 
-def probe_job(run, job, tools, cfg=None):
-    """Render two frames of the job exactly as the harness would (same command), on this machine."""
+def probe_job(run, job, tools, cfg=None, overrides=None):
+    """Render two frames of the job exactly as the harness would (same command, same overrides), on this machine.
+    Only a Blender render is probed: a job whose command is replaced in config (a test double, another renderer) or a
+    machine without the renderer is skipped and says so, instead of crashing the run."""
     from . import commands
     cfg = cfg or _cfg()
-    argv, missing = commands.build(run, job, tools)
+    argv, missing = commands.build(run, job, tools, overrides)
     if argv is None or missing:
         return {"ok": True, "detail": f"skipped: {missing or 'no command'}"}
+    if not os.path.basename(argv[0]).lower().startswith("blender"):
+        return {"ok": True, "detail": f"skipped: not a Blender render ({os.path.basename(argv[0])})"}
+    if not (os.path.exists(argv[0]) or shutil.which(argv[0])):
+        return {"ok": True, "detail": f"skipped: {argv[0]} not found on this machine"}
     fa, fb = job["args"]["frames"]
     f1 = (fa + fb) // 2
     tmp = tempfile.mkdtemp(prefix="gpuprobe_")

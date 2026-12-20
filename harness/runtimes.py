@@ -25,14 +25,14 @@ def record(action, session, service="colab", **extra):
     return rec
 
 
-def history(n=50):
+def _read(path):
     try:
-        with open(_path(), encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             lines = f.readlines()
     except OSError:
         return []
     out = []
-    for ln in lines[-n:]:
+    for ln in lines:
         try:
             out.append(json.loads(ln))
         except ValueError:
@@ -40,10 +40,29 @@ def history(n=50):
     return out
 
 
+def _legacy():
+    """Entries of the older ledger (tools/colab_ledger.py wrote ~/.sfcp/colab_ledger.jsonl until 2026-12-20), in this
+    ledger's shape, so a runtime started before the merge is still seen as open and released."""
+    out = []
+    for e in _read(os.path.join(home(), "colab_ledger.jsonl")):
+        if e.get("action") == "new" and not e.get("ok", True):
+            continue  # a start that failed opened nothing
+        out.append({"t": str(e.get("time", "")).replace(" ", "T"), "action": "start" if e.get("action") == "new" else e.get("action"),
+                    "service": "colab", "session": e.get("session"), "gpu": e.get("gpu"), "by": e.get("by"), "legacy": True})
+    return out
+
+
+def history(n=50):
+    """Newest last. One ledger for every caller (the app, the executors, tools/colab_batch.py)."""
+    rows = [r for r in _read(_path()) if r.get("ok", True) or r.get("action") != "start"] + _legacy()
+    rows.sort(key=lambda r: r.get("t", ""))
+    return rows[-n:]
+
+
 def open_sessions():
     """Sessions whose last ledger entry is a start."""
     last = {}
-    for r in history(10000):
+    for r in history(100000):
         last[(r["service"], r["session"])] = r
     return [r for r in last.values() if r["action"] == "start"]
 
