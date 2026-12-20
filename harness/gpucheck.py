@@ -117,7 +117,9 @@ def probe_job(run, job, tools, cfg=None):
         why = []
         if spf > lim:
             why.append(f"{spf:.1f} s/frame over budget {lim:.1f}")
-        if util is not None and util < cfg["min_gpu_util"] and spf > 1.0:
+        # low GPU use only matters when it costs time: a frame inside half its budget is not waiting on anything
+        # worth a GPU (2026-12-20: a 1.3 s EEVEE frame read 8 % and the whole render was refused)
+        if util is not None and util < cfg["min_gpu_util"] and spf > 0.5 * lim:
             why.append(f"GPU only {util}% busy while rendering: the work is on the CPU")
         if fs_on:
             why.append("Freestyle ink lines are CPU-only: use --ink hull")
@@ -200,10 +202,11 @@ class Watch:
     kill_after_s after warmup, calls stop(cause) so a CPU-bound render is ended, not waited out (2026-12-19: Freestyle
     renders held the GPU at 2% for hours)."""
 
-    def __init__(self, run, job_id, kind, stop=None, cfg=None):
+    def __init__(self, run, job_id, kind, stop=None, cfg=None, log_file=None, budget_s=None):
         self.c = {**WATCH, **(cfg or {})}
         self.path = os.path.join(run, "gpu_log.jsonl")
         self.job, self.kind, self.stop_cb = job_id, kind, stop
+        self.log_file, self.budget_s = log_file, budget_s
         self.vals, self.cause, self._stop = [], None, threading.Event()
         self.t = threading.Thread(target=self._run, daemon=True)
 
@@ -222,12 +225,26 @@ class Watch:
                 continue
             if s["util"] < self.c["kill_util"]:
                 low_since = low_since or time.time()
-                if time.time() - low_since >= self.c["kill_after_s"] and self.stop_cb and not self.cause:
+                if time.time() - low_since >= self.c["kill_after_s"] and self.stop_cb and not self.cause and self._slow():
                     self.cause = (f"GPU at {s['util']}% for {int(time.time() - low_since)} s while {self.job} runs: "
                                   "the work is on the CPU (Freestyle, simulation bake, CPU device, single-threaded Python)")
                     self.stop_cb(self.cause)
             else:
                 low_since = None
+
+    def _slow(self):
+        """Frames come slower than the budget (from the job log). Idle GPU + fast frames = the GPU is just not the
+        bottleneck; idle GPU + slow frames = the work went to the CPU, and that is what gets stopped."""
+        if not (self.log_file and self.budget_s):
+            return True
+        try:
+            ts = _saved_times(open(self.log_file, encoding="utf-8", errors="replace").read())
+        except OSError:
+            return True
+        if len(ts) < 2:
+            return True  # nothing saved for kill_after_s: stuck
+        gaps = sorted(b - a for a, b in zip(ts, ts[1:]))
+        return gaps[len(gaps) // 2] > self.budget_s
 
     def __enter__(self):
         self.t.start(); return self

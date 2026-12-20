@@ -90,7 +90,8 @@ class LocalExecutor(Executor):
                 def _stop(cause):
                     self.log(f"[gpu] stop {job['id']}: {cause}")
                     pr.kill()
-                with gpucheck.Watch(self.run, job["id"], job["kind"], stop=_stop, cfg=self.cfg.get("gpu_watch")) as w:
+                with gpucheck.Watch(self.run, job["id"], job["kind"], stop=_stop, cfg=self.cfg.get("gpu_watch"),
+                                    log_file=logf, budget_s=gpucheck.budget(job)) as w:
                     rc = pr.wait()
                 s = w.summary()
                 self.log(f"[gpu] {job['id']}: median {s.get('median')}% p10 {s.get('p10')}% over {s.get('samples')} samples"
