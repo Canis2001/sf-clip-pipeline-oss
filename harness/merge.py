@@ -95,7 +95,18 @@ def comp_scene(run, job, tools, log=print):
         # volume smoke and shield hits: they doubled every effect, sat at the wrong ship (S4: the star on the
         # shooter) and read as cheap (2026-12-20 review). The 3D effects are the effects; recipe "sprite_fx": true
         # brings the sprites back for a render without them.
+        real = os.path.join(REPO, "assets", "fx", "explosion_real")
+        boom = [e for e in evs if e.get("type") == "explosion" and e.get("blend") == "over"]
         evs = [e for e in evs if e.get("blend") != "over" and e.get("type") not in ("impact", "explosion", "smoke", "shockwave")]
+        if boom and glob.glob(os.path.join(real, "*.png")) and rec.get("explosion", "real") == "real":
+            # the simulated explosion (step6_finish/explosion_sim.py): fire and smoke laid over the dying ship, plus
+            # an added halo of light the size of the frame's glow in the reference (white-hot core, red-orange bloom)
+            nfr = len(glob.glob(os.path.join(real, "*.png")))
+            for e in boom:
+                sz = min(1.4, max(0.35, e["size"] * 1.7))
+                evs.append(dict(e, type="explosion_real", src="assets/fx/explosion_real", dur=round(nfr / fps, 3), size=round(sz, 4)))
+                evs.append({"type": "explosion", "t": e["t"], "dur": 1.6, "x": e["x"], "y": e["y"], "size": round(min(1.6, sz * 1.5), 4),
+                            "src": "assets/fx/explosion.mp4"})
     allev = [e for e in evs if _stock(run, e, rec, tools, log)]  # may downgrade over -> add
     ev = [e for e in allev if e.get("blend") != "over"]
     over = sorted([e for e in allev if e.get("blend") == "over"], key=lambda e: e["type"] != "smoke")  # smoke under fire

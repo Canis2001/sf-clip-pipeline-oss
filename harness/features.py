@@ -112,6 +112,35 @@ def _match_camera(tr, fps_out):
     return {"type": "baked", "frames": frames, "from": "match"} if frames else None
 
 
+def place_planet(sl, want, w=1920, h=1080):
+    """Composition from the storyboard: put each planet where the reference shows it, on screen. The planet is scenery
+    that does not move, so it can sit anywhere: along the camera ray through the wanted screen point (the middle of
+    the cut), at the distance where its disc is `diameter_w` of the frame width."""
+    from .sketch import Motion
+    m = Motion(sl)
+    t = sl["duration_s"] / 2
+    cp, la, lens = m.camera(sl["shots"][0], t)
+    f = [la[i] - cp[i] for i in range(3)]
+    n = math.sqrt(sum(v * v for v in f)) or 1.0
+    f = [v / n for v in f]
+    r = [f[1], -f[0], 0.0]
+    rn = math.sqrt(r[0] ** 2 + r[1] ** 2) or 1.0
+    r = [v / rn for v in r]
+    u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]]
+    half = 18.0 / lens  # tan of half the horizontal view (36 mm sensor)
+    x = (want["centre"][0] - 0.5) * 2 * half
+    y = -(want["centre"][1] - 0.5) * 2 * half * h / w
+    d = [f[i] + x * r[i] + y * u[i] for i in range(3)]
+    for a, v in sl["actors"].items():
+        if v.get("shape") != "planet":
+            continue
+        dw = want.get("diameter_w", 0.5)
+        dw = sum(dw) / len(dw) if isinstance(dw, list) else dw
+        dist = float(v.get("size", 2400)) / (dw * 2 * half)  # disc width / view width at that depth
+        v["pos"] = [round(cp[i] + d[i] * dist, 1) for i in range(3)]
+        sl["paths"].pop(a, None)
+
+
 def to_clip(features, run, fps=24, res=(1920, 1080)):
     acts = dict(features.get("actors", {}))
     fl = fleets(acts)
@@ -165,8 +194,10 @@ def to_clip(features, run, fps=24, res=(1920, 1080)):
                 cam = {"type": "orbit", "target": tgt, "radius": 6 * float(actors[tgt].get("size", 30)), "height": 40,
                        "start_deg": 200, "deg_per_s": 15, "lens": 30}
             elif cam_kind == "fixed":
-                cam = {"type": "follow", "target": tgt, "with": wide, "offset": [3, -8, 1.5],
+                cam = {"type": "follow", "target": tgt, "with": wide, "offset": c.get("offset", [3, -8, 1.5]),
                        "smooth_s": 3.0}  # a nearly locked-off camera that still keeps the ships in frame
+                if c.get("fit"):
+                    cam["fit"] = c["fit"]
             else:  # follow / side / front: the follow camera at one of camera.ANGLES
                 angle = {"side": "side_low", "front": "front_quarter"}.get(cam_kind, c.get("angle", "behind"))
                 cam = {"type": "follow", "target": tgt, "angle": angle,
@@ -177,6 +208,8 @@ def to_clip(features, run, fps=24, res=(1920, 1080)):
                     cam["offset"] = c["offset"]
         sl["cameras"] = {"camera1": cam}  # one moving camera per reference cut; the switch table picks it
         sl["shots"] = [{"name": c.get("summary", f"cut {c['cut']}")[:40], "start": 0, "end": dur, "camera": "camera1"}]
+        if c.get("planet_screen"):
+            place_planet(sl, c["planet_screen"])
         roles = {a: acts.get(a, {}).get("role", "hero" if a == tgt else "support") for a in used}
         scenes.append({"id": f"S{c['cut']}", "summary": c.get("summary", ""), "shotlist": sl, "roles": roles,
                        "states": {a: s for a, s in c.get("state", {}).items() if a in sl["actors"]},
