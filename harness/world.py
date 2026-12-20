@@ -98,7 +98,7 @@ def world(sl, lengths, sid=None, run=None):
     # (3 % of its length: anime beams read as thick bars) and a near miss is moved by the same factor as the layout
     for f in sl.get("fire", []):
         src = ships.get(f.get("from"), {}).get("size")
-        f["width"] = round(max(float(f.get("width", 0.6)) * k, 0.03 * float(src or 0)), 2)
+        f["width"] = round(max(float(f.get("width", 0.6)) * k, 0.015 * float(src or 0)), 2)
         if isinstance(f.get("miss"), list):
             f["miss"] = [round(v * k, 2) for v in f["miss"]]
     some = ", ".join("%s %.0f m" % (a, v["size"]) for a, v in list(ships.items())[:3])

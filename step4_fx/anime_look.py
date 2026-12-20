@@ -35,6 +35,48 @@ def toon(name, base, shade_mul=0.62, deep_mul=0.42, rim=0.0, emit=None):
     link(nt, em.outputs["Emission"], o.inputs["Surface"])
     return m
 
+_auto = {}
+def _sock_col(s, depth=0):
+    """The colour a socket really gets: follow links through mix / ramp / RGB nodes to the first plain colour."""
+    if not s.is_linked or depth > 6:
+        v = s.default_value; return (v[0], v[1], v[2])
+    n = s.links[0].from_node
+    if n.type == "RGB": v = n.outputs[0].default_value; return (v[0], v[1], v[2])
+    if n.type == "VALTORGB":
+        es = n.color_ramp.elements; cs = [e.color for e in es]
+        return tuple(sum(c[i] for c in cs) / len(cs) for i in range(3))
+    cols = [i for i in n.inputs if i.type == "RGBA"]
+    if cols:  # mix: average of its colour inputs (base paint and its wear / panel tone)
+        got = [_sock_col(i, depth + 1) for i in cols]
+        sat = lambda c: max(c) - min(c)
+        best = max(got, key=sat)  # the paint is the saturated one; wear / panel tones are grey
+        return best if sat(best) > 0.05 else tuple(sum(g[k] for g in got) / len(got) for k in range(3))
+    return (0.5, 0.5, 0.5)
+def auto_toon(m):
+    """A ship modelled elsewhere names its materials its own way: read each one's colour and make the cel version.
+    Glowing parts (windows, engines) stay flat emission; everything else gets the lit / shadow / deep ramp.
+    Without this the imported hulls kept their PBR shaders and rendered dark and muddy next to the cel planet."""
+    if m.name in _auto: return _auto[m.name]
+    col, emit = (0.5, 0.5, 0.5), 0.0
+    if m.use_nodes:
+        for n in m.node_tree.nodes:
+            if n.type == "BSDF_PRINCIPLED":
+                col = _sock_col(n.inputs["Base Color"])
+                if "Emission Strength" in n.inputs: emit = max(emit, n.inputs["Emission Strength"].default_value * max(n.inputs["Emission Color"].default_value[:3]))
+            elif n.type == "EMISSION":
+                c = n.inputs["Color"].default_value; col = (c[0], c[1], c[2]); emit = max(emit, n.inputs["Strength"].default_value)
+    else:
+        col = tuple(m.diffuse_color[:3])
+    if emit > 0.5:
+        out, nt = H.mat("toon_glow_" + m.name); N = nt.nodes
+        o = N.new("ShaderNodeOutputMaterial"); e = N.new("ShaderNodeEmission"); e.inputs["Color"].default_value = (*col, 1); e.inputs["Strength"].default_value = 3
+        link(nt, e.outputs[0], o.inputs["Surface"])
+    else:
+        lum = 0.2126 * col[0] + 0.7152 * col[1] + 0.0722 * col[2]
+        lift = 1.0 if lum > 0.08 else 1.8          # near-black PBR metals read as holes in cel: lift them to a dark grey
+        out = toon("toon_auto_" + m.name, tuple(min(1.0, v * lift + 0.015) for v in col), 0.66, 0.46, rim=0.22)
+    _auto[m.name] = out; return out
+
 PAL = {"yellow": srgb((222, 170, 64)), "blue": srgb((52, 98, 178)), "gray": srgb((120, 124, 130)),
        "dark": srgb((52, 54, 60)), "window": srgb((40, 200, 255)), "planet": srgb((70, 110, 170)), "char": srgb((25, 20, 18))}
 swap = {"paint_yellow": toon("toon_yellow", PAL["yellow"], rim=0.25), "paint_blue": toon("toon_blue", PAL["blue"], rim=0.35),
@@ -78,6 +120,9 @@ for ob in sc.objects:
         if not slot.material: continue
         base = slot.material.name.rsplit(".", 1)[0] if slot.material.name.rsplit(".", 1)[-1].isdigit() else slot.material.name   # appended ships get ".001"
         if base in swap: slot.material = swap[base]
+        elif ob.name.startswith(("yellow_hero", "blue_hero")):
+            slot.material = auto_toon(slot.material)
+
 
 # --planet still: photoreal stills chosen per phase and turned to the sun inside the shader (planet_still.py)
 if H.opt(argv, "--planet", 1, "toon") == "still":
@@ -139,6 +184,17 @@ sc.render.use_freestyle = True; sc.render.line_thickness_mode = "ABSOLUTE"
 sc.render.line_thickness = float(H.opt(argv, "--line", 1, "1.4")) * sc.render.resolution_y / 1080 if False else float(H.opt(argv, "--line", 1, "1.4"))
 vl = sc.view_layers[0]; vl.use_freestyle = True; fs = vl.freestyle_settings; fs.crease_angle = 2.2  # ~126 deg: only strong folds
 for ls in list(fs.linesets): fs.linesets.remove(ls)
+# dense hulls (modelled elsewhere, 10k+ faces): crease and material-boundary lines on every greeble turned turrets
+# into black blobs. Those get the outline only; coarse spec-built hulls keep the full ink.
+fine = bpy.data.collections.get("INK_FINE") or bpy.data.collections.new("INK_FINE")
+if fine.name not in sc.collection.children: sc.collection.children.link(fine)
+for ob in list(ink.objects):
+    if ob.type == "MESH" and len(ob.data.polygons) > 10000:
+        fine.objects.link(ob); ink.objects.unlink(ob)
+lsf = fs.linesets.new("ink_fine"); lsf.select_by_collection = True; lsf.collection = fine; lsf.select_by_edge_types = True
+for k in ("select_crease", "select_material_boundary", "select_border"): setattr(lsf, k, False)
+lsf.select_silhouette = True; lsf.select_contour = True
+lsf.linestyle.color = srgb((24, 18, 16)); lsf.linestyle.thickness = 0.9
 ls = fs.linesets.new("ink"); ls.select_by_collection = True; ls.collection = ink
 ls.select_silhouette = True; ls.select_border = True; ls.select_crease = True; ls.select_contour = True
 lst = ls.linestyle; lst.color = srgb((20, 16, 14)); lst.thickness = 1.0
