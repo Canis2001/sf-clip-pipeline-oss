@@ -3,165 +3,244 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SFクリップ ハーネス</title>
+<title>SF Clip</title>
 <style>
+  /* Design: a light "plotting table" console. Porcelain ground with a faint dot grid (the paper the trajectories are
+     drawn on), one ultramarine for anything that moves the work forward, status lamps for state. The memorable thing is
+     the run trajectory: each production run is drawn as a flight path through its stages. */
   :root {
-    --bg:#eef2f8; --surface:#ffffff; --ink:#0d1a2d; --sub:#5b6b82; --hair:#dbe2ec; --hair2:#c7d2e2;
-    --blue:#2747ff; --blue-soft:#e6eaff; --teal:#00a896; --teal-soft:#dcf5f1; --warn:#b4561d; --warn-soft:#fbeee4; --err:#c2253f;
-    --f-latin:"Bahnschrift", "DIN Alternate", "Barlow", "Segoe UI";
-    --f-jp:"BIZ UDPGothic", "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif;
-    --r:14px;
+    --ground:#f2f4f7; --paper:#ffffff; --ink:#172033; --slate:#5e6b80; --mist:#8b97aa; --hair:#e1e6ee; --hair2:#cfd6e2;
+    --ultra:#3341f0; --ultra-2:#5c68ff; --ultra-wash:#eceeff; --lamp:#12a38a; --lamp-wash:#e2f6f1;
+    --amber:#c27a12; --amber-wash:#fbf1e1; --rose:#d23b5a; --rose-wash:#fde9ee;
+    --latin:"Bahnschrift", "Barlow", "Segoe UI Variable Display", "Segoe UI", system-ui;
+    --jp:"BIZ UDPGothic", "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif;
+    --mono:"Cascadia Mono", "Consolas", ui-monospace, monospace;
+    --lift:0 1px 0 rgba(23,32,51,.04), 0 8px 24px -16px rgba(23,32,51,.25);
   }
   * { box-sizing:border-box; }
-  html, body { margin:0; min-height:100%; }
-  body { background:var(--bg); color:var(--ink); font:14.5px/1.6 var(--f-latin), var(--f-jp); -webkit-font-smoothing:antialiased; }
+  html, body { margin:0; height:100%; }
+  body { background:var(--ground); color:var(--ink); font:14.5px/1.62 var(--latin), var(--jp); -webkit-font-smoothing:antialiased; font-variant-numeric:tabular-nums; }
   button, input, textarea, select { font:inherit; color:inherit; }
-  :focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
-  a { color:var(--blue); }
+  :focus-visible { outline:2px solid var(--ultra); outline-offset:2px; border-radius:6px; }
+  a { color:var(--ultra); text-underline-offset:3px; }
+  [hidden] { display:none !important; }
 
-  .app { display:grid; grid-template-columns:232px minmax(0,1fr); min-height:100vh; }
-  nav { padding:22px 14px; border-right:1px solid var(--hair); background:rgba(255,255,255,.55); backdrop-filter:blur(8px); position:sticky; top:0; height:100vh; }
-  .brand { display:flex; align-items:center; gap:10px; margin:0 8px 26px; }
-  .mark { width:28px; height:28px; border-radius:9px; background:linear-gradient(135deg, var(--blue), var(--teal)); }
-  .brand b { font-weight:600; letter-spacing:.02em; }
-  .brand small { display:block; color:var(--sub); font-size:11.5px; font-weight:400; }
-  nav button { display:flex; align-items:center; gap:10px; width:100%; border:0; background:none; padding:9px 12px; border-radius:10px; cursor:pointer; color:var(--sub); text-align:left; }
-  nav button:hover { background:#fff; color:var(--ink); }
-  nav button.on { background:#fff; color:var(--ink); box-shadow:0 1px 2px rgba(13,26,45,.06), 0 0 0 1px var(--hair); font-weight:600; }
-  nav .dot { width:8px; height:8px; border-radius:50%; background:var(--hair2); margin-left:auto; }
-  nav .dot.ok { background:var(--teal); } nav .dot.warn { background:var(--warn); }
-  nav .foot { position:absolute; bottom:18px; left:22px; right:22px; color:var(--sub); font-size:11.5px; }
+  .shell { display:grid; grid-template-columns:84px minmax(0,1fr); min-height:100vh; }
+  .rail { position:sticky; top:0; height:100vh; display:flex; flex-direction:column; align-items:center; gap:6px; padding:18px 0; background:var(--paper); border-right:1px solid var(--hair); z-index:2; }
+  .logo { width:36px; height:36px; margin-bottom:18px; }
+  .rail button { position:relative; width:64px; border:0; background:none; border-radius:14px; padding:9px 0 7px; cursor:pointer; color:var(--mist); display:grid; justify-items:center; gap:3px; font-size:11px; }
+  .rail button svg { width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+  .rail button:hover { color:var(--ink); background:var(--ground); }
+  .rail button[aria-current="page"] { color:var(--ultra); background:var(--ultra-wash); font-weight:600; }
+  .rail .badge { position:absolute; top:6px; right:12px; width:8px; height:8px; border-radius:50%; background:var(--amber); box-shadow:0 0 0 2px var(--paper); }
+  .rail .grow { flex:1; }
+  .rail .lock { color:var(--mist); font-size:10px; text-align:center; line-height:1.35; padding:0 8px; }
 
-  main { padding:30px clamp(18px, 4vw, 56px) 80px; max-width:1180px; width:100%; }
-  h1 { font-size:26px; margin:0 0 4px; letter-spacing:.01em; }
-  .lead { color:var(--sub); margin:0 0 24px; max-width:70ch; }
-  section[hidden] { display:none; }
+  main { position:relative; padding:34px clamp(20px, 4.5vw, 64px) 96px;
+    background-image:radial-gradient(circle at 1px 1px, rgba(51,65,240,.11) 1px, transparent 0); background-size:22px 22px; }
+  .page { max-width:1120px; margin:0 auto; }
+  .head { display:flex; align-items:flex-end; gap:24px; margin-bottom:26px; flex-wrap:wrap; }
+  h1 { margin:0; font:600 30px/1.25 var(--latin), var(--jp); letter-spacing:.005em; font-stretch:semi-condensed; max-width:30ch; }
+  .head p { margin:6px 0 0; color:var(--slate); max-width:62ch; }
+  .head .meta { margin-left:auto; display:flex; gap:18px; }
+  .stat { text-align:right; }
+  .stat b { display:block; font:600 28px/1 var(--latin); font-stretch:semi-condensed; }
+  .stat span { color:var(--slate); font-size:12px; }
 
-  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(330px, 1fr)); gap:16px; }
-  .card { background:var(--surface); border:1px solid var(--hair); border-radius:var(--r); padding:18px 18px 16px; box-shadow:0 1px 2px rgba(13,26,45,.04); }
-  .card h3 { margin:0 0 2px; font-size:15.5px; display:flex; align-items:center; gap:8px; }
-  .card p { color:var(--sub); margin:4px 0 12px; font-size:13px; }
-  .pill { font-size:11.5px; padding:2px 9px; border-radius:99px; background:var(--hair); color:var(--sub); font-weight:500; margin-left:auto; white-space:nowrap; }
-  .pill.ok { background:var(--teal-soft); color:#00745f; } .pill.warn { background:var(--warn-soft); color:var(--warn); } .pill.err { background:#fde7eb; color:var(--err); }
-  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:8px 0; }
-  .row label { font-size:12.5px; color:var(--sub); min-width:72px; }
-  input[type=password], input[type=text], select, textarea { border:1px solid var(--hair2); background:#fff; border-radius:10px; padding:7px 10px; min-width:0; }
-  input[type=password], input[type=text] { flex:1; }
-  select { flex:1; max-width:100%; }
-  textarea { width:100%; min-height:84px; resize:vertical; }
-  .btn { border:0; border-radius:99px; padding:7px 15px; background:var(--ink); color:#fff; cursor:pointer; font-weight:500; white-space:nowrap; }
-  .btn.blue { background:var(--blue); } .btn.ghost { background:#fff; color:var(--ink); box-shadow:0 0 0 1px var(--hair2) inset; }
-  .btn.danger { background:#fff; color:var(--err); box-shadow:0 0 0 1px #f0b9c3 inset; }
-  .btn:disabled { opacity:.45; cursor:default; }
-  .say { font-size:12.5px; color:var(--sub); min-height:1.2em; margin-top:6px; }
-  .say.ok { color:#00745f; } .say.err { color:var(--err); }
+  .btn { border:0; border-radius:10px; padding:8px 16px; background:var(--ultra); color:#fff; cursor:pointer; font-weight:600; white-space:nowrap; transition:background .12s; }
+  .btn:hover { background:var(--ultra-2); }
+  .btn.quiet { background:var(--paper); color:var(--ink); box-shadow:inset 0 0 0 1px var(--hair2); font-weight:500; }
+  .btn.quiet:hover { box-shadow:inset 0 0 0 1px var(--ultra); color:var(--ultra); }
+  .btn.stop { background:var(--paper); color:var(--rose); box-shadow:inset 0 0 0 1px #efbfca; }
+  .btn.stop:hover { background:var(--rose-wash); }
+  .btn:disabled { opacity:.4; cursor:default; }
+  input[type=password], input[type=text], select, textarea { border:1px solid var(--hair2); background:var(--paper); border-radius:10px; padding:8px 11px; min-width:0; }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--ultra); box-shadow:0 0 0 3px var(--ultra-wash); }
 
-  .grants { border-top:1px dashed var(--hair); margin-top:12px; padding-top:10px; }
-  .sw { display:flex; align-items:center; gap:10px; margin:6px 0; font-size:13px; }
-  .sw span { flex:1; }
-  .toggle { position:relative; width:38px; height:22px; border-radius:99px; background:var(--hair2); border:0; cursor:pointer; transition:background .15s; flex:none; }
-  .toggle::after { content:""; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:left .15s; box-shadow:0 1px 2px rgba(0,0,0,.2); }
-  .toggle.on { background:var(--teal); } .toggle.on::after { left:19px; }
+  .lamp { width:9px; height:9px; border-radius:50%; background:var(--hair2); flex:none; display:inline-block; }
+  .lamp.ok { background:var(--lamp); box-shadow:0 0 0 3px var(--lamp-wash); }
+  .lamp.warn { background:var(--amber); box-shadow:0 0 0 3px var(--amber-wash); }
+  .lamp.err { background:var(--rose); box-shadow:0 0 0 3px var(--rose-wash); }
 
-  .runs { display:grid; gap:10px; }
-  .run { background:#fff; border:1px solid var(--hair); border-radius:var(--r); padding:14px 16px; display:grid; grid-template-columns:1fr auto; gap:6px 14px; align-items:center; }
-  .run b { font-size:15px; }
-  .steps { display:flex; gap:4px; margin-top:4px; }
-  .steps i { font-style:normal; font-size:11.5px; padding:2px 9px; border-radius:99px; background:var(--bg); color:var(--sub); }
-  .steps i.done { background:var(--teal-soft); color:#00745f; } .steps i.now { background:var(--blue-soft); color:var(--blue); font-weight:600; }
-  .run .acts { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
-  .compose { background:#fff; border:1px solid var(--hair); border-radius:18px; padding:12px; box-shadow:0 12px 32px -18px rgba(39,71,255,.35); }
-  .compose textarea { border:0; min-height:62px; padding:6px 8px; }
-  .compose textarea:focus { outline:none; }
-  .seg { display:inline-flex; background:var(--bg); padding:3px; border-radius:99px; gap:2px; }
-  .seg button { border:0; background:none; padding:5px 13px; border-radius:99px; cursor:pointer; color:var(--sub); }
-  .seg button.on { background:#fff; color:var(--ink); box-shadow:0 1px 2px rgba(13,26,45,.08); font-weight:600; }
+  /* connections: list + detail */
+  .deck { display:grid; grid-template-columns:320px minmax(0,1fr); gap:18px; align-items:start; }
+  .services { background:var(--paper); border:1px solid var(--hair); border-radius:16px; padding:6px; box-shadow:var(--lift); }
+  .svc { display:grid; grid-template-columns:auto 1fr; gap:2px 12px; align-items:center; width:100%; border:0; background:none; text-align:left; padding:12px; border-radius:11px; cursor:pointer; }
+  .svc:hover { background:var(--ground); }
+  .svc[aria-selected="true"] { background:var(--ultra-wash); }
+  .svc b { font-weight:600; }
+  .svc small { grid-column:2; color:var(--slate); font-size:12.5px; }
+  .detail { background:var(--paper); border:1px solid var(--hair); border-radius:16px; padding:24px 26px; box-shadow:var(--lift); min-height:420px; }
+  .detail h2 { margin:0; font:600 21px/1.3 var(--latin), var(--jp); font-stretch:semi-condensed; }
+  .detail .what { color:var(--slate); margin:6px 0 20px; max-width:64ch; }
+  .field { display:grid; grid-template-columns:96px minmax(0,1fr); gap:10px 14px; align-items:center; margin:12px 0; }
+  .field > label { color:var(--slate); font-size:13px; }
+  .inline { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .inline input { flex:1 1 240px; }
+  .result { margin-top:10px; padding:10px 12px; border-radius:10px; background:var(--ground); color:var(--slate); font-size:13px; display:none; }
+  .result.show { display:block; } .result.ok { background:var(--lamp-wash); color:#0b6e5d; } .result.err { background:var(--rose-wash); color:#9b1d38; }
+  .perm, .models { margin-top:22px; border-top:1px solid var(--hair); padding-top:16px; }
+  .perm h3, .models h3 { margin:0 0 8px; font-size:14px; }
+  .perm p { margin:0 0 10px; color:var(--slate); font-size:12.5px; }
+  .switch { display:flex; align-items:center; gap:12px; padding:9px 0; }
+  .switch span { flex:1; }
+  .switch em { font-style:normal; font-size:12px; color:var(--slate); }
+  .toggle { position:relative; width:42px; height:24px; border-radius:99px; background:var(--hair2); border:0; cursor:pointer; transition:background .15s; flex:none; }
+  .toggle::after { content:""; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#fff; transition:left .15s; box-shadow:0 1px 3px rgba(23,32,51,.25); }
+  .toggle[aria-checked="true"] { background:var(--lamp); } .toggle[aria-checked="true"]::after { left:21px; }
+  .mounts { margin-top:28px; }
+  .mounts summary { cursor:pointer; color:var(--slate); font-size:13px; }
+  .mounts table { margin-top:10px; }
 
-  .tasks { display:grid; gap:10px; margin-top:16px; }
-  .task { background:#fff; border:1px solid var(--hair); border-radius:12px; padding:10px 14px; min-width:0; }
-  .task .h { display:flex; gap:8px; align-items:center; font-size:13.5px; }
-  .task .h small { color:var(--sub); margin-left:auto; }
-  .task pre { margin:8px 0 0; max-height:160px; overflow:auto; background:var(--bg); padding:8px 10px; border-radius:8px; font:11.5px/1.45 ui-monospace, Consolas, monospace; white-space:pre-wrap; }
-  .task img, .task video { max-width:100%; border-radius:10px; margin-top:8px; display:block; }
-  .spin { width:10px; height:10px; border-radius:50%; border:2px solid var(--blue); border-right-color:transparent; animation:sp .8s linear infinite; }
+  /* production */
+  .compose { background:var(--paper); border:1px solid var(--hair); border-radius:18px; padding:16px 16px 12px; box-shadow:0 1px 0 rgba(23,32,51,.04), 0 22px 46px -30px rgba(51,65,240,.55); }
+  .compose textarea { width:100%; border:0; padding:4px 6px; min-height:60px; resize:vertical; font-size:16px; background:none; }
+  .compose textarea:focus { box-shadow:none; }
+  .compose .bar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; border-top:1px solid var(--hair); padding-top:10px; margin-top:6px; }
+  .compose .bar input { max-width:220px; padding:6px 10px; }
+  .compose .hint { color:var(--mist); font-size:12.5px; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin:12px 2px 0; }
+  .chip { border:1px solid var(--hair2); background:var(--paper); border-radius:99px; padding:5px 13px; font-size:13px; cursor:pointer; color:var(--slate); }
+  .chip:hover { color:var(--ultra); border-color:var(--ultra); }
+
+  .cols { display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:22px; margin-top:30px; align-items:start; }
+  .cols h2, .rt h2 { font:600 15px/1.4 var(--latin), var(--jp); margin:0 0 12px; }
+  .run { background:var(--paper); border:1px solid var(--hair); border-radius:16px; padding:16px 18px 14px; margin-bottom:12px; box-shadow:var(--lift); }
+  .run .top { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  .run .top b { font-size:16px; }
+  .run .top span { color:var(--slate); font-size:12.5px; }
+  .run .top .acts { margin-left:auto; display:flex; gap:6px; flex-wrap:wrap; }
+  .path { display:block; width:100%; height:70px; margin:10px 0 0; overflow:visible; }
+  .path .lane { stroke:var(--hair2); stroke-width:2; stroke-dasharray:2 6; fill:none; stroke-linecap:round; }
+  .path .flown { stroke:var(--ultra); stroke-width:2.5; fill:none; stroke-linecap:round; }
+  .path .node { fill:var(--paper); stroke:var(--hair2); stroke-width:2; }
+  .path .node.done { fill:var(--ultra); stroke:var(--ultra); }
+  .path .node.now { fill:var(--paper); stroke:var(--ultra); stroke-width:3; }
+  .path .halo { fill:none; stroke:var(--ultra); stroke-width:1.5; transform-box:fill-box; transform-origin:center; animation:halo 1.8s ease-out infinite; }
+  .path text { font-size:12px; fill:var(--slate); text-anchor:middle; }
+  .path text.now { fill:var(--ultra); font-weight:600; }
+  @keyframes halo { from { transform:scale(.6); opacity:.55; } to { transform:scale(2.1); opacity:0; } }
+  .empty { border:1.5px dashed var(--hair2); border-radius:16px; padding:26px; color:var(--slate); text-align:center; background:rgba(255,255,255,.6); }
+
+  .try { background:var(--paper); border:1px solid var(--hair); border-radius:16px; padding:14px; box-shadow:var(--lift); margin-bottom:22px; }
+  .seg { display:inline-flex; background:var(--ground); padding:3px; border-radius:10px; gap:2px; }
+  .seg button { border:0; background:none; padding:5px 14px; border-radius:8px; cursor:pointer; color:var(--slate); }
+  .seg button[aria-pressed="true"] { background:var(--paper); color:var(--ink); box-shadow:0 1px 2px rgba(23,32,51,.1); font-weight:600; }
+  .try textarea { width:100%; min-height:70px; margin:10px 0 8px; resize:vertical; }
+  .try select { width:100%; margin-top:8px; font-size:13px; }
+  .try .row { display:flex; gap:8px; align-items:center; }
+  .try .note { color:var(--slate); font-size:12px; flex:1; }
+
+  .feed { display:grid; gap:10px; }
+  .task { background:var(--paper); border:1px solid var(--hair); border-radius:14px; padding:11px 14px; min-width:0; }
+  .task .h { display:flex; gap:9px; align-items:center; font-size:13.5px; }
+  .task .h b { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .task .h small { color:var(--mist); margin-left:auto; white-space:nowrap; }
+  .task pre { margin:8px 0 0; max-height:150px; overflow:auto; background:var(--ground); padding:8px 10px; border-radius:8px; font:11.5px/1.5 var(--mono); white-space:pre-wrap; word-break:break-word; }
+  .task img, .task video { width:100%; border-radius:10px; margin-top:8px; display:block; background:var(--ground); }
+  .task p { margin:6px 0 0; color:var(--slate); font-size:13px; }
+  .spin { width:9px; height:9px; border-radius:50%; border:2px solid var(--ultra); border-right-color:transparent; animation:sp .8s linear infinite; flex:none; }
   @keyframes sp { to { transform:rotate(360deg); } }
-  table { width:100%; border-collapse:collapse; font-size:13px; background:#fff; border-radius:var(--r); overflow:hidden; border:1px solid var(--hair); }
-  td, th { padding:8px 12px; border-bottom:1px solid var(--hair); text-align:left; }
-  th { color:var(--sub); font-weight:500; background:#f7f9fc; }
-  .muted { color:var(--sub); }
-  h2 { font-size:15px; margin:26px 0 10px; }
-  .toast { position:fixed; bottom:20px; right:20px; background:var(--ink); color:#fff; padding:10px 16px; border-radius:12px; font-size:13px; opacity:0; transition:opacity .2s; pointer-events:none; max-width:420px; }
-  .toast.show { opacity:1; } .toast.err { background:var(--err); }
+
+  /* runtimes */
+  .gauge { display:grid; grid-template-columns:auto minmax(0,1fr); gap:28px; align-items:center; background:var(--paper); border:1px solid var(--hair); border-radius:18px; padding:24px 28px; box-shadow:var(--lift); }
+  .gauge .n { font:600 76px/0.9 var(--latin); font-stretch:semi-condensed; min-width:1ch; }
+  .gauge .n.hot { color:var(--amber); }
+  .gauge p { margin:4px 0 14px; color:var(--slate); max-width:56ch; }
+  .rt { margin-top:28px; }
+  table { width:100%; border-collapse:separate; border-spacing:0; font-size:13px; background:var(--paper); border:1px solid var(--hair); border-radius:14px; overflow:hidden; }
+  td, th { padding:10px 14px; border-bottom:1px solid var(--hair); text-align:left; }
+  tr:last-child td { border-bottom:0; }
+  th { color:var(--slate); font-weight:500; background:#f8f9fb; }
+  .muted { color:var(--slate); }
+  .tag { display:inline-flex; align-items:center; gap:8px; }
+
+  .toast { position:fixed; bottom:22px; left:50%; transform:translate(-50%, 12px); background:var(--ink); color:#fff; padding:10px 18px; border-radius:12px; font-size:13px; opacity:0; transition:opacity .18s, transform .18s; pointer-events:none; max-width:min(520px, 90vw); z-index:9; }
+  .toast.show { opacity:1; transform:translate(-50%, 0); } .toast.err { background:var(--rose); }
+
+  @media (max-width:980px) { .deck, .cols { grid-template-columns:1fr; } .head .meta { margin-left:0; } }
+  @media (max-width:640px) {
+    .shell { grid-template-columns:1fr; }
+    .rail { position:fixed; bottom:0; top:auto; height:auto; width:100%; flex-direction:row; justify-content:space-around; padding:6px 0; border-right:0; border-top:1px solid var(--hair); }
+    .rail .logo, .rail .grow, .rail .lock { display:none; }
+    main { padding-bottom:110px; }
+    .field, .gauge { grid-template-columns:1fr; }
+  }
+  @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
 </style>
 </head>
 <body>
-<div class="app">
-  <nav>
-    <div class="brand"><div class="mark"></div><div><b>SF Clip</b><small>制作ハーネス</small></div></div>
-    <button data-p="connect" class="on">接続と許可<span class="dot" id="dot-connect"></span></button>
-    <button data-p="make">制作</button>
-    <button data-p="runtime">ランタイム<span class="dot" id="dot-runtime"></span></button>
-    <div class="foot">127.0.0.1 だけで動きます。キーは OS の鍵置き場に入り、リポジトリには書きません。</div>
+<div class="shell">
+  <nav class="rail" aria-label="画面">
+    <svg class="logo" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#3341f0"/><path d="M8 25 C 14 25, 16 11, 28 11" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="8" cy="25" r="2.6" fill="#fff"/><circle cx="28" cy="11" r="2.6" fill="#7ff0da"/></svg>
+    <button data-p="connect"><svg viewBox="0 0 24 24"><path d="M9 7V4M15 7V4M7 7h10v4a5 5 0 0 1-10 0V7zM12 16v4"/></svg>接続<i class="badge" id="badge-connect" hidden></i></button>
+    <button data-p="make"><svg viewBox="0 0 24 24"><path d="M4 18c4 0 5-12 16-12"/><circle cx="4" cy="18" r="1.8"/><circle cx="20" cy="6" r="1.8"/></svg>制作</button>
+    <button data-p="runtime"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg>GPU<i class="badge" id="badge-runtime" hidden></i></button>
+    <span class="grow"></span>
+    <span class="lock" title="127.0.0.1 だけで待ち受けます">この PC だけ</span>
   </nav>
+
   <main>
-    <section id="p-connect">
-      <h1>接続と許可</h1>
-      <p class="lead">キーを入れて「接続テスト」を押し、使ってよいサービスの許可を入れてください。許可が入っていない間は、お金や GPU を使う呼び出しをしません。</p>
-      <div class="grid" id="cards"></div>
-      <h2>モデルの選択</h2>
-      <div class="card" id="models">
-        <p>Gemini の接続テストを通すと、このキーで使えるモデルが並びます。どの役に何を使うかを選んで保存します。</p>
-        <div class="row"><label>文章</label><select id="m-text"><option value="">（テスト後に選べます）</option></select></div>
-        <div class="row"><label>画像</label><select id="m-image"><option value="">（テスト後に選べます）</option></select></div>
-        <div class="row"><label>動画</label><select id="m-video"><option value="gemini-omni-1.1-flash">gemini-omni-1.1-flash（既定）</option></select></div>
-        <div class="row"><label>計画役</label><select id="m-planner"></select></div>
-        <div class="row"><span style="flex:1"></span><button class="btn blue" id="save-models">保存</button></div>
-        <div class="say" id="models-say"></div>
+    <section class="page" id="p-connect">
+      <div class="head"><div><h1 id="connect-title">つなぎ先を確かめています</h1>
+        <p>キーを入れて接続テストを押し、使ってよいものだけ許可してください。許可がないサービスには、お金や GPU を使う呼び出しを送りません。</p></div></div>
+      <div class="deck">
+        <div class="services" role="tablist" aria-label="サービス" id="services"></div>
+        <div class="detail" id="detail" role="tabpanel"></div>
       </div>
-      <h2>つながっている口</h2>
-      <table id="mounts"></table>
+      <details class="mounts"><summary>ハーネスにつながっている口の一覧</summary><table id="mounts"></table></details>
     </section>
 
-    <section id="p-make" hidden>
-      <h1>制作</h1>
-      <p class="lead">場面を書いて始めると、質問と点と線のラフが開きます。決めたら、分解 → ラフ描画 → ラフ確定 → 絵柄描画、の順にボタンで進めます。</p>
-      <div class="compose">
-        <textarea id="new-prompt" placeholder="例：惑星のそばで、青い小型艦が大きな黄色い艦に追われて撃たれる"></textarea>
-        <div class="row"><input type="text" id="new-name" placeholder="名前（空なら日時）" style="max-width:220px"><span style="flex:1"></span><button class="btn blue" id="new-run">ラフを始める</button></div>
+    <section class="page" id="p-make" hidden>
+      <div class="head">
+        <div><h1>どんな場面を作りますか</h1><p>書いた場面から質問とラフが出ます。軌道が決まったら、下の作品の線を右へ進めていきます。</p></div>
+        <div class="meta"><div class="stat"><b id="stat-runs">0</b><span>作品</span></div><div class="stat"><b id="stat-busy">0</b><span>実行中</span></div></div>
       </div>
-      <h2>作品</h2>
-      <div class="runs" id="runs"></div>
-      <h2>1回だけ試す</h2>
       <div class="compose">
-        <div class="row"><div class="seg" id="try-kind"><button data-k="text" class="on">文章</button><button data-k="image">画像</button><button data-k="video">動画</button></div>
-          <select id="try-mount" style="max-width:260px;margin-left:auto"></select></div>
-        <textarea id="try-prompt" placeholder="送る文"></textarea>
-        <div class="row"><span class="muted" id="try-note" style="font-size:12.5px"></span><span style="flex:1"></span><button class="btn" id="try-go">送る</button></div>
+        <textarea id="new-prompt" placeholder="例：惑星のそばで、青い小型艦が大きな黄色い艦に追われて撃たれる" aria-label="場面"></textarea>
+        <div class="bar"><input type="text" id="new-name" placeholder="作品名（空なら日時）" aria-label="作品名"><span class="hint">Enter でラフを始めます</span><span style="flex:1"></span><button class="btn" id="new-run">ラフを始める</button></div>
       </div>
-      <h2>実行中と結果</h2>
-      <div class="tasks" id="tasks"></div>
+      <div class="chips"><button class="chip">追われて、撃たれて、逃げ切る</button><button class="chip">護衛と合流して惑星を離れる</button><button class="chip">艦隊どうしの正面衝突</button></div>
+      <div class="cols">
+        <div><h2>作品</h2><div id="runs"></div></div>
+        <aside>
+          <h2>1回だけ試す</h2>
+          <div class="try">
+            <div class="seg" role="group" aria-label="種類" id="try-kind"><button data-k="text" aria-pressed="true">文章</button><button data-k="image" aria-pressed="false">画像</button><button data-k="video" aria-pressed="false">動画</button></div>
+            <select id="try-mount" aria-label="送り先"></select>
+            <textarea id="try-prompt" placeholder="送る文" aria-label="送る文"></textarea>
+            <div class="row"><span class="note" id="try-note"></span><button class="btn quiet" id="try-go">送る</button></div>
+          </div>
+          <h2>動いているもの</h2>
+          <div class="feed" id="tasks"></div>
+        </aside>
+      </div>
     </section>
 
-    <section id="p-runtime" hidden>
-      <h1>ランタイム</h1>
-      <p class="lead">ハーネスが起動した Colab GPU の記録です。使い終わったら必ず解放します（描画ジョブの終わりにも自動で止めます）。</p>
-      <div class="card">
-        <div class="row"><label>GPU</label><select id="gpu" style="max-width:140px"><option>L4</option><option>T4</option><option>A100</option><option>H100</option><option>G4</option></select>
-          <span style="flex:1"></span><button class="btn ghost" id="colab-check">状態を確かめる</button><button class="btn blue" id="colab-start">起動</button><button class="btn danger" id="colab-release">すべて解放</button></div>
-        <div class="say" id="colab-say"></div>
+    <section class="page" id="p-runtime" hidden>
+      <div class="head"><div><h1>GPU ランタイム</h1><p>ハーネスが起動した Colab の記録です。描画ジョブの終わりには自動で止めます。手で起動したものも、ここから止められます。</p></div></div>
+      <div class="gauge">
+        <div class="n" id="rt-n">0</div>
+        <div>
+          <b id="rt-title">開いたままの GPU はありません</b>
+          <p>起動すると課金が始まります。使い終わったら「すべて解放」を押してください。</p>
+          <div class="inline"><select id="gpu" aria-label="GPU" style="width:auto"><option>L4</option><option>T4</option><option>A100</option><option>H100</option><option>G4</option></select>
+            <button class="btn" id="colab-start">起動</button><button class="btn quiet" id="colab-check">状態を確かめる</button><button class="btn stop" id="colab-release">すべて解放</button></div>
+          <div class="result" id="colab-result"></div>
+        </div>
       </div>
-      <h2>開いたままのもの</h2>
-      <table id="open-rt"></table>
-      <h2>記録</h2>
-      <table id="hist-rt"></table>
+      <div class="rt"><h2>開いたままのもの</h2><table id="open-rt"></table></div>
+      <div class="rt"><h2>起動と停止の記録</h2><table id="hist-rt"></table></div>
     </section>
   </main>
 </div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 <script>
 const $ = id => document.getElementById(id);
-let O = null, tryKind = "text", models = {};
-const STAGES = [["explore","ラフ探索"],["clip","決定"],["decomposed","分解"],["locked","ラフ確定"],["finished","完成"]];
+let O = null, sel = "gemini", tryKind = "text", models = {}, tests = {}, busyRuns = new Set();
+const STAGES = [["explore","ラフ探索"],["clip","場面決定"],["decomposed","分解"],["locked","ラフ確定"],["finished","完成"]];
+const CAN = {plan:"文章", image:"画像", video:"動画", run:"実行", search:"検索"};
 
 async function api(path, body) {
   const r = await fetch(path, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {});
@@ -169,146 +248,181 @@ async function api(path, body) {
   if (!r.ok || j.error) throw new Error(j.error || r.statusText);
   return j;
 }
-function toast(t, err) { const e = $("toast"); e.textContent = t; e.className = "toast show" + (err ? " err" : ""); clearTimeout(e._t); e._t = setTimeout(() => e.className = "toast", 3200); }
+function toast(t, err) { const e = $("toast"); e.textContent = t; e.className = "toast show" + (err ? " err" : ""); clearTimeout(e._t); e._t = setTimeout(() => e.className = "toast", 3400); }
 function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
-function pillFor(st) { const s = String(st || ""); return s.startsWith("ready") ? "ok" : /not found|needs|no gateway|not allowed/.test(s) ? "warn" : ""; }
+function lampOf(st) { const s = String(st || ""); return s.startsWith("ready") ? "ok" : /not found|needs|no gateway|not allowed/.test(s) ? "warn" : ""; }
 
-document.querySelectorAll("nav button[data-p]").forEach(b => b.onclick = () => {
-  document.querySelectorAll("nav button[data-p]").forEach(x => x.classList.toggle("on", x === b));
-  document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== "p-" + b.dataset.p);
-});
-
-function renderCards() {
-  $("cards").innerHTML = O.cards.map(c => `
-    <div class="card" data-id="${c.id}">
-      <h3>${esc(c.name)}<span class="pill ${c.key ? (c.key_where ? "ok" : "warn") : ""}" id="pill-${c.id}">${c.key ? (c.key_where ? "キーあり" : "キー未設定") : "—"}</span></h3>
-      <p>${esc(c.what)}${c.get_key ? ` <a href="${c.get_key}" target="_blank" rel="noopener">開く</a>` : ""}</p>
-      ${c.key ? `<div class="row"><input type="password" id="key-${c.id}" placeholder="${c.key_where ? "保存済み（" + esc(c.key_where) + "）— 入れ直すときだけ" : "キーを貼る"}" autocomplete="off">
-        <button class="btn" data-save="${c.id}">保存</button>${c.key_where ? `<button class="btn ghost" data-del="${c.id}">消す</button>` : ""}</div>` : ""}
-      <div class="row"><button class="btn ghost" data-test="${c.id}">接続テスト</button></div>
-      <div class="say" id="say-${c.id}"></div>
-      <div class="grants">${c.grants.map(g => `<div class="sw"><span>${esc(g.label)}</span><button class="toggle ${g.allowed ? "on" : ""}" data-grant="${g.service}" aria-pressed="${g.allowed}" title="${g.allowed ? "許可しています" : "まだ許可していません"}"></button></div>`).join("")}</div>
-    </div>`).join("");
-  $("cards").querySelectorAll("[data-save]").forEach(b => b.onclick = async () => {
-    const c = O.cards.find(x => x.id === b.dataset.save), v = $("key-" + c.id).value;
-    try { const r = await api("/api/key", {name:c.key, value:v}); toast("保存しました（" + r.saved_to + "）"); await load(); test(c.id); } catch (e) { toast(e.message, 1); }
-  });
-  $("cards").querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
-    const c = O.cards.find(x => x.id === b.dataset.del);
-    try { await api("/api/key_delete", {name:c.key}); toast("キーを消しました"); load(); } catch (e) { toast(e.message, 1); }
-  });
-  $("cards").querySelectorAll("[data-test]").forEach(b => b.onclick = () => test(b.dataset.test));
-  $("cards").querySelectorAll("[data-grant]").forEach(b => b.onclick = async () => {
-    try { const on = !b.classList.contains("on"); await api("/api/grant", {service:b.dataset.grant, on}); toast(on ? "許可しました" : "許可を外しました"); load(); } catch (e) { toast(e.message, 1); }
-  });
+function go(p) {
+  if (!["connect", "make", "runtime"].includes(p)) p = "connect";
+  document.querySelectorAll(".rail button[data-p]").forEach(x => x.dataset.p === p ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current"));
+  document.querySelectorAll("main .page").forEach(s => s.hidden = s.id !== "p-" + p);
+  history.replaceState(null, "", "#" + p);
 }
+document.querySelectorAll(".rail button[data-p]").forEach(b => b.onclick = () => go(b.dataset.p));
 
+/* ---------- connections ---------- */
+function cardState(c) {
+  const t = tests[c.id];
+  if (t) return t.ok ? ["ok", "つながっています"] : ["err", "つながりません"];
+  if (c.key && !c.key_where) return ["warn", "キーがまだありません"];
+  if (c.grants.length && !c.grants.some(g => g.allowed)) return ["warn", "まだ許可していません"];
+  return ["", c.key ? "キーあり、未テスト" : "未テスト"];
+}
+function renderServices() {
+  $("services").innerHTML = O.cards.map(c => { const [l, s] = cardState(c);
+    return `<button class="svc" role="tab" aria-selected="${c.id === sel}" data-id="${c.id}"><span class="lamp ${l}"></span><b>${esc(c.name)}</b><small>${esc(s)}</small></button>`; }).join("");
+  $("services").querySelectorAll(".svc").forEach(b => b.onclick = () => { sel = b.dataset.id; renderServices(); renderDetail(); });
+  const ok = O.cards.filter(c => cardState(c)[0] === "ok").length, need = O.cards.filter(c => cardState(c)[0] === "warn").length;
+  $("connect-title").textContent = ok === O.cards.length ? "すべてつながっています" : need ? `あと ${need} つで準備が整います` : "接続テストで確かめてください";
+  $("badge-connect").hidden = !O.cards.some(c => c.id === "gemini" && !c.key_where);
+}
+function renderDetail() {
+  const c = O.cards.find(x => x.id === sel), t = tests[c.id];
+  let h = `<h2>${esc(c.name)}</h2><p class="what">${esc(c.what)}${c.get_key ? ` <a href="${c.get_key}" target="_blank" rel="noopener">${c.key ? "キーを発行する" : "説明を開く"}</a>` : ""}</p>`;
+  if (c.key) h += `<div class="field"><label for="key-in">キー</label><div class="inline"><input type="password" id="key-in" autocomplete="off" placeholder="${c.key_where ? "保存済み（" + esc(c.key_where) + "）。入れ直すときだけ貼る" : "ここに貼る"}">
+      <button class="btn" id="key-save">保存</button>${c.key_where ? `<button class="btn quiet" id="key-del">消す</button>` : ""}</div></div>`;
+  h += `<div class="field"><label>接続</label><div><button class="btn quiet" id="test-go">接続テスト</button><div class="result ${t ? "show " + (t.ok ? "ok" : "err") : ""}" id="test-out">${t ? esc(t.say) : ""}</div></div></div>`;
+  if (c.grants.length) h += `<div class="perm"><h3>許可</h3><p>入っているものだけを、ハーネスとエージェントが呼び出します。いつでも外せます。</p>${c.grants.map(g =>
+      `<div class="switch"><span>${esc(g.label)}</span><em>${g.allowed ? "許可しています" : "止めています"}</em><button class="toggle" role="switch" aria-checked="${g.allowed}" aria-label="${esc(g.label)}" data-grant="${g.service}"></button></div>`).join("")}</div>`;
+  if (c.id === "gemini") h += `<div class="models"><h3>使うモデル</h3><p class="muted" style="margin:0 0 6px;font-size:12.5px">${models.text ? "このキーで使えるモデルから選べます。" : "接続テストを通すと、このキーで使えるモデルが並びます。"}</p>
+      <div class="field"><label for="m-text">文章</label><select id="m-text"></select></div>
+      <div class="field"><label for="m-image">画像</label><select id="m-image"></select></div>
+      <div class="field"><label for="m-video">動画</label><select id="m-video"></select></div>
+      <div class="field"><label for="m-planner">計画役</label><select id="m-planner"></select></div>
+      <div class="field"><span></span><div><button class="btn" id="save-models">モデルを保存</button></div></div></div>`;
+  $("detail").innerHTML = h;
+  if ($("key-save")) $("key-save").onclick = async () => { try { const r = await api("/api/key", {name:c.key, value:$("key-in").value}); toast("キーを保存しました（" + r.saved_to + "）"); await load(); test(c.id); } catch (e) { toast(e.message, 1); } };
+  if ($("key-del")) $("key-del").onclick = async () => { try { await api("/api/key_delete", {name:c.key}); delete tests[c.id]; toast("キーを消しました"); load(); } catch (e) { toast(e.message, 1); } };
+  $("test-go").onclick = () => test(c.id);
+  $("detail").querySelectorAll("[data-grant]").forEach(b => b.onclick = async () => {
+    const on = b.getAttribute("aria-checked") !== "true";
+    try { await api("/api/grant", {service:b.dataset.grant, on}); toast(on ? "許可しました" : "許可を外しました"); load(); } catch (e) { toast(e.message, 1); } });
+  if (c.id === "gemini") { fillModels(); $("save-models").onclick = saveModels; }
+}
 async function test(id) {
-  const s = $("say-" + id); s.className = "say"; s.textContent = "確かめています…";
-  try {
-    const r = await api("/api/test", {id});
-    s.textContent = r.say; s.className = "say " + (r.ok ? "ok" : "err");
-    if (id === "gemini" && r.ok) { models = r; fillModels(); }
-  } catch (e) { s.textContent = e.message; s.className = "say err"; }
+  if (sel === id && $("test-out")) { $("test-out").className = "result show"; $("test-out").textContent = "確かめています…"; }
+  try { tests[id] = await api("/api/test", {id}); if (id === "gemini" && tests[id].ok) models = tests[id]; }
+  catch (e) { tests[id] = {ok:false, say:e.message}; }
+  renderServices(); if (sel === id) renderDetail();
 }
-
 function fillModels() {
   const cur = {}; (O.settings.mounts || []).forEach(m => cur[m.name] = m.model);
   const vid = ((O.settings.mount_opts || {}).video || {}).model || "gemini-omni-1.1-flash";
-  const fill = (sel, list, chosen, keep) => { const opts = [...new Set([...(keep || []), ...(list || []), ...(chosen ? [chosen] : [])])];
-    $(sel).innerHTML = `<option value="">（使わない）</option>` + opts.map(m => `<option ${m === chosen ? "selected" : ""}>${esc(m)}</option>`).join(""); };
+  const fill = (id, list, chosen, keep) => { const opts = [...new Set([...(keep || []), ...(list || []), ...(chosen ? [chosen] : [])])];
+    $(id).innerHTML = `<option value="">使わない</option>` + opts.map(m => `<option ${m === chosen ? "selected" : ""}>${esc(m)}</option>`).join(""); };
   fill("m-text", models.text, cur["gemini"]); fill("m-image", models.image, cur["nano-banana"]); fill("m-video", models.video, vid, ["gemini-omni-1.1-flash"]);
-  const plan = O.mounts.filter(m => m.can.includes("plan")).map(m => m.name);
+  const plan = O.mounts.filter(m => m.can.includes("plan") && m.name !== "gemini-web").map(m => m.name);
   if (!plan.includes("gemini")) plan.push("gemini");
-  $("m-planner").innerHTML = [`<option value="manual">手作業（AI Studio の Web に貼る）</option>`, ...plan.filter(n => n !== "gemini-web").map(n => `<option ${O.planner === n ? "selected" : ""}>${esc(n)}</option>`)].join("");
+  $("m-planner").innerHTML = `<option value="manual">手作業（AI Studio の Web に貼る）</option>` + plan.map(n => `<option ${O.planner === n ? "selected" : ""}>${esc(n)}</option>`).join("");
 }
-
-$("save-models").onclick = async () => {
-  const body = {text:$("m-text").value, image:$("m-image").value, video:$("m-video").value, use:{planner:$("m-planner").value}};
+async function saveModels() {
+  const body = {text:$("m-text").value, image:$("m-image").value, video:$("m-video").value, use:{planner:$("m-planner").value, video:"video"}};
   if (body.image) body.use.image = "nano-banana";
-  body.use.video = "video";
-  try { await api("/api/models", body); $("models-say").textContent = "保存しました。"; $("models-say").className = "say ok"; load(); } catch (e) { $("models-say").textContent = e.message; $("models-say").className = "say err"; }
-};
-
+  try { await api("/api/models", body); toast("モデルを保存しました"); load(); } catch (e) { toast(e.message, 1); }
+}
 function renderMounts() {
   $("mounts").innerHTML = `<tr><th>名前</th><th>種類</th><th>できること</th><th>状態</th></tr>` + O.mounts.map(m =>
-    `<tr><td><b>${esc(m.name)}</b></td><td class="muted">${esc(m.provider)}</td><td>${m.can.map(c => ({plan:"文章",image:"画像",video:"動画",run:"実行",search:"検索"}[c] || c)).join("・")}</td>
-     <td><span class="pill ${pillFor(m.status)}">${esc(m.status)}</span></td></tr>`).join("");
-  const sel = {text:"plan", image:"image", video:"video"}[tryKind];
-  $("try-mount").innerHTML = O.mounts.filter(m => m.can.includes(sel)).map(m => `<option value="${esc(m.name)}">${esc(m.name)} — ${esc(m.status).slice(0, 40)}</option>`).join("");
-  $("try-note").textContent = tryKind === "video" ? "flow-web は依頼書を出す手作業モード。video は Gemini API で作ります（許可が要ります）。" : "";
+    `<tr><td><span class="tag"><span class="lamp ${lampOf(m.status)}"></span><b>${esc(m.name)}</b></span></td><td class="muted">${esc(m.provider)}</td><td>${m.can.map(c => CAN[c] || c).join("、")}</td><td class="muted">${esc(m.status)}</td></tr>`).join("");
 }
 
+/* ---------- production ---------- */
+function pathSvg(stage, busy) {
+  const idx = Math.max(0, STAGES.findIndex(s => s[0] === stage)), W = 640, n = STAGES.length, x = i => 30 + i * (W - 60) / (n - 1);
+  const y = i => 26 - Math.sin(i / (n - 1) * Math.PI) * 12;  // a shallow arc: the run's flight path
+  const seg = k => STAGES.slice(0, k).map((_, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(i).toFixed(1)}`).join(" ");
+  const nodes = STAGES.map((s, i) => { const cls = i < idx ? "done" : i === idx ? "now" : "";
+    return `${i === idx && busy ? `<circle class="halo" cx="${x(i)}" cy="${y(i)}" r="9"/>` : ""}<circle class="node ${cls}" cx="${x(i)}" cy="${y(i)}" r="${i === idx ? 7 : 5.5}"/>` +
+      `<text x="${x(i)}" y="${y(i) + 30}" class="${i === idx ? "now" : ""}">${s[1]}</text>`; }).join("");
+  return `<svg class="path" viewBox="0 0 ${W} 70" role="img" aria-label="いま ${STAGES[idx][1]}"><path class="lane" d="${seg(n)}"/>${idx ? `<path class="flown" d="${seg(idx + 1)}"/>` : ""}${nodes}</svg>`;
+}
 function renderRuns() {
-  if (!O.runs.length) { $("runs").innerHTML = `<div class="muted">まだありません。上で場面を書いて始めてください。</div>`; return; }
+  $("stat-runs").textContent = O.runs.length;
+  if (!O.runs.length) { $("runs").innerHTML = `<div class="empty">まだ作品がありません。上に場面を書くと、最初の作品ができます。</div>`; return; }
   $("runs").innerHTML = O.runs.map(r => {
-    const idx = STAGES.findIndex(s => s[0] === r.stage);
-    const steps = STAGES.map((s, i) => `<i class="${i < idx ? "done" : i === idx ? "now" : ""}">${s[1]}</i>`).join("");
-    const act = [];
-    act.push(`<button class="btn ghost" data-run="${esc(r.name)}" data-a="explore">ラフを開く</button>`);
-    if (["clip","decomposed","locked","finished"].includes(r.stage)) act.push(`<button class="btn ghost" data-run="${esc(r.name)}" data-a="decompose">分解</button>`);
-    if (["decomposed","locked","finished"].includes(r.stage)) act.push(`<button class="btn ghost" data-run="${esc(r.name)}" data-a="rough">ラフ描画</button>`, `<button class="btn ghost" data-run="${esc(r.name)}" data-a="lock">ラフ確定</button>`);
-    if (["locked","finished"].includes(r.stage)) act.push(`<button class="btn blue" data-run="${esc(r.name)}" data-a="style">絵柄で描画</button>`);
-    if (r.final) act.push(`<a class="btn" href="/file?p=${encodeURIComponent(r.final)}" target="_blank" style="text-decoration:none">完成を見る</a>`);
-    return `<div class="run"><div><b>${esc(r.name)}</b>${r.jobs ? ` <span class="muted" style="font-size:12.5px">ジョブ ${r.done}/${r.jobs}${r.failed ? `・失敗 ${r.failed}` : ""}</span>` : ""}<div class="steps">${steps}</div></div><div class="acts">${act.join("")}</div></div>`;
+    const st = r.stage, a = [], B = (k, t, primary) => `<button class="btn ${primary ? "" : "quiet"}" data-run="${esc(r.name)}" data-a="${k}">${t}</button>`;
+    a.push(B("explore", "ラフを開く", st === "new" || st === "explore"));
+    if (st === "clip") a.push(B("decompose", "分解する", 1));
+    if (st === "decomposed") a.push(B("rough", "ラフを描く"), B("lock", "ラフを確定", 1));
+    if (st === "locked") a.push(B("rough", "ラフを描き直す"), B("style", "絵柄で描く", 1));
+    if (st === "finished") a.push(B("style", "描き直す"));
+    if (r.final) a.push(`<a class="btn" href="/file?p=${encodeURIComponent(r.final)}" target="_blank" style="text-decoration:none">完成を見る</a>`);
+    const jobs = r.jobs ? `ジョブ ${r.done}/${r.jobs}${r.failed ? `、失敗 ${r.failed}` : ""}` : "";
+    return `<article class="run"><div class="top"><b>${esc(r.name)}</b><span>${jobs}</span><div class="acts">${a.join("")}</div></div>${pathSvg(st, busyRuns.has(r.name))}</article>`;
   }).join("");
   $("runs").querySelectorAll("[data-a]").forEach(b => b.onclick = async () => {
     try {
       if (b.dataset.a === "explore") { const r = await api("/api/explore", {run:b.dataset.run}); window.open(r.url, "_blank"); return; }
-      await api("/api/step", {run:b.dataset.run, step:b.dataset.a}); toast("始めました"); pollTasks();
+      await api("/api/step", {run:b.dataset.run, step:b.dataset.a}); toast("始めました。経過は右の「動いているもの」に出ます"); pollTasks();
     } catch (e) { toast(e.message, 1); }
   });
 }
-
-$("new-run").onclick = async () => {
+async function newRun() {
   try { const r = await api("/api/run/new", {name:$("new-name").value.trim()});
-    const p = $("new-prompt").value.trim(); window.open(r.url + (p ? "#" + encodeURIComponent(p) : ""), "_blank"); load(); } catch (e) { toast(e.message, 1); }
-};
-$("try-kind").querySelectorAll("button").forEach(b => b.onclick = () => { tryKind = b.dataset.k; $("try-kind").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); renderMounts(); });
+    const p = $("new-prompt").value.trim(); window.open(r.url + (p ? "#" + encodeURIComponent(p) : ""), "_blank"); $("new-prompt").value = ""; load(); } catch (e) { toast(e.message, 1); }
+}
+$("new-run").onclick = newRun;
+$("new-prompt").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); newRun(); } };
+document.querySelectorAll(".chip").forEach(c => c.onclick = () => { $("new-prompt").value = c.textContent; $("new-prompt").focus(); });
+
+function renderTry() {
+  const cap = {text:"plan", image:"image", video:"video"}[tryKind], keep = $("try-mount").value;
+  $("try-mount").innerHTML = O.mounts.filter(m => m.can.includes(cap)).map(m => `<option value="${esc(m.name)}" ${m.name === keep ? "selected" : ""}>${esc(m.name)}（${lampOf(m.status) === "ok" ? "使えます" : "準備が要ります"}）</option>`).join("");
+  $("try-note").textContent = tryKind === "video" ? "video は Gemini API、flow-web は Flow で作る依頼書です" : tryKind === "image" ? "画像は「画像生成」の許可が要ります" : "";
+}
+$("try-kind").querySelectorAll("button").forEach(b => b.onclick = () => { tryKind = b.dataset.k; $("try-kind").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderTry(); });
 $("try-go").onclick = async () => {
-  const prompt = $("try-prompt").value.trim(); if (!prompt) return;
+  const prompt = $("try-prompt").value.trim(); if (!prompt) { $("try-prompt").focus(); return; }
   try { await api("/api/try", {kind:tryKind, prompt, mount:$("try-mount").value}); toast("送りました"); pollTasks(); } catch (e) { toast(e.message, 1); }
 };
 
-function fileUrl(p) { return "/file?p=" + encodeURIComponent(p); }
+const fileUrl = p => "/file?p=" + encodeURIComponent(p);
 async function pollTasks() {
-  const ts = await api("/api/tasks");
+  let ts = []; try { ts = await api("/api/tasks"); } catch (e) { return; }
+  const running = ts.filter(t => t.state === "running");
+  busyRuns = new Set(running.map(t => t.label.split(":")[0]));
+  $("stat-busy").textContent = running.length;
   $("tasks").innerHTML = ts.length ? ts.map(t => {
-    const run = t.state === "running", r = t.result || {};
+    const run = t.state === "running", ok = t.state === "done", r = t.result || {};
     let body = "";
-    if (r.file && /\.png$/.test(r.file)) body = `<img src="${fileUrl(r.file)}">`;
-    else if (r.file && /\.mp4$/.test(r.file)) body = `<video src="${fileUrl(r.file)}" controls></video>`;
+    if (r.file && /\.png$/i.test(r.file)) body = `<img src="${fileUrl(r.file)}" alt="">`;
+    else if (r.file && /\.mp4$/i.test(r.file)) body = `<video src="${fileUrl(r.file)}" controls muted loop></video>`;
     else if (r.text) body = `<pre>${esc(r.text)}</pre>`;
-    else if (r.manual) body = `<p class="muted" style="margin:8px 0 0">${esc(r.say)}</p>` + (r.files || []).map(f => `<a href="${fileUrl(f)}" target="_blank">${esc(f.split(/[\\/]/).pop())}</a>`).join(" ");
+    else if (r.manual) body = `<p>${esc(r.say)}</p>` + (r.files || []).map(f => `<a href="${fileUrl(f)}" target="_blank">${esc(f.split(/[\\/]/).pop())}</a>`).join(" ");
     else if (t.tail) body = `<pre>${esc(t.tail)}</pre>`;
-    return `<div class="task"><div class="h">${run ? `<span class="spin"></span>` : ""}<b>${esc(t.label)}</b><span class="pill ${t.state === "done" ? "ok" : run ? "" : "err"}" style="margin-left:0">${run ? "実行中" : t.state === "done" ? "完了" : "失敗"}</span><small>${t.secs}秒</small></div>${body}</div>`;
-  }).join("") : `<div class="muted">まだありません。</div>`;
-  if (ts.some(t => t.state === "running")) { clearTimeout(pollTasks._t); pollTasks._t = setTimeout(() => { pollTasks(); load(); }, 2500); }
+    return `<div class="task"><div class="h">${run ? `<span class="spin"></span>` : `<span class="lamp ${ok ? "ok" : "err"}"></span>`}<b>${esc(t.label)}</b><small>${run ? "実行中 " : ok ? "" : "止まりました "}${t.secs}秒</small></div>${body}</div>`;
+  }).join("") : `<div class="empty" style="padding:18px">ボタンを押すと、ここに経過と結果が出ます。</div>`;
+  if (O) renderRuns();
+  clearTimeout(pollTasks._t);
+  if (running.length) pollTasks._t = setTimeout(() => { pollTasks(); load(true); }, 2500);
 }
 
+/* ---------- runtimes ---------- */
 function renderRuntime() {
   const open = O.open_runtimes;
-  $("open-rt").innerHTML = `<tr><th>セッション</th><th>GPU</th><th>起動</th><th></th></tr>` + (open.length ? open.map(r =>
-    `<tr><td><b>${esc(r.session)}</b></td><td>${esc(r.gpu || "")}</td><td class="muted">${esc(r.t)}</td><td><button class="btn danger" data-stop="${esc(r.session)}">停止</button></td></tr>`).join("")
-    : `<tr><td colspan="4" class="muted">開いたままのランタイムはありません。</td></tr>`);
+  $("rt-n").textContent = open.length; $("rt-n").className = "n" + (open.length ? " hot" : "");
+  $("rt-title").textContent = open.length ? `${open.length} 台の GPU が開いたままです` : "開いたままの GPU はありません";
+  $("badge-runtime").hidden = !open.length;
+  $("open-rt").innerHTML = `<tr><th>セッション</th><th>GPU</th><th>起動した時刻</th><th></th></tr>` + (open.length ? open.map(r =>
+    `<tr><td><span class="tag"><span class="lamp warn"></span><b>${esc(r.session)}</b></span></td><td>${esc(r.gpu || "")}</td><td class="muted">${esc(String(r.t).replace("T", " "))}</td><td style="text-align:right"><button class="btn stop" data-stop="${esc(r.session)}">停止</button></td></tr>`).join("")
+    : `<tr><td colspan="4" class="muted">ありません。</td></tr>`);
   $("hist-rt").innerHTML = `<tr><th>時刻</th><th>操作</th><th>セッション</th><th>GPU</th></tr>` + (O.runtime_history.length ? O.runtime_history.map(r =>
-    `<tr><td class="muted">${esc(r.t)}</td><td>${r.action === "start" ? "起動" : "停止"}</td><td>${esc(r.session)}</td><td>${esc(r.gpu || "")}</td></tr>`).join("")
-    : `<tr><td colspan="4" class="muted">記録はまだありません。</td></tr>`);
-  $("open-rt").querySelectorAll("[data-stop]").forEach(b => b.onclick = async () => { await api("/api/colab/stop", {session:b.dataset.stop}); toast("停止しています"); pollTasks(); });
-  $("dot-runtime").className = "dot" + (open.length ? " warn" : "");
-  $("gpu").value = O.colab_gpu || "L4";
+    `<tr><td class="muted">${esc(String(r.t).replace("T", " "))}</td><td><span class="tag"><span class="lamp ${r.action === "start" ? "warn" : "ok"}"></span>${r.action === "start" ? "起動" : "停止"}</span></td><td>${esc(r.session)}</td><td>${esc(r.gpu || "")}</td></tr>`).join("")
+    : `<tr><td colspan="4" class="muted">まだ記録がありません。</td></tr>`);
+  $("open-rt").querySelectorAll("[data-stop]").forEach(b => b.onclick = async () => { try { await api("/api/colab/stop", {session:b.dataset.stop}); toast("停止しています"); pollTasks(); } catch (e) { toast(e.message, 1); } });
+  if (!$("gpu")._set) { $("gpu").value = O.colab_gpu || "L4"; $("gpu")._set = 1; }
 }
-$("colab-check").onclick = async () => { $("colab-say").textContent = "確かめています…"; try { const r = await api("/api/test", {id:"colab"}); $("colab-say").textContent = r.say + (r.sessions && r.sessions.length ? "（動いているもの: " + r.sessions.join(", ") + "）" : ""); $("colab-say").className = "say " + (r.ok ? "ok" : "err"); } catch (e) { $("colab-say").textContent = e.message; } };
-$("colab-start").onclick = async () => { try { await api("/api/colab/start", {gpu:$("gpu").value}); toast("起動を始めました（制作 → 実行中 に出ます）"); pollTasks(); } catch (e) { toast(e.message, 1); } };
-$("colab-release").onclick = async () => { try { await api("/api/colab/release_all", {}); toast("解放しています"); pollTasks(); } catch (e) { toast(e.message, 1); } };
+function showColab(r) { const e = $("colab-result"); e.className = "result show " + (r.ok ? "ok" : "err"); e.textContent = r.say + (r.sessions && r.sessions.length ? "（動いているもの: " + r.sessions.join("、") + "）" : ""); }
+$("colab-check").onclick = async () => { $("colab-result").className = "result show"; $("colab-result").textContent = "確かめています…"; try { showColab(await api("/api/test", {id:"colab"})); } catch (e) { showColab({ok:false, say:e.message}); } };
+$("colab-start").onclick = async () => { try { await api("/api/colab/start", {gpu:$("gpu").value}); toast("起動を始めました。経過は制作の「動いているもの」に出ます"); pollTasks(); } catch (e) { toast(e.message, 1); } };
+$("colab-release").onclick = async () => { try { await api("/api/colab/release_all", {}); toast("すべて解放しています"); pollTasks(); } catch (e) { toast(e.message, 1); } };
 
-async function load() {
+async function load(quiet) {
   try { O = await api("/api/overview"); } catch (e) { toast(e.message, 1); return; }
-  renderCards(); renderMounts(); renderRuns(); renderRuntime(); fillModels();
-  const missing = O.cards.some(c => c.key === "gemini" && !c.key_where);
-  $("dot-connect").className = "dot " + (missing ? "warn" : "ok");
+  renderServices(); if (!quiet) renderDetail(); renderMounts(); renderRuns(); renderTry(); renderRuntime();
 }
-load(); pollTasks();
+go((location.hash || "#connect").slice(1));
+addEventListener("hashchange", () => go(location.hash.slice(1)));
+load().then(pollTasks);
 </script>
 </body>
 </html>
