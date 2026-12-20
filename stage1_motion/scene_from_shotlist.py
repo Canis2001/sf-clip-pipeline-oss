@@ -134,7 +134,7 @@ _em.inputs["Color"].default_value = (1.0, 0.85, 0.55, 1); _em.inputs["Strength"]
 _mo = next(n for n in _en if n.type == "OUTPUT_MATERIAL"); _mz.node_tree.links.new(_em.outputs[0], _mo.inputs["Surface"])
 muzzles = []
 for k, f in enumerate(SL.get("fire", [])):
-    r = SL["actors"][f["from"]]["size"] * 0.035
+    r = SL["actors"][f["from"]]["size"] * 0.012  # = harness/poses.py MUZZLE_R
     bpy.ops.mesh.primitive_ico_sphere_add(radius=r, subdivisions=2); m_ = bpy.context.object; m_.name = f"spark_muzzle_{k}"
     m_.data.materials.append(_mz); muzzles.append((m_, f))
 
@@ -205,7 +205,8 @@ for fi in range(N):
             ob.rotation_quaternion = orient(n, t); ob.keyframe_insert("rotation_quaternion", frame=fr)
     for b, f in beams:  # a beam is a stretched cylinder from the shooter's bow to the (aim point + miss)
         on = f["t"] <= t < f["t"] + f.get("dur", 0.35)
-        src = pos(f["from"], t) + vel(f["from"], t).normalized() * SL["actors"][f["from"]]["size"] * 0.75
+        tu = PS["frames"][fi]["turrets"].get(f"{f['from']}#{beams.index((b, f))}") if PS is not None and fi < len(PS["frames"]) else None
+        src = Vector(tu["muzzle"]) if tu else pos(f["from"], t) + vel(f["from"], t).normalized() * SL["actors"][f["from"]]["size"] * 0.26
         dst = pos(f["to"], t) + Vector(f.get("miss", (0, 0, 0)))
         d = dst - src
         b.location = src + d / 2; b.rotation_quaternion = d.to_track_quat("Z", "Y")
@@ -214,7 +215,8 @@ for fi in range(N):
     for m_, f in muzzles:
         age = (t - f["t"]) * FPS
         on = 0 <= age < 4
-        m_.location = pos(f["from"], t) + vel(f["from"], t).normalized() * SL["actors"][f["from"]]["size"] * 0.75
+        tu = PS["frames"][fi]["turrets"].get(f"{f['from']}#{muzzles.index((m_, f))}") if PS is not None and fi < len(PS["frames"]) else None
+        m_.location = Vector(tu["muzzle"]) if tu else pos(f["from"], t) + vel(f["from"], t).normalized() * SL["actors"][f["from"]]["size"] * 0.26
         s_ = (1.6 - 0.3 * age) if on else 0.001
         m_.scale = (s_, s_, s_); m_.hide_render = not on
         for path in ("location", "scale", "hide_render"): m_.keyframe_insert(path, frame=fr)

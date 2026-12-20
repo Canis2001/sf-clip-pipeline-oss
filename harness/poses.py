@@ -47,6 +47,14 @@ ROLL_MAX = 60.0         # deg a hull heels to bring its guns to bear
 ROLL_RATE = 35.0        # deg/s
 ROLL_EASE_S = 0.6
 ARC_MARGIN = 4.0
+# Guns and beams, in fractions of the firing ship's length (2026-12-20, "the laser and the ship are out of scale":
+# the beam was 3 % of the hull wide plus a 1.8x glow sheath, and started 0.75 lengths ahead of the centre with a
+# 36 m flash ball - a bar as thick as the hull, floating in front of it). The gun is a fore turret on the deck.
+GUN_FWD = 0.26           # muzzle ahead of the ship's centre
+GUN_UP = 0.07            # muzzle above the centre line (the deck turret)
+BEAM_R = 0.005           # beam core radius (a 320 m ship: 1.6 m; with the sheath ~6 m across)
+BEAM_R_RANGE = (0.002, 0.010)
+MUZZLE_R = 0.012         # muzzle flash radius at its peak
 
 
 def _len(a):
@@ -246,12 +254,17 @@ def bake(sl, fps=None, W=960, H=540):
         for k, e in enumerate(fires):
             if not (e["t"] <= t < e["t"] + e.get("dur", 0.35)) or e["from"] not in bows:
                 continue
-            src, dst = P[e["from"]][i], add(P[e["to"]][i], e.get("miss", [0, 0, 0]))
+            sz = sl["actors"][e["from"]].get("size", 100)
+            fb, ub = bows[e["from"]][i], ups[e["from"]][i]
+            src = add(P[e["from"]][i], add([v * GUN_FWD * sz for v in fb], [v * GUN_UP * sz for v in ub]))
+            dst = add(P[e["to"]][i], e.get("miss", [0, 0, 0]))
             aim = norm(sub(dst, src))
             elev = 90 - _ang(aim, ups[e["from"]][i])
             fr["turrets"][f"{e['from']}#{k}"] = {"ship": e["from"], "target": e["to"], "aim": [round(v, 5) for v in aim],
                                                  "elev_deg": round(elev, 1), "bearing_deg": round(_ang(aim, bows[e["from"]][i]), 1),
-                                                 "in_arc": elev >= ARC_MIN_ELEV}
+                                                 "in_arc": elev >= ARC_MIN_ELEV,
+                                                 "muzzle": [round(v, 3) for v in src], "beam_r": round(BEAM_R * sz, 3),
+                                                 "muzzle_r": round(MUZZLE_R * sz, 3)}
         for a in ships:
             q = project(cams[i]["pos"], cams[i]["look_at"], cams[i]["lens"], P[a][i], W, H)
             if q and -0.25 * W <= q[0] <= 1.25 * W and -0.25 * H <= q[1] <= 1.25 * H:
@@ -309,6 +322,16 @@ def check(sl, ps):
             cw = (d, fr[i]["f"])
     res("camera_flip", "stop", cw[0] <= CAM_FLIP_DEG, f"camera turns {cw[0]:.1f} deg in one frame at f{cw[1]} (limit {CAM_FLIP_DEG})")
     res("camera_upright", "warn", upr > 0.0, f"lowest camera up.z {upr:.2f}")
+    # beam scale: width against the gun's ship, and the muzzle on the hull
+    rs = [(float(e.get("width", 0)) / max(sl["actors"].get(e["from"], {}).get("size", 1), 1), e) for e in sl.get("fire", [])]
+    off = [(r, e) for r, e in rs if not BEAM_R_RANGE[0] <= r <= BEAM_R_RANGE[1]]
+    res("beam_scale", "stop", not off, (f"{len(off)} beams out of scale, e.g. {off[0][1]['from']} t{off[0][1]['t']} width "
+        f"{off[0][0] * 100:.1f}% of the hull (allowed {BEAM_R_RANGE[0] * 100:.1f}-{BEAM_R_RANGE[1] * 100:.1f}%)") if off
+        else f"{len(rs)} beams {BEAM_R_RANGE[0] * 100:.1f}-{BEAM_R_RANGE[1] * 100:.1f}% of their ship's length wide")
+    far = [(k, f["f"]) for f in fr for k, x in f["turrets"].items()
+           if _len(sub(x["muzzle"], f["actors"][x["ship"]]["pos"])) > 0.5 * sl["actors"][x["ship"]].get("size", 100)]
+    res("muzzle_on_hull", "stop", not far, f"{len(far)} firing frames with the muzzle off the hull, e.g. {far[0]}" if far
+        else "every shot leaves from a turret on its ship")
     # turrets
     bad = [(k, x["elev_deg"], f["f"]) for f in fr for k, x in f["turrets"].items() if not x["in_arc"]]
     res("turret_arc", "stop", not bad, (f"{len(bad)} firing frames below the deck line, e.g. {bad[0][0]} {bad[0][1]} deg at f{bad[0][2]}"
@@ -403,9 +426,24 @@ def repair_fire(sl, ps, W=960, H=540, notes=None):
     return sl, ps
 
 
+def scale_beams(sl, notes=None):
+    """Every beam's width from its gun's ship (BEAM_R x length): the plan never carries a free-hand width."""
+    import copy
+    sl = copy.deepcopy(sl)
+    for e in sl.get("fire", []):
+        sz = sl["actors"].get(e.get("from"), {}).get("size")
+        if sz:
+            w = round(BEAM_R * sz, 2)
+            if abs(float(e.get("width", 0)) - w) > 0.01 and notes is not None:
+                notes.append(f"beam {e['from']}->{e['to']} t{e['t']}: width {e.get('width')} -> {w} m ({BEAM_R:.3f} x {sz:.0f} m)")
+            e["width"] = w
+    return sl
+
+
 def write(run, sid, sl, W=960, H=540, notes=None):
     """Bake, repair what can be repaired in the plan (fire timing), check, write. Returns the pose sheet; the
     possibly repaired shot list is ps["shotlist"] (the caller saves it, so Blender and the sketch agree)."""
+    sl = scale_beams(sl, notes)
     ps = bake(sl, W=W, H=H)
     sl, ps = repair_fire(sl, ps, W, H, notes)
     ps["shotlist"] = sl
