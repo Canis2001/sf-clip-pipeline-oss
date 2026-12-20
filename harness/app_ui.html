@@ -238,7 +238,7 @@
 
 <script>
 const $ = id => document.getElementById(id);
-let O = null, sel = "gemini", tryKind = "text", models = {}, tests = {}, busyRuns = new Set();
+let O = null, sel = "web", tryKind = "text", models = {}, tests = {}, busyRuns = new Set();
 const STAGES = [["explore","ラフ探索"],["clip","場面決定"],["decomposed","分解"],["locked","ラフ確定"],["finished","完成"]];
 const CAN = {plan:"文章", image:"画像", video:"動画", run:"実行", search:"検索"};
 
@@ -264,7 +264,7 @@ document.querySelectorAll(".rail button[data-p]").forEach(b => b.onclick = () =>
 function cardState(c) {
   const t = tests[c.id];
   if (t) return t.ok ? ["ok", "つながっています"] : ["err", "つながりません"];
-  if (c.key && !c.key_where) return ["warn", "キーがまだありません"];
+  if (c.key && !c.key_where) return c.optional ? ["", "キーなし（任意）"] : ["warn", "キーがまだありません"];
   if (c.grants.length && !c.grants.some(g => g.allowed)) return ["warn", "まだ許可していません"];
   return ["", c.key ? "キーあり、未テスト" : "未テスト"];
 }
@@ -274,7 +274,7 @@ function renderServices() {
   $("services").querySelectorAll(".svc").forEach(b => b.onclick = () => { sel = b.dataset.id; renderServices(); renderDetail(); });
   const ok = O.cards.filter(c => cardState(c)[0] === "ok").length, need = O.cards.filter(c => cardState(c)[0] === "warn").length;
   $("connect-title").textContent = ok === O.cards.length ? "すべてつながっています" : need ? `あと ${need} つで準備が整います` : "接続テストで確かめてください";
-  $("badge-connect").hidden = !O.cards.some(c => c.id === "gemini" && !c.key_where);
+  $("badge-connect").hidden = !O.cards.some(c => cardState(c)[0] === "err");
 }
 function renderDetail() {
   const c = O.cards.find(x => x.id === sel), t = tests[c.id];
@@ -284,6 +284,9 @@ function renderDetail() {
   h += `<div class="field"><label>接続</label><div><button class="btn quiet" id="test-go">接続テスト</button><div class="result ${t ? "show " + (t.ok ? "ok" : "err") : ""}" id="test-out">${t ? esc(t.say) : ""}</div></div></div>`;
   if (c.grants.length) h += `<div class="perm"><h3>許可</h3><p>入っているものだけを、ハーネスとエージェントが呼び出します。いつでも外せます。</p>${c.grants.map(g =>
       `<div class="switch"><span>${esc(g.label)}</span><em>${g.allowed ? "許可しています" : "止めています"}</em><button class="toggle" role="switch" aria-checked="${g.allowed}" aria-label="${esc(g.label)}" data-grant="${g.service}"></button></div>`).join("")}</div>`;
+  if (c.id === "openclaw") h += `<div class="perm"><h3>計画役</h3><p>場面の質問・ラフの案・分解の相談を、OpenClaw（Gemini Ultra の利用枠）に頼みます。</p>
+      <div class="switch"><span>計画役を OpenClaw にする</span><em>${O.planner === "openclaw" ? "OpenClaw に頼みます" : "いまは " + esc(O.planner === "manual" ? "手作業" : O.planner)}</em><button class="toggle" role="switch" aria-checked="${O.planner === "openclaw"}" aria-label="計画役を OpenClaw にする" id="use-openclaw"></button></div></div>`;
+  if (c.id === "web") h += `<div class="perm"><h3>作り方</h3><p>画像は AI Studio、動画は Flow を既定にしています。API で作るのは、Gemini API キーの画面で選んだときだけです。</p></div>`;
   if (c.id === "gemini") h += `<div class="models"><h3>使うモデル</h3><p class="muted" style="margin:0 0 6px;font-size:12.5px">${models.text ? "このキーで使えるモデルから選べます。文章は返事の速い " + esc((models.recommended || {}).text || "flash 系") + " をおすすめします。画像と動画は、無料枠のキーだと上限0で作れないモデルがあります。" : "接続テストを通すと、このキーで使えるモデルが並びます。"}</p>
       <div class="field"><label for="m-text">文章</label><select id="m-text"></select></div>
       <div class="field"><label for="m-image">画像</label><select id="m-image"></select></div>
@@ -298,6 +301,9 @@ function renderDetail() {
     const on = b.getAttribute("aria-checked") !== "true";
     try { await api("/api/grant", {service:b.dataset.grant, on}); toast(on ? "許可しました" : "許可を外しました"); load(); } catch (e) { toast(e.message, 1); } });
   if (c.id === "gemini") { fillModels(); $("save-models").onclick = saveModels; }
+  if ($("use-openclaw")) $("use-openclaw").onclick = async () => {
+    const on = O.planner !== "openclaw";
+    try { await api("/api/use", {planner: on ? "openclaw" : "manual"}); toast(on ? "計画役を OpenClaw にしました" : "計画役を手作業に戻しました"); load(); } catch (e) { toast(e.message, 1); } };
 }
 async function test(id) {
   if (sel === id && $("test-out")) { $("test-out").className = "result show"; $("test-out").textContent = "確かめています…"; }
@@ -313,11 +319,10 @@ function fillModels() {
   fill("m-text", models.text, cur["gemini"] || (models.recommended || {}).text); fill("m-image", models.image, cur["nano-banana"]); fill("m-video", models.video, vid, ["gemini-omni-1.1-flash"]);
   const plan = O.mounts.filter(m => m.can.includes("plan") && m.name !== "gemini-web").map(m => m.name);
   if (!plan.includes("gemini")) plan.push("gemini");
-  $("m-planner").innerHTML = `<option value="manual">手作業（AI Studio の Web に貼る）</option>` + plan.map(n => `<option ${O.planner === n ? "selected" : ""}>${esc(n)}</option>`).join("");
+  $("m-planner").innerHTML = `<option value="manual">手作業（AI Studio の Web に貼る）</option>` + plan.map(n => `<option value="${esc(n)}" ${O.planner === n ? "selected" : ""}>${n === "openclaw" ? "openclaw（Gemini Ultra の利用枠・おすすめ）" : esc(n)}</option>`).join("");
 }
 async function saveModels() {
-  const body = {text:$("m-text").value, image:$("m-image").value, video:$("m-video").value, use:{planner:$("m-planner").value, video:"video"}};
-  if (body.image) body.use.image = "nano-banana";
+  const body = {text:$("m-text").value, image:$("m-image").value, video:$("m-video").value, use:{planner:$("m-planner").value}};
   try { await api("/api/models", body); toast("モデルを保存しました"); load(); } catch (e) { toast(e.message, 1); }
 }
 function renderMounts() {
@@ -366,13 +371,24 @@ document.querySelectorAll(".chip").forEach(c => c.onclick = () => { $("new-promp
 
 function renderTry() {
   const cap = {text:"plan", image:"image", video:"video"}[tryKind], keep = $("try-mount").value;
-  $("try-mount").innerHTML = O.mounts.filter(m => m.can.includes(cap)).map(m => `<option value="${esc(m.name)}" ${m.name === keep ? "selected" : ""}>${esc(m.name)}（${lampOf(m.status) === "ok" ? "使えます" : "準備が要ります"}）</option>`).join("");
-  $("try-note").textContent = tryKind === "video" ? "video は Gemini API、flow-web は Flow で作る依頼書です" : tryKind === "image" ? "画像は「画像生成」の許可が要ります" : "";
+  $("try-mount").innerHTML = O.mounts.filter(m => m.can.includes(cap)).map(m => `<option value="${esc(m.name)}" ${m.name === keep ? "selected" : ""}>${esc(m.name)}（${/_web$/.test(m.provider) ? "Web・無料" : lampOf(m.status) === "ok" ? "使えます" : "準備が要ります"}）</option>`).join("");
+  $("try-note").textContent = tryKind === "video" ? "flow-web は Flow を開いて無料で作ります（video は API・課金）" : tryKind === "image" ? "nano-banana-web は AI Studio を開いて無料で作ります" : "";
 }
 $("try-kind").querySelectorAll("button").forEach(b => b.onclick = () => { tryKind = b.dataset.k; $("try-kind").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderTry(); });
+const WEB = {"nano-banana-web":1, "flow-web":1};
 $("try-go").onclick = async () => {
   const prompt = $("try-prompt").value.trim(); if (!prompt) { $("try-prompt").focus(); return; }
-  try { await api("/api/try", {kind:tryKind, prompt, mount:$("try-mount").value}); toast("送りました"); pollTasks(); } catch (e) { toast(e.message, 1); }
+  const mount = $("try-mount").value, web = O.mounts.find(m => m.name === mount && /_web$/.test(m.provider));
+  const win = web ? window.open("about:blank", "_blank") : null;  // opened in the click, so the browser allows it
+  try {
+    const r = await api("/api/try", {kind:tryKind, prompt, mount});
+    if (r.handoff) {
+      try { await navigator.clipboard.writeText(prompt); } catch (e) {}
+      if (win) win.location = r.handoff.url;
+      toast(`${r.handoff.site} を開きました。プロンプトはコピー済みです。貼って作ると、できたファイルを自動で取り込みます`);
+    } else { if (win) win.close(); toast("送りました"); }
+    pollTasks();
+  } catch (e) { if (win) win.close(); toast(e.message, 1); }
 };
 
 const fileUrl = p => "/file?p=" + encodeURIComponent(p);
@@ -388,9 +404,11 @@ async function pollTasks() {
     else if (r.file && /\.mp4$/i.test(r.file)) body = `<video src="${fileUrl(r.file)}" controls muted loop></video>`;
     else if (r.text) body = `<pre>${esc(r.text)}</pre>`;
     else if (r.manual) body = `<p>${esc(r.say)}</p>` + (r.files || []).map(f => `<a href="${fileUrl(f)}" target="_blank">${esc(f.split(/[\\/]/).pop())}</a>`).join(" ");
+    else if (t.handoff && run) body = `<p>${esc(t.handoff.how)}</p><div class="inline" style="margin-top:8px"><a class="btn quiet" href="${esc(t.handoff.url)}" target="_blank" rel="noopener" style="text-decoration:none">${esc(t.handoff.site)} を開く</a><button class="btn quiet" data-copy="${esc(t.handoff.prompt)}">プロンプトをコピー</button></div>`;
     else if (t.tail) body = `<pre>${esc(t.tail)}</pre>`;
     return `<div class="task"><div class="h">${run ? `<span class="spin"></span>` : `<span class="lamp ${ok ? "ok" : "err"}"></span>`}<b>${esc(t.label)}</b><small>${run ? "実行中 " : ok ? "" : "止まりました "}${t.secs}秒</small></div>${body}</div>`;
   }).join("") : `<div class="empty" style="padding:18px">ボタンを押すと、ここに経過と結果が出ます。</div>`;
+  $("tasks").querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast("コピーしました"); } catch (e) { toast("コピーできませんでした", 1); } });
   if (O) renderRuns();
   clearTimeout(pollTasks._t);
   if (running.length) pollTasks._t = setTimeout(() => { pollTasks(); load(true); }, 2500);

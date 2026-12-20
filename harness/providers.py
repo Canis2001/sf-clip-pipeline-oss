@@ -231,28 +231,34 @@ class GeminiVideo(GeminiAPI):
 
 
 class FlowWeb(Provider):
-    """Make the shot in Google Flow (labs.google/flow) by hand: Flow has no public API, so the harness writes the
-    request (prompt + first frame) next to the expected output and waits for the downloaded mp4 to be dropped there."""
+    """Make the shot in Google Flow (labs.google) in the person's own browser: free with their plan's credits, no API.
+    Flow has no public API, so the harness opens it with the prompt ready and picks the downloaded mp4 up itself
+    (harness/webhandoff.py)."""
     kind, caps = "flow_web", ("video",)
+    web = "video"
 
     def status(self):
-        return "ready (manual: make it in Flow, drop the mp4 where the request says)"
+        return "ready (free: opens Flow, picks the downloaded mp4 up)"
 
     def generate_video(self, prompt, out_mp4, image_png=None, **_):
-        req = os.path.splitext(out_mp4)[0] + ".flow_request.md"
-        os.makedirs(os.path.dirname(os.path.abspath(req)), exist_ok=True)
-        with open(req, "w", encoding="utf-8") as f:
-            f.write(f"# Flow request\n\n1. Open https://labs.google/flow and start a new clip.\n"
-                    f"2. {'Use this first frame: ' + os.path.abspath(image_png) if image_png else 'Text only.'}\n"
-                    f"3. Prompt:\n\n{prompt}\n\n4. Download the mp4 and save it as:\n   {os.path.abspath(out_mp4)}\n")
-        return None  # None = manual; the request file is the hand-off
+        from .webhandoff import request
+        request("video", prompt, out_mp4, image_png)
+        return None  # None = made by the person on the web; the app waits for the file
 
 
 class NanoBananaWeb(Provider):
+    """Nano Banana in AI Studio on the web (free): the harness opens it with the prompt ready and picks the image up from
+    Downloads or from the AI Studio folder Google Drive syncs (harness/webhandoff.py). No key, no billing."""
     kind, caps = "nano_banana_web", ("image",)
+    web = "image"
+
+    def status(self):
+        return "ready (free: opens AI Studio, picks the image up)"
 
     def generate_image(self, prompt, out_png, guide_png=None):
-        return None  # the request file is written; the person renders in AI Studio Web and tools/aistudio_extract.py pulls it back
+        from .webhandoff import request
+        request("image", prompt, out_png, guide_png)
+        return None
 
 
 class OpenClaw(Provider):
@@ -408,7 +414,8 @@ BUILTIN = {c.kind: c for c in (ManualText, GeminiAPI, NanoBananaAPI, NanoBananaW
 DEFAULT_MOUNTS = [{"name": "gemini-web", "provider": "gemini_web"}, {"name": "nano-banana-web", "provider": "nano_banana_web"},
                   {"name": "openclaw", "provider": "openclaw"}, {"name": "local", "provider": "local"},
                   {"name": "colab", "provider": "colab"}, {"name": "refs", "provider": "refs"},
-                  {"name": "video", "provider": "gemini_video"}, {"name": "flow-web", "provider": "flow_web"}]
+                  {"name": "flow-web", "provider": "flow_web"}, {"name": "video", "provider": "gemini_video"}]
+# Free routes come first: a capability without a chosen mount goes to the web app (AI Studio, Flow), not the paid API.
 
 
 def settings():

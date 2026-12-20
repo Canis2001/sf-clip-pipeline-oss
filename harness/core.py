@@ -97,6 +97,7 @@ def load_config(path=None):
         "ffmpeg": os.environ.get("SFCP_FFMPEG") or h.get("ffmpeg") or shutil.which("ffmpeg") or "ffmpeg",
         "colab_cli": os.environ.get("COLAB_CLI") or raw.get("colab_cli") or "",
         "colab_session": os.environ.get("COLAB_SESSION") or raw.get("colab_session") or "cgi",
+        "aistudio_drive_dir": os.environ.get("AISTUDIO_DRIVE_DIR") or raw.get("aistudio_drive_dir") or "",
     }
     tools["python"] = (os.environ.get("SFCP_PYTHON") or raw.get("python")
                        or (blender_python(tools["blender"]) if os.path.exists(tools["blender"]) else None) or sys.executable)

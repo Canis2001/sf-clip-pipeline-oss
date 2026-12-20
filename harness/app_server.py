@@ -27,18 +27,19 @@ NAME_OK = re.compile(r"^[\w\-.@]{1,64}$")
 
 # What the 接続 page shows: one card per outside service.
 CARDS = [
-    {"id": "gemini", "name": "Gemini API（AI Studio のキー）", "key": "gemini", "grant": ["plan", "image", "video"],
-     "what": "文章（計画・分解）、Nano Banana の画像、Gemini Omni / Veo の動画（Flow と同じモデル系）を1つのキーで呼びます。",
-     "get_key": "https://aistudio.google.com/apikey"},
+    {"id": "web", "name": "画像と動画（Web・無料）", "grant": [],
+     "what": "画像は AI Studio、動画は Flow を、いつものブラウザで開いて作ります。プロンプトはコピー済みで渡し、できたファイルは"
+             "ダウンロードフォルダ（AI Studio はドライブ同期フォルダも）から自動で取り込みます。キーも課金も要りません。",
+     "get_key": "https://aistudio.google.com/prompts/new_chat"},
+    {"id": "openclaw", "name": "OpenClaw（Gemini Ultra の利用枠）", "key": "openclaw", "grant": ["openclaw"],
+     "what": "計画や分解の文章は、OpenClaw が Google AI Ultra のサインインで使っている Gemini に頼みます。API キーの課金は使いません。"
+             "PC のゲートウェイ（127.0.0.1:18789）につなぎます。トークンは任意です。", "get_key": "", "optional": True},
     {"id": "colab", "name": "Google Colab（GPU）", "grant": ["colab"],
      "what": "L4 などの GPU で描画・AI拡大。colab CLI に Google でサインインすると使えます（Windows は WSL の中）。",
      "get_key": "https://github.com/googlecolab/google-colab-cli"},
-    {"id": "flow", "name": "Google Flow", "grant": ["video"],
-     "what": "Flow 本体には公開 API がありません。API で作るときは Gemini API の動画モデル、"
-             "Flow の画面で作るときは依頼書を出して、保存した mp4 を取り込みます。",
-     "get_key": "https://labs.google/flow"},
-    {"id": "openclaw", "name": "OpenClaw（監督エージェント）", "key": "openclaw", "grant": ["openclaw"],
-     "what": "PC で動く OpenClaw のゲートウェイ（127.0.0.1:18789）。トークンは任意。", "get_key": ""},
+    {"id": "gemini", "name": "Gemini API キー（任意・課金）", "key": "gemini", "grant": ["plan", "image", "video"],
+     "what": "なくても動きます。API で画像・動画を作りたいときだけ使います。無料枠のキーでは画像・動画の上限が0のモデルがあります。",
+     "get_key": "https://aistudio.google.com/apikey", "optional": True},
 ]
 
 
@@ -94,7 +95,8 @@ class Tasks:
                     tail = f.read()[-1500:]
             except OSError:
                 tail = ""
-            out.append({k: r[k] for k in ("id", "label", "state", "result")} | {"tail": tail, "secs": int(time.time() - r["t0"])})
+            out.append({k: r[k] for k in ("id", "label", "state", "result")} | {"tail": tail, "secs": int(time.time() - r["t0"]),
+                                                                                 "handoff": r.get("handoff")})
         return out
 
 
@@ -217,6 +219,17 @@ class App:
             return self.test(b["id"])
         if path == "/api/models":
             return self.save_models(b)
+        if path == "/api/use":  # which mount plans / draws / films, nothing else
+            from .providers import save_settings, settings
+            st = settings()
+            for k in ("planner", "image", "video"):
+                if k in b:
+                    if b[k]:
+                        st[k] = b[k]
+                    else:
+                        st.pop(k, None)
+            save_settings(st)
+            return st
         if path == "/api/colab/start":
             s = b.get("session") or self.cfg()[0]["colab_session"]
             return self.tasks.start(f"Colab {b.get('gpu', 'L4')} を起動", fn=lambda: dict(zip(("rc", "out"), runtimes.colab_start(s, b.get("gpu", "L4")))))
@@ -283,10 +296,13 @@ class App:
             say = ("colab CLI がありません。`pip install google-colab-cli`（Windows は WSL の中で）" if not st["installed"]
                    else "サインイン済みです" if st["signed_in"] else "サインインが必要です。ターミナルで `colab sessions` を1回実行すると Google のログイン画面が開きます")
             return {"ok": st["signed_in"], "say": say, **st}
-        if cid == "flow":
-            v = mounts(h).get("video")
-            return {"ok": bool(v and v.status() == "ready"), "say": "API で作るには Gemini のキーと「動画生成」の許可が要ります。"
-                    "Flow の画面で作る手動モードはいつでも使えます。", "video_mount": v.status() if v else "none"}
+        if cid == "web":
+            from . import webhandoff
+            from .providers import settings
+            dirs, drive = webhandoff.watch_dirs(settings(), self.cfg()[0].get("aistudio_drive_dir", ""))
+            where = "、".join(dirs) or "なし"
+            say = f"取り込み先: {where}" + (f"。AI Studio のドライブ同期: {drive}" if drive else "。AI Studio のドライブ同期フォルダは見つかりません（ダウンロードで取り込みます）")
+            return {"ok": bool(dirs or drive), "say": say, "dirs": dirs, "drive": drive}
         if cid == "openclaw":
             url = h["openclaw"]["url"].rstrip("/")
             try:
@@ -328,6 +344,26 @@ class App:
         if m is None:
             raise RuntimeError(f"no mount can do {kind}")
 
+        web = getattr(m, "web", None)
+        if web:
+            from . import webhandoff
+            from .providers import settings
+            out = os.path.join(out_dir, f"{'img' if web == 'image' else 'vid'}_{stamp}{'.png' if web == 'image' else '.mp4'}")
+            hand = webhandoff.request(web, prompt, out)
+            dirs, drive = webhandoff.watch_dirs(settings(), self.cfg()[0].get("aistudio_drive_dir", ""))
+            since = time.time()
+            box = {}
+
+            def wait():
+                got = webhandoff.wait_for(web, out, since, dirs, drive)
+                while "rec" not in box:  # the task record is returned a moment after the thread starts
+                    time.sleep(0.05)
+                box["rec"]["label"] = f"{hand['site']} から取り込みました"
+                return {"mount": m.name, "file": got}
+            rec = box["rec"] = self.tasks.start(f"{hand['site']} で作るのを待っています", fn=wait)
+            rec["handoff"] = hand
+            return rec
+
         def go():
             if kind == "text":
                 return {"mount": m.name, "text": m.complete(prompt)}
@@ -335,10 +371,6 @@ class App:
                 p = m.generate_image(prompt, os.path.join(out_dir, f"img_{stamp}.png"))
             else:
                 p = m.generate_video(prompt, os.path.join(out_dir, f"vid_{stamp}.mp4"))
-            if p is None:
-                req = [f for f in os.listdir(out_dir) if stamp in f]
-                return {"mount": m.name, "manual": True, "say": "手作業のモードです。依頼書の手順で作って、書かれた場所に保存してください。",
-                        "files": [os.path.join(out_dir, f) for f in req]}
             return {"mount": m.name, "file": p}
         return self.tasks.start(f"試す: {kind}（{m.name}）", fn=go)
 
