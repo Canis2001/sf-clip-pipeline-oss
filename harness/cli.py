@@ -79,9 +79,17 @@ def main(argv=None):
     cm = sub.add_parser("camera", help="camera check: report <run> (share of frames each ship is inside the central 80%%)")
     cm.add_argument("action", choices=["report"])
     cm.add_argument("run")
+    qa_ = sub.add_parser("qa", help="production gate: pre (scene numbers, before GPU) | post (rendered frames); exit 1 on a stop")
+    qa_.add_argument("run")
+    qa_.add_argument("--stage", choices=["pre", "post"], default="pre")
     bn = sub.add_parser("bench", help="benchmarks (camera framing, recompute correctness, speed); --check fails under the floors")
     bn.add_argument("--check", action="store_true")
     bn.add_argument("--out", default="bench_results.json")
+    sc_ = sub.add_parser("schedule", help="production plan: who/where/how long for every task -> <run>/production_plan.json")
+    sc_.add_argument("run")
+    lo = sub.add_parser("look", help="G2: key moments, bars-and-circles guide PNGs and the AI Studio request per scene -> <run>/look/")
+    lo.add_argument("run")
+    lo.add_argument("--scene")
     lk = sub.add_parser("lock", help="approve the rough (trajectory + storyboard) so the style phase may run")
     lk.add_argument("run")
     lk.add_argument("--note", default="")
@@ -96,6 +104,10 @@ def main(argv=None):
     m.add_argument("run")
     s = sub.add_parser("status", help="show run_state.json")
     s.add_argument("run")
+    bd = sub.add_parser("board", help="dashboard + claim/report API of a run (gates, resource lanes, tasks) on 127.0.0.1")
+    bd.add_argument("run")
+    bd.add_argument("--port", type=int, help="default harness.board.port (8766)")
+    bd.add_argument("--no-browser", action="store_true")
     a = ap.parse_args(argv)
     tools, h = load_config(a.config)
     run = getattr(a, "run", None)
@@ -263,6 +275,9 @@ def main(argv=None):
             T.save(a.out or a.arg, T.import_into_clip(clip, tr, a.scene, a.every))
             print(f"{len(tr['objects'])} objects -> {a.out or a.arg}")
         return 0
+    if a.cmd == "qa":
+        from . import qa
+        return qa.main([a.run, "--stage", a.stage])
     if a.cmd == "camera":
         from .camera import report
         plan_ = load_json(os.path.join(run, "scene_plan.json"))
@@ -273,6 +288,10 @@ def main(argv=None):
     if a.cmd == "bench":
         from .bench import main as bench_main
         return bench_main(a.check, a.out)
+    if a.cmd == "schedule":
+        from .plan_data import summary, write
+        print(summary(write(run)))
+        return 0
     if a.cmd == "lock":
         from .styles import lock
         print(f"rough locked ({lock(run, a.note)}); the style phase can run: python -m harness run {run} --phase style")
@@ -289,6 +308,10 @@ def main(argv=None):
         else:
             for k, p in styles.packs().items():
                 print(f"{k:12} {p.get('source', ''):8} {p.get('name', '')}")
+        return 0
+    if a.cmd == "board":
+        from .board_server import serve
+        serve(run, h, a.port, not a.no_browser)
         return 0
     if a.cmd == "status":
         st = load_json(os.path.join(run, "run_state.json"))

@@ -165,18 +165,24 @@ def greeble(target, n, mats, zmin=-1, seed=0):
     r = random.Random(seed); dg = bpy.context.evaluated_depsgraph_get()
     bvh = BVHTree.FromObject(target, dg); out = []
     bb = [Vector(c) for c in target.bound_box]; mn = Vector([min(v[i] for v in bb) for i in range(3)]); mx = Vector([max(v[i] for v in bb) for i in range(3)])
-    tries = 0
-    while len(out) < n and tries < n * 6:
-        tries += 1
-        y = r.uniform(mn.y, mx.y); x = r.uniform(mn.x, mx.x)
-        d = r.choice([Vector((0, 0, -1)), Vector((0, 0, -1)), Vector((-1, 0, 0)), Vector((1, 0, 0))])
-        o = Vector((x, y, mx.z + 0.1)) if d.z < 0 else Vector((mx.x + 0.1 if d.x < 0 else mn.x - 0.1, y, r.uniform(mn.z, mx.z)))
-        hit, nrm, _, _ = bvh.ray_cast(o, d)
-        if hit is None or hit.z < zmin or nrm.dot(d) > -0.35: continue
-        s = Vector((r.uniform(0.002, 0.008), r.uniform(0.003, 0.016), r.uniform(0.001, 0.0035)))
-        g = box(f"{target.name}_gr{len(out)}", hit + nrm * s.z * 0.5, s)
-        g.rotation_euler = nrm.to_track_quat("Z", "Y").to_euler(); g.data.materials.append(mats["dark"] if r.random() < 0.3 else mats["paint"])
-        out.append(g)
+    # Designed, not sprinkled: detail sits in a few lengthwise bands, evenly spaced along the hull, mirrored left/right,
+    # one block size per band, in the hull's own paint. Random scatter with dark blocks read as black spots ("disease")
+    # in close shots, and every tiny block got its own outline in the cel look.
+    n = max(1, int(n * 0.25))
+    bands = [r.uniform(0.12, 0.42) for _ in range(3)]
+    per = max(2, n // (2 * len(bands)))
+    for bi, fx in enumerate(bands):
+        s = Vector((0.004 + 0.002 * bi, 0.012 + 0.004 * bi, 0.0025))
+        for k in range(per):
+            y = mn.y + (mx.y - mn.y) * (0.12 + 0.76 * (k + 0.5) / per)
+            for side in (-1, 1):
+                x = side * fx * max(abs(mn.x), abs(mx.x))
+                hit, nrm, _, _ = bvh.ray_cast(Vector((x, y, mx.z + 0.1)), Vector((0, 0, -1)))
+                if hit is None or hit.z < zmin or nrm.z < 0.5:
+                    continue
+                g = box(f"{target.name}_gr{len(out)}", hit + nrm * s.z * 0.5, s)
+                g.rotation_euler = nrm.to_track_quat("Z", "Y").to_euler(); g.data.materials.append(mats["paint"])
+                out.append(g)
     return out
 
 def join(objs, name):
@@ -304,6 +310,12 @@ def render_out(argv, out, tag):
     if opt(argv, "--preset"):  # named render settings (config/render_presets.json), applied last so they win
         import render_settings; render_settings.apply(sc, opt(argv, "--preset"))
     if "--save-only" in argv: return
+    if not still:  # a full range render owns out/frames: frames from an older, longer cut must not survive into the edit
+        fd = os.path.join(out, "frames")
+        keep = {f"{f:04d}.png" for f in range(sc.frame_start, sc.frame_end + 1)}
+        for n in (os.listdir(fd) if os.path.isdir(fd) else []):
+            if n.endswith(".png") and n not in keep:
+                os.remove(os.path.join(fd, n))
     if still and "," in still:   # --still 70,150,225 : several checks with one scene load (was one Blender start per still)
         for f in [int(x) for x in still.split(",") if x]:
             sc.frame_set(f); sc.render.filepath = os.path.join(out, f"{tag}_{f:04d}.png")
@@ -311,5 +323,41 @@ def render_out(argv, out, tag):
     elif still:
         sc.frame_set(int(still)); sc.render.filepath = os.path.join(out, f"{tag}_{int(still):04d}.png")
         bpy.ops.render.render(write_still=True); print(tag.upper() + "_STILL", sc.render.filepath)
+    elif opt(argv, "--hide") not in (None, "", "-") or opt(argv, "--skip-frames") not in (None, "", "-"):
+        _render_culled(sc, out, _runs_arg(opt(argv, "--hide")), _runs_arg(opt(argv, "--skip-frames")).get("", []))
+        print(tag.upper() + "_FRAMES_DONE")
     else:
         sc.render.filepath = os.path.join(out, "frames", ""); bpy.ops.render.render(animation=True); print(tag.upper() + "_FRAMES_DONE")
+
+
+def _runs_arg(s):
+    """"blue:47-68,80-90;yellow2:3-9" -> {"blue": [[47, 68], [80, 90]], ...}; "12-20" -> {"": [[12, 20]]}."""
+    out = {}
+    if not s or s == "-":
+        return out
+    for part in s.split(";"):
+        name, _, rs = part.rpartition(":")
+        out[name] = [[int(x) for x in r.split("-")] for r in rs.split(",") if r]
+    return out
+
+
+def _render_culled(sc, out, hide, skip):
+    """harness/occlusion.py: ships hidden by an explosion's opaque core (or off-frame) are switched off on those
+    frames; skipped frames are not rendered (the composite repeats the frame before)."""
+    inr = lambda f, rs: any(a <= f <= b for a, b in rs)
+    objs = {a: [o for o in sc.objects if o.name == a or o.name.startswith(a + "_")] for a in hide}
+    was = {o.name: o.hide_render for os_ in objs.values() for o in os_}
+    skipped = hidden = 0
+    for f in range(sc.frame_start, sc.frame_end + 1):
+        if inr(f, skip):
+            skipped += 1
+            continue
+        for a, os_ in objs.items():
+            off = inr(f, hide[a])
+            hidden += off * len(os_) > 0
+            for o in os_:
+                o.hide_render = True if off else was[o.name]
+        sc.frame_set(f)
+        sc.render.filepath = os.path.join(out, "frames", f"{f:04d}.png")
+        bpy.ops.render.render(write_still=True)
+    print("CULL frames skipped", skipped, "ship-frames hidden", hidden)

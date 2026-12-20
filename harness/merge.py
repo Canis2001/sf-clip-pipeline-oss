@@ -18,8 +18,33 @@ def _recipe(run):
     return load_json(os.path.join(run, "comp_recipe.json"))
 
 
+def fill_gaps(folder):
+    """A frame missing inside a sequence is one the occlusion plan did not render (it is covered by the edit layer):
+    the frame before stands in for it. Returns how many were filled."""
+    import shutil
+    files = sorted(glob.glob(os.path.join(folder, "*.png")))
+    nums = {}
+    for f in files:
+        m = re.match(r"^(.*?)(\d+)\.png$", os.path.basename(f))
+        if m:
+            nums[int(m.group(2))] = (m.group(1), len(m.group(2)), f)
+    if not nums:
+        return 0
+    lo, hi = min(nums), max(nums)
+    filled = 0
+    for k in range(lo + 1, hi + 1):
+        if k not in nums:
+            pre, wd, src = nums[k - 1]
+            dst = os.path.join(folder, f"{pre}{k:0{wd}d}.png")
+            shutil.copyfile(src, dst)
+            nums[k] = (pre, wd, dst)
+            filled += 1
+    return filled
+
+
 def seq_input(folder, fps):
     """ffmpeg input args for a numbered PNG sequence (Blender writes 0001.png ...; glob is not available on Windows)."""
+    fill_gaps(folder)
     files = sorted(glob.glob(os.path.join(folder, "*.png")))
     if not files:
         raise FileNotFoundError(f"no PNG frames in {folder}")
@@ -58,8 +83,31 @@ def comp_scene(run, job, tools, log=print):
             chain.append(f"{cur}[{i}:v]overlay=format=auto[c{i}]")
         cur = f"[c{i}]"
     W, H = probe_size(os.path.join(run, sc["sources"][0]["frames"]))
-    n_in = len(sc["sources"])
-    allev = [e for e in sc.get("overlay_fx", []) if _stock(run, e, rec, tools, log)]  # may downgrade over -> add
+    hz = make_haze(run, W, H, tools, log)  # background glow measured from the reference (harness/palette.py)
+    if hz:
+        args += ["-loop", "1", "-i", hz]
+        chain.append(f"{cur}format=gbrp[hb];[{len(sc['sources'])}:v]format=gbrp[hz];[hb][hz]blend=all_mode=lighten[hzo]")
+        cur = "[hzo]"
+    n_in = len(sc["sources"]) + (1 if hz else 0)
+    evs = sc.get("overlay_fx", [])
+    if not rec.get("sprite_fx", False):
+        # 2D cel sprites (8-point stars, rings, stacked puffs) on top of a render that already has its fireball,
+        # volume smoke and shield hits: they doubled every effect, sat at the wrong ship (S4: the star on the
+        # shooter) and read as cheap (2026-12-20 review). The 3D effects are the effects; recipe "sprite_fx": true
+        # brings the sprites back for a render without them.
+        real = os.path.join(REPO, "assets", "fx", "explosion_real")
+        boom = [e for e in evs if e.get("type") == "explosion" and e.get("blend") == "over"]
+        evs = [e for e in evs if e.get("blend") != "over" and e.get("type") not in ("impact", "explosion", "smoke", "shockwave")]
+        if boom and glob.glob(os.path.join(real, "*.png")) and rec.get("explosion", "real") == "real":
+            # the simulated explosion (step6_finish/explosion_sim.py): fire and smoke laid over the dying ship, plus
+            # an added halo of light the size of the frame's glow in the reference (white-hot core, red-orange bloom)
+            nfr = len(glob.glob(os.path.join(real, "*.png")))
+            for e in boom:
+                sz = min(1.4, max(0.35, e["size"] * 1.7))
+                evs.append(dict(e, type="explosion_real", src="assets/fx/explosion_real", dur=round(nfr / fps, 3), size=round(sz, 4)))
+                evs.append({"type": "explosion", "t": e["t"], "dur": 1.6, "x": e["x"], "y": e["y"], "size": round(min(1.6, sz * 1.5), 4),
+                            "src": "assets/fx/explosion.mp4"})
+    allev = [e for e in evs if _stock(run, e, rec, tools, log)]  # may downgrade over -> add
     ev = [e for e in allev if e.get("blend") != "over"]
     over = sorted([e for e in allev if e.get("blend") == "over"], key=lambda e: e["type"] != "smoke")  # smoke under fire
     if ev:  # one black layer holding every stock effect at its time and place, then added on top
@@ -82,14 +130,36 @@ def comp_scene(run, job, tools, log=print):
         px = max(2, int(e["size"] * W) // 2 * 2)
         tr = e.get("track") or [[e["t"], e["x"], e["y"], 0]]
         x_ = _lerp_expr([(p[0], p[1] * W - px / 2) for p in tr])
-        y_ = _lerp_expr([(p[0], p[2] * H - px * 0.62) for p in tr])  # the wound sits low in the sprite
+        ay = ANCHOR_Y.get(e["type"], 0.5)  # where the hit point sits in the sprite (smoke pours from low in it)
+        y_ = _lerp_expr([(p[0], p[2] * H - px * ay) for p in tr])
         chain.append(f"[{j}:v]format=rgba,scale={px}:{px},setpts=PTS-STARTPTS+{e['t']}/TB[o{k}];"
                      f"{cur}[o{k}]overlay=x='{x_}':y='{y_}':eval=frame:eof_action=pass:"
                      f"enable='between(t,{e['t']},{e['t'] + e['dur']})'[w{k}]")
         cur = f"[w{k}]"
     chain.append(f"{cur}format=yuv420p[v]")
     rc = _ff(tools, [*args, "-filter_complex", ";".join(chain), "-map", "[v]", "-frames:v", str(sc["frames"]), *ENC, out], log)
-    return f"{'+'.join(s['layer'] for s in sc['sources'])} + {len(ev)} edit-layer effects (exit {rc})"
+    return f"{'+'.join(s['layer'] for s in sc['sources'])} + {len(ev) + len(over)} edit-layer effects (exit {rc})"
+
+
+def make_haze(run, W, H, tools, log=print):
+    """A soft cloudy glow in the reference's haze colour, as one still the size of the frame; laid under nothing,
+    blended with 'lighten' so it only lifts what is darker than it (empty space, night side). None when the palette
+    asks for no haze."""
+    from . import palette as PAL
+    pal = PAL.load(run)
+    hz = (pal or {}).get("haze") or {}
+    k = float(hz.get("strength", 0))
+    if k <= 0.01 or not hz.get("rgb"):
+        return None
+    r, g, b = [min(255, v * (0.6 + 2.5 * k)) / 255 for v in hz["rgb"]]
+    out = os.path.join(run, "look", f"haze_{W}x{H}_{k:.3f}.png")
+    if os.path.isfile(out):
+        return out
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    vf = (f"format=gray,noise=alls=100:allf=u,scale={W}:{H}:flags=bicubic,gblur=sigma={max(4, W // 24)},"
+          f"eq=contrast=2.2,format=rgb24,colorchannelmixer=rr={r * 1.6:.3f}:rg=0:rb=0:gr=0:gg={g * 1.6:.3f}:gb=0:br=0:bg=0:bb={b * 1.6:.3f}")
+    rc = _ff(tools, ["-f", "lavfi", "-i", f"color=c=gray:s=24x14", "-vf", vf, "-frames:v", "1", out], log)
+    return out if rc == 0 and os.path.isfile(out) else None
 
 
 def probe_size(folder):
@@ -135,12 +205,18 @@ def _lerp_expr(pts):
     return f"if(lt(t,{pts[0][0]:.3f}),{pts[0][1]:.1f},{expr})"
 
 
+ANCHOR_Y = {"smoke": 0.62, "explosion": 0.62, "impact": 0.5}
+
+
 def make_sprites(path, kind, tools, fps=24, log=print):
     """Cel sprites (step6_finish/fx_sprites.py) as an RGBA PNG sequence, made once per run."""
     env = dict(os.environ)
     if tools.get("pylib"):
         env["PYTHONPATH"] = tools["pylib"] + os.pathsep + env.get("PYTHONPATH", "")
     cmd = [tools["python"], os.path.join(REPO, "step6_finish", "fx_sprites.py"), kind, path]
+    fit = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(path)))), "look", "fx_fit.json")
+    if os.path.isfile(fit):  # colours / smoke fitted to an AI re-render target (harness/target_loop.py)
+        cmd += ["--fit", fit]
     r = subprocess.run(cmd, capture_output=True, text=True, env=env, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     log(f"[fx] sprites {kind}: exit {r.returncode} {r.stdout.strip()[-120:]} {r.stderr.strip()[-300:]}")
     return r.returncode
@@ -191,6 +267,59 @@ def otio_timeline(name, fps, clips):
             "global_start_time": None, "tracks": stack}
 
 
+def gentle_curve(spec, max_slope=1.8, mix=0.5):
+    """A tone curve fitted on one render can be a cliff (green 0.643->0.498, 0.655->0.843: slope 29) and turned the
+    2026-12-20 edit green and magenta. Keep it monotonic, half way to identity, and never steeper than max_slope."""
+    pts = sorted((float(a), float(b)) for a, b in (p.split("/") for p in spec.split()))
+    pts = [(x, x + mix * (y - x)) for x, y in pts]
+    out = [pts[0]]
+    for x, y in pts[1:]:
+        px, py = out[-1]
+        y = max(py, min(y, py + max_slope * (x - px)))
+        out.append((x, y))
+    return " ".join(f"{x:.3f}/{y:.3f}" for x, y in out)
+
+
+def mean_curve(specs, n=17):
+    """The average of several ffmpeg curve specs, sampled at n points."""
+    def at(spec, x):
+        pts = sorted((float(a), float(b)) for a, b in (p.split("/") for p in spec.split()))
+        if x <= pts[0][0]:
+            return pts[0][1]
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            if x <= x1:
+                return y0 + (y1 - y0) * (x - x0) / max(x1 - x0, 1e-9)
+        return pts[-1][1]
+    xs = [i / (n - 1) for i in range(n)]
+    return " ".join(f"{x:.3f}/{sum(at(s, x) for s in specs) / len(specs):.3f}" for x in xs)
+
+
+def hud_layers(run, rec, W, H, tools, log=print):
+    """One RGBA PNG sequence per scene from its pose sheet; [] when any scene has no sheet (no half-HUD edits)."""
+    out = []
+    env = dict(os.environ)
+    if tools.get("pylib"):
+        env["PYTHONPATH"] = tools["pylib"] + os.pathsep + env.get("PYTHONPATH", "")
+    for sc in rec["scenes"]:
+        sid = sc["id"]
+        ps = os.path.join(run, "scenes", sid, "poses.json")
+        if not os.path.isfile(ps):
+            log(f"[hud] {sid}: no pose sheet, HUD skipped for the edit")
+            return []
+        d = os.path.join(run, "look", "hud", sid)
+        if os.path.isdir(d):
+            shutil.rmtree(d)
+        r = subprocess.run([tools["python"], os.path.join(REPO, "step6_finish", "hud.py"), ps,
+                            os.path.join(run, "scenes", sid, "shotlist.json"), d, str(W), str(H)],
+                           capture_output=True, text=True, env=env, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        if r.returncode:
+            log(f"[hud] {sid}: failed {r.stderr.strip()[-300:]}")
+            return []
+        out.append((d, sc["frames"]))
+    log(f"[hud] {len(out)} scenes")
+    return out
+
+
 def edit_timeline(run, job, tools, log=print):
     rec = _recipe(run)
     fps, (W, H) = rec["fps"], rec["final_res"]
@@ -209,6 +338,29 @@ def edit_timeline(run, job, tools, log=print):
         parts.append(f + f"[v{i}]")
     items = rec.get("finish", [])
     fc = ";".join(parts) + ";" + "".join(f"[v{i}]" for i in range(len(clips))) + f"concat=n={len(clips)}:v=1:a=0"
+    k = float(rec["edit"].get("grade", {}).get("contrast", 1.0))
+    from . import palette as PAL
+    tone = ((PAL.load(run) or {}).get("tone") or {}).get("curves")
+    if tone:  # per-channel histogram match onto the reference (harness/palette.py); replaces the contrast gain
+        tone = {c: gentle_curve(tone[c]) for c in ("r", "g", "b")}
+        if rec["edit"].get("grade", {}).get("hue", "keep") == "keep":
+            # the reference's tone (contrast, black level) without its colour cast: one curve for all three
+            # channels, the mean of the fitted ones. The per-channel match painted the grey planet red-brown.
+            tone = {c: mean_curve([tone["r"], tone["g"], tone["b"]]) for c in ("r", "g", "b")}
+        fc += f",curves=r='{tone['r']}':g='{tone['g']}':b='{tone['b']}'"
+    elif abs(k - 1.0) > 0.01:  # contrast gain about the picture's own dark level: space stays black, lit parts spread
+        fc += f",lutyuv=y='clip((val-16)*{k:.3f}+16\\,16\\,235)'"  # stretch from black up: eq pivots at mid grey and darkens a dark frame
+    huds = hud_layers(run, rec, W, H, tools, log) if rec["edit"].get("hud", "off") == "on" else []  # off unless the plan asks: the benchmark reference has no UI
+    if huds:  # analysis-UI layer pinned to the pose sheet (step6_finish/hud.py), on top of the grade
+        n_in = len(clips)
+        fc += "[graded];"
+        for k, (hdir, nfr) in enumerate(huds):
+            args += ["-framerate", str(fps), "-i", os.path.join(hdir, "%04d.png")]
+            fc += (f"[{n_in + k}:v]format=rgba,scale={W}:{H},trim=end_frame={nfr},setpts=PTS-STARTPTS,"
+                   f"tpad=stop_mode=add:stop={nfr}:color=black@0,trim=end_frame={nfr}[h{k}];")
+        fc += "".join(f"[h{k}]" for k in range(len(huds))) + f"concat=n={len(huds)}:v=1:a=0[hud];[graded][hud]overlay=format=auto"
+        if items:
+            raise RuntimeError("hud with finishing items: input numbering not supported yet")
     out = "[out]"
     if items:  # telops, cut-ins and screen effects on the joined picture (harness/finish.py)
         from . import finish
@@ -228,4 +380,12 @@ def edit_timeline(run, job, tools, log=print):
         from .finish import markers
         tl["tracks"]["children"][0]["markers"] = markers(items, fps)
     save_json(os.path.join(run, rec["edit"]["timeline"]), tl)
-    return f"{len(clips)} scenes + {len(items)} finishing items -> {rec['edit']['final']} (exit {rc}) + {rec['edit']['timeline']}"
+    snd = ""
+    if rc == 0 and rec["edit"].get("audio", "on") != "off":  # sound on every effect's frame, mastered (harness/audio.py)
+        try:
+            from . import audio
+            snd = " + sound " + os.path.relpath(audio.build(run, tools, log=log), run)
+        except Exception as e:  # noqa: BLE001  the picture stands without sound; say so
+            snd = f" (sound failed: {e})"
+            log(f"[audio] failed: {e}")
+    return f"{len(clips)} scenes + {len(items)} finishing items -> {rec['edit']['final']} (exit {rc}) + {rec['edit']['timeline']}{snd}"

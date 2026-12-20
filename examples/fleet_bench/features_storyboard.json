@@ -1,0 +1,277 @@
+{
+ "title": "Fleet bench (ref: Star Wreck 1:09:09-1:09:30, CC)",
+ "summary": "Two fleets fight over a planet. The blue fleet holds a line in front of the planet; the yellow fleet attacks in a wedge. Beams cross, a yellow ship blows up, a blue cruiser is hit and burns, and the yellow wedge sweeps on.",
+ "style_pack": "cel",
+ "upscale": 1,
+ "actors": {
+  "blue": {
+   "shape": "ship",
+   "size": 60,
+   "color": [
+    0.2,
+    0.45,
+    1.0
+   ],
+   "role": "hero",
+   "fleet": 5,
+   "formation": "line",
+   "spacing": 1.4
+  },
+  "yellow": {
+   "shape": "ship",
+   "size": 50,
+   "color": [
+    0.95,
+    0.7,
+    0.15
+   ],
+   "role": "hero",
+   "fleet": 4,
+   "formation": "wedge",
+   "spacing": 1.3
+  },
+  "planet1": {
+   "shape": "planet",
+   "size": 2400
+  }
+ },
+ "cuts": [
+  {
+   "cut": 1,
+   "start": 0.0,
+   "end": 3.0,
+   "summary": "Wide: both fleets in front of the planet; the yellow line opens fire on the blue line.",
+   "motion": "pursuit",
+   "attacker": "yellow",
+   "target": "blue",
+   "camera": "fixed",
+   "events": [
+    {
+     "t": 1.8,
+     "type": "volley",
+     "from": "yellow",
+     "to": "blue"
+    },
+    {
+     "t": 2.5,
+     "type": "volley",
+     "from": "blue",
+     "to": "yellow"
+    }
+   ],
+   "fx": [
+    "beam"
+   ],
+   "offset": [
+    1,
+    -5,
+    6
+   ],
+   "planet_screen": {
+    "centre": [
+     0.5,
+     0.2
+    ],
+    "diameter_w": 0.58
+   }
+  },
+  {
+   "cut": 2,
+   "start": 3.0,
+   "end": 4.0,
+   "summary": "The blue flagship sweeps over the camera, belly filling the top of the frame.",
+   "motion": "pass",
+   "attacker": "yellow",
+   "target": "blue",
+   "camera": "front",
+   "fx": [],
+   "planet_screen": {
+    "centre": [
+     0.35,
+     0.75
+    ],
+    "diameter_w": 0.7
+   }
+  },
+  {
+   "cut": 3,
+   "start": 4.0,
+   "end": 5.4,
+   "summary": "Extreme close-up: the blue flagship's fore main turret fires.",
+   "motion": "still",
+   "attacker": "yellow",
+   "target": "blue",
+   "camera": "detail",
+   "events": [
+    {
+     "t": 5.1,
+     "type": "fire",
+     "from": "blue",
+     "to": "yellow"
+    }
+   ],
+   "fx": [
+    "beam"
+   ]
+  },
+  {
+   "cut": 4,
+   "start": 5.4,
+   "end": 6.6,
+   "summary": "Blue beams converge on a yellow destroyer; hits spark on its hull.",
+   "motion": "pursuit",
+   "attacker": "blue",
+   "target": "yellow",
+   "camera": "follow",
+   "events": [
+    {
+     "t": 5.5,
+     "type": "volley",
+     "from": "blue",
+     "to": "yellow"
+    },
+    {
+     "t": 6.1,
+     "type": "fire",
+     "from": "blue",
+     "to": "yellow"
+    }
+   ],
+   "fx": [
+    "beam"
+   ],
+   "with": []
+  },
+  {
+   "cut": 5,
+   "start": 6.6,
+   "end": 10.4,
+   "summary": "The yellow destroyer blows up big; debris flies at the camera past a blue bow.",
+   "motion": "pursuit",
+   "attacker": "blue",
+   "target": "yellow",
+   "camera": "follow",
+   "events": [
+    {
+     "t": 6.8,
+     "type": "fire",
+     "from": "blue",
+     "to": "yellow"
+    }
+   ],
+   "fx": [
+    "beam",
+    "explosion"
+   ],
+   "with": []
+  },
+  {
+   "cut": 6,
+   "start": 10.4,
+   "end": 11.8,
+   "summary": "Against the planet limb, yellow cruisers pass close and fire back.",
+   "motion": "pass",
+   "attacker": "yellow",
+   "target": "blue",
+   "camera": "follow",
+   "events": [
+    {
+     "t": 10.8,
+     "type": "fire",
+     "from": "yellow",
+     "to": "blue"
+    },
+    {
+     "t": 11.3,
+     "type": "fire",
+     "from": "yellow",
+     "to": "blue"
+    }
+   ],
+   "fx": [
+    "beam"
+   ],
+   "with": [
+    "yellow",
+    "yellow2"
+   ],
+   "offset": [
+    2.5,
+    0.5,
+    0.6
+   ],
+   "planet_screen": {
+    "centre": [
+     0.3,
+     0.6
+    ],
+    "diameter_w": 0.55
+   }
+  },
+  {
+   "cut": 7,
+   "start": 11.8,
+   "end": 17.0,
+   "summary": "Close on the hit blue cruiser: it rolls and burns; a second blast at 13.5 s.",
+   "motion": "pursuit",
+   "attacker": "yellow",
+   "target": "blue",
+   "camera": "side",
+   "events": [
+    {
+     "t": 12.0,
+     "type": "fire",
+     "from": "yellow",
+     "to": "blue"
+    },
+    {
+     "t": 13.4,
+     "type": "fire",
+     "from": "yellow",
+     "to": "blue"
+    }
+   ],
+   "fx": [
+    "beam",
+    "explosion",
+    "smoke"
+   ],
+   "state": {
+    "blue": "damaged"
+   },
+   "with": []
+  },
+  {
+   "cut": 8,
+   "start": 17.0,
+   "end": 20.6,
+   "summary": "The surviving yellow ships glide past a blue nebula.",
+   "motion": "pursuit",
+   "attacker": null,
+   "target": "yellow",
+   "camera": "follow",
+   "fx": [],
+   "with": [
+    "yellow2",
+    "yellow3"
+   ],
+   "offset": [
+    0,
+    -2.2,
+    0.5
+   ]
+  }
+ ],
+ "assets": {
+  "blue": {
+   "spec": "design/specs/blue_cruiser_oc_v4.json",
+   "as": "blue_hero",
+   "blend": "C:\\Users\\Public\\sfcp_director\\ships\\blue_cruiser_v6.blend"
+  },
+  "yellow": {
+   "spec": "design/specs/yellow_battleship_oc_v4.json",
+   "as": "yellow_hero",
+   "blend": "C:\\Users\\Public\\sfcp_director\\ships\\yellow_battleship_v6.blend"
+  }
+ }
+}

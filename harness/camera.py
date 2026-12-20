@@ -10,6 +10,9 @@ Shot camera types added on top of chase / orbit / fixed / dolly (shot list `came
   follow         {"target": "blue", "offset": [side, back, up] in target sizes, "smooth_s": 0.5, "with": ["yellow"]}
                  follows the target in the target's own frame: only the heading is smoothed, never the position,
                  so a fast ship cannot lag out of frame.
+  detail         {"target": "blue", "point": [x, y, z], "offset": [side, along, up], "lens": 35}
+                 an extreme close-up locked to a point on the ship (default the fore main turret, = poses.GUN_FWD /
+                 GUN_UP), in target sizes in the ship's own frame; fixed lens, rides with the hull.
   auto lens      any shot with "lens": "auto" (default for the two types above): the focal length is computed every
                  frame so every subject (`subjects`, default target + attacker/with) fits inside the central `fit`
                  (0.8) of the frame; it zooms out at once and in slowly.
@@ -27,7 +30,7 @@ import math
 
 from .sketch import Motion, add, cross, dot, mul, norm, sub
 
-SMART = ("over_shoulder", "follow")
+SMART = ("over_shoulder", "follow", "detail")
 # where a follow camera rides, in multiples of the target's size: [side, ahead(+)/behind(-), up]. The three angles of the
 # PC-side cinematic pass (step4_fx/cine_camera.py), solved here so the sketch, the trajectory and Blender share them.
 ANGLES = {"behind": [0.8, -3.0, 0.9],          # chase from behind and above
@@ -124,6 +127,16 @@ class Solver:
             pts = [pt] + [self.m.pos(n, t) for n in others]
             la = mul([sum(p[k] for p in pts) for k in range(3)], 1 / len(pts))
             subj = c.get("subjects") or [tg] + others
+        elif typ == "detail":
+            tg = c["target"]
+            s = self.size(tg)
+            f, side, up = _basis(self.heading(tg, t, c.get("smooth_s", 0.5)))
+            pt = self.m.pos(tg, t)
+            p = c.get("point", [0.0, 0.26, 0.07])
+            la = add(pt, add(add(mul(side, p[0] * s), mul(f, p[1] * s)), mul(up, p[2] * s)))
+            o = c.get("offset", [0.07, 0.03, 0.035])
+            cp = add(la, add(add(mul(side, o[0] * s), mul(f, o[1] * s)), mul(up, o[2] * s)))
+            subj = []
         else:
             return None
         return cp, la, subj
@@ -153,6 +166,7 @@ class Solver:
             backs[i] = max(backs[i], backs[i + 1] / (1 + 1.5 / self.fps))
         for i in range(1, len(backs)):
             backs[i] = max(backs[i], backs[i - 1] * (1 - 0.5 / self.fps))
+        backs = envelope_smooth(backs, c.get("smooth_zoom_s", ZOOM_SMOOTH_S) * self.fps, lower=False)
         cps = [add(la, mul(sub(cp, la), bk)) for (cp, la, _, _), bk in zip(raw, backs)]
         if c.get("lens", "auto") == "auto":
             need = [lens_to_fit(cp, r[1], r[2], fit, lo=lo, hi=hi) for cp, r in zip(cps, raw)]
@@ -161,10 +175,37 @@ class Solver:
                 lens[i] = min(lens[i], lens[i + 1] * (1 + zoom_out / self.fps))
             for i in range(1, len(lens)):  # push in slowly
                 lens[i] = min(lens[i], lens[i - 1] * (1 + zoom_in / self.fps))
+            # the rate limits leave sharp corners where a push-in turns into a pull-back: the frame edge pumps and
+            # every ship near it shakes. Round them off below the need (never tighter than what keeps all in frame).
+            lens = envelope_smooth(lens, c.get("smooth_zoom_s", ZOOM_SMOOTH_S) * self.fps, lower=True)
         else:
             lens = [float(c["lens"])] * len(raw)
         return [{"f": fr, "pos": [round(v, 3) for v in cp], "look_at": [round(v, 3) for v in r[1]], "lens": round(L, 2)}
                 for fr, cp, r, L in zip(frames, cps, raw, lens)]
+
+
+ZOOM_SMOOTH_S = 0.35
+
+
+def envelope_smooth(xs, sigma, lower=True):
+    """Gaussian-smoothed min (lower=True) or max envelope over +-2 sigma: as smooth as a blur, never on the wrong
+    side of the input (a lens never tighter, a pull-back never shorter than needed)."""
+    n = len(xs)
+    if n < 3 or sigma <= 0.5:
+        return list(xs)
+    r = max(1, int(round(2 * sigma)))
+    pick = min if lower else max
+    env = [pick(xs[max(0, i - r):i + r + 1]) for i in range(n)]
+    w = [math.exp(-0.5 * (k / sigma) ** 2) for k in range(-r, r + 1)]
+    out = []
+    for i in range(n):
+        s = ws = 0.0
+        for k in range(-r, r + 1):
+            j = min(n - 1, max(0, i + k))
+            s += env[j] * w[k + r]
+            ws += w[k + r]
+        out.append(s / ws)
+    return out  # each output averages minima of windows that all contain i: never past xs[i]
 
 
 def solve(sl, fps=None):
@@ -186,6 +227,40 @@ def rig_frames(sl, name, n0, n1, fps=None):
     return out
 
 
+def _smoothed(frames):
+    smooth_jumps(frames)
+    steady(frames)
+    return frames
+
+
+STEADY_SIGMA_F = 3.0
+
+
+def steady(frames, sigma=STEADY_SIGMA_F):
+    """A camera operator's move, not a solver's: Gaussian low-pass of position, aim and lens inside one shot.
+    The per-frame solve re-aims at whatever set of ships it frames; when that set or its centre changes the aim
+    jumps by a fraction of a degree, and every ship on screen trembles together (S1: 36 px p90 at 960x540,
+    camera rotation jerk ~1 deg, 2026-12-20). Intentional moves are seconds long, so a 3-frame sigma keeps them.
+    The ends are held (reflected), so a shot still starts and stops where it was framed."""
+    n = len(frames)
+    if n < 5 or sigma <= 0:
+        return frames
+    r = int(3 * sigma)
+    w = [math.exp(-0.5 * (k / sigma) ** 2) for k in range(-r, r + 1)]
+    src = {k: [list(f[k]) if k != "lens" else [f[k]] for f in frames] for k in ("pos", "look_at", "lens")}
+    for i in range(n):
+        for k in ("pos", "look_at", "lens"):
+            acc = [0.0] * len(src[k][i]); ws = 0.0
+            for d, wt in zip(range(-r, r + 1), w):
+                j = i + d
+                j = -j if j < 0 else (2 * (n - 1) - j if j >= n else j)
+                j = min(max(j, 0), n - 1)
+                acc = [a + wt * v for a, v in zip(acc, src[k][j])]; ws += wt
+            v = [round(a / ws, 3) for a in acc]
+            frames[i][k] = v if k != "lens" else round(v[0], 2)
+    return frames
+
+
 def bake(sl, fps=None):
     """Shot list with smart shots and rig cameras replaced by camera type "baked" (per-frame numbers inline)."""
     import copy
@@ -196,13 +271,46 @@ def bake(sl, fps=None):
             name = sh["camera"]
             c = sl["cameras"][name]
             sh["camera"] = {"type": "baked", "from": name, "rig": name,
-                            "frames": rig_frames(sl, name, int(round(sh["start"] * fps)), int(round(sh["end"] * fps)), fps),
+                            "frames": _smoothed(rig_frames(sl, name, int(round(sh["start"] * fps)), int(round(sh["end"] * fps)), fps)),
                             **({"shake": c["shake"]} if "shake" in c else {})}
+    from .sketch import swing
     for i, frames in solve(sl, fps).items():
+        smooth_jumps(frames)
+        steady(frames)
         c = out["shots"][i]["camera"]
+        if c.get("swing_deg"):  # solved shots (follow / over the shoulder) get the same arc as in the sketch
+            sh = out["shots"][i]
+            for f in frames:
+                u = (f["f"] / fps - sh["start"]) / max(sh["end"] - sh["start"], 1e-6)
+                f["pos"] = [round(v, 3) for v in swing(f["pos"], f["look_at"], c["swing_deg"], u)]
         out["shots"][i]["camera"] = {"type": "baked", "frames": frames, "from": c["type"],
                                      **({"shake": c["shake"]} if "shake" in c else {})}
     return out
+
+
+def smooth_jumps(frames, factor=6.0, half=6):
+    """Inside one shot the camera never teleports: a step far above the shot's usual step (a solver flip, a pull-back
+    snapping in) is spread over the frames around it, so it reads as a fast move instead of a cut. Returns the count."""
+    import statistics
+    if len(frames) < 4:
+        return 0
+    steps = [math.dist(a["pos"], b["pos"]) for a, b in zip(frames, frames[1:])]
+    usual = statistics.median(steps)
+    floor = 1e-3 + 0.05 * statistics.median([math.dist(f["pos"], f["look_at"]) for f in frames])
+    fixed = 0
+    for i, s in enumerate(steps):
+        if s <= max(factor * usual, floor):
+            continue
+        a, b = max(0, i - half), min(len(frames) - 1, i + 1 + half)
+        A, B = frames[a], frames[b]
+        for j in range(a + 1, b):
+            u = (j - a) / (b - a)
+            u = u * u * (3 - 2 * u)
+            for k in ("pos", "look_at"):
+                frames[j][k] = [round(x + (y - x) * u, 3) for x, y in zip(A[k], B[k])]
+            frames[j]["lens"] = round(A["lens"] + (B["lens"] - A["lens"]) * u, 2)
+        fixed += 1
+    return fixed
 
 
 def baked_at(c, t, fps):

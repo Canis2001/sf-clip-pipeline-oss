@@ -5,9 +5,10 @@ Deterministic rules, so the same clip always gives the same jobs and a person ca
   engine cycles -> render on Colab (route_cycles_to), eevee -> local GPU
   output.upscale > 1 -> an upscale job per scene (Colab by default)
 """
+import math
 import os
 
-from .core import save_json, slug
+from .core import load_json, save_json, slug
 
 MODE = {"hero": "mesh", "support": "proxy", "crowd": "impostor", "far": "image"}
 FX_DEFAULT = {  # white core, colored outer glow, ring; per type so a beam and an explosion differ
@@ -25,11 +26,11 @@ FX_DEFAULT = {  # white core, colored outer glow, ring; per type so a beam and a
 # footage). "auto" (default) applies AUTO_STAGE per scene; the director can override per clip or per scene.
 AUTO_STAGE = {"beam": "render", "shield": "render", "explosion": "edit",  # cel fireball laid over the ship
               "shockwave": "edit", "flash": "edit", "warp": "edit", "debris": "edit", "smoke": "edit"}
-OVER = {"explosion": 2.6, "smoke": 2.0}  # drawn OVER the picture (alpha); sprite size = this x the ship on screen
-FX_DUR = {"explosion": 1.4, "shockwave": 0.9, "flash": 0.35, "warp": 1.0, "debris": 1.5, "smoke": 2.5, "beam": 0.5, "shield": 0.6}
+OVER = {"explosion": 2.2, "smoke": 1.3, "impact": 1.2}  # drawn OVER the picture (alpha); sprite size = this x the ship on screen
+FX_DUR = {"impact": 0.45, "explosion": 1.4, "shockwave": 0.9, "flash": 0.35, "warp": 1.0, "debris": 1.5, "smoke": 2.5, "beam": 0.5, "shield": 0.6}
 
 
-PLAIN_CAMERAS = ("chase", "orbit", "fixed", "dolly", "track", "over_shoulder", "follow")
+PLAIN_CAMERAS = ("chase", "orbit", "fixed", "dolly", "track", "over_shoulder", "follow", "detail")
 
 
 def fx_stages(clip, sc, fx):
@@ -40,21 +41,63 @@ def fx_stages(clip, sc, fx):
     return out
 
 
-def overlay_events(sl, types, rw, rh):
-    """Edit-layer effects as timed events at the hit point on screen (projected through the shot camera)."""
+def _cal(run):
+    """Feedback settings from the last compare of this run (harness.compare.feedback)."""
+    p = os.path.join(run, "reference", "calibration.json")
+    try:
+        return load_json(p) if os.path.exists(p) else {}
+    except Exception:
+        return {}
+
+
+# share of an impact sprite's square that is white-hot at its brightest (step6_finish/fx_sprites.py impact(), measured)
+IMPACT_CORE = 0.127
+FLASH_SEEN = 0.006  # compare.measure counts a beat of light when >0.4% of the frame turns white; keep a margin
+
+
+def hit_floor(rw, rh, ref_area=None):
+    """Smallest impact sprite (share of the width) whose white core covers the reference's typical flash area, so a
+    hit on a far, tiny ship still reads as a beat of light."""
+    area = max(ref_area or 0.0, FLASH_SEEN)
+    return min(0.5, math.sqrt(area / (IMPACT_CORE * rw / rh)))
+
+
+def overlay_events(sl, types, rw, rh, scale=1.0, ref_area=None, muzzle=True):
+    """Edit-layer effects as timed events at the hit point on screen (projected through the shot camera).
+    Every shot also flashes at the gun that fired it when the gun is on screen (the target may be out of frame)."""
     from .sketch import Motion, add as vadd, project
     m = Motion(sl)
     ev = []
     fires = sl.get("fire", [])
+    hits = {}
+    for f in fires:
+        hits[f["to"]] = hits.get(f["to"], 0) + 1
+    victim = max(hits, key=hits.get) if hits else None  # the ship this scene is about; return fire never burns
+    on_victim = [i for i, f in enumerate(fires) if f["to"] == victim]
+    floor = hit_floor(rw, rh, ref_area)
+    if muzzle:
+        for f in fires:
+            if f.get("from") not in sl["actors"] or f["t"] >= sl["duration_s"]:
+                continue
+            shot = next((s for s in sl["shots"] if s["start"] <= f["t"] < s["end"]), sl["shots"][-1])
+            cp, la, lens = m.camera(shot, f["t"])
+            q = project(cp, la, lens, m.pos(f["from"], f["t"]), rw, rh)
+            if q and 0 <= q[0] <= rw and 0 <= q[1] <= rh:
+                ev.append({"type": "impact", "t": round(f["t"], 3), "dur": FX_DUR.get("impact", 0.4), "x": round(q[0] / rw, 4),
+                           "y": round(q[1] / rh, 4), "size": round(floor * 0.8, 4), "blend": "over",
+                           "track": [[round(f["t"], 3), round(q[0] / rw, 4), round(q[1] / rh, 4), 0.0]],
+                           "src": "assets/fx/impact_rgba", "to": f["from"], "muzzle": True})
     for fi, f in enumerate(fires):
-        for t in types:
+        # every shot that lands reads on screen as a beat of light, whatever 3D effects the scene has
+        hit = not any(f.get("miss") or [0, 0, 0]) if isinstance(f.get("miss"), list) else not f.get("miss")
+        for t in list(types) + (["impact"] if hit and "impact" not in types else []):
             # the cheap anime explosion (step6_finish/fx_sprites.py): the fireball covers the ship on the last hit only;
             # smoke keeps pouring from the last two hits until the scene ends, hiding the damage (no broken hull to model)
-            if t == "explosion" and fi != len(fires) - 1:
+            if t == "explosion" and (not on_victim or fi != on_victim[-1]):
                 continue
-            if t == "smoke" and fi < len(fires) - 2:
+            if t == "smoke" and fi not in on_victim[-2:]:
                 continue
-            if t not in ("explosion", "shockwave", "flash", "debris", "smoke"):
+            if t not in ("explosion", "shockwave", "flash", "debris", "smoke", "impact"):
                 continue
             th = f["t"] + 0.25  # beams take a moment to arrive
             if th >= sl["duration_s"]:
@@ -76,11 +119,11 @@ def overlay_events(sl, types, rw, rh):
                         tr.append([round(tt, 3), round(qq[0] / rw, 4), round(qq[1] / rh, 4),
                                    round(sl["actors"][f["to"]]["size"] * qq[3] / qq[2] / rw, 4)])
                 sizes = sorted(p[3] for p in tr) or [0.1]
-                size = max(0.1, min(0.9, sizes[len(sizes) // 2] * OVER[t]))
+                size = max(floor if t == "impact" else 0.1, min(0.9, sizes[len(sizes) // 2] * OVER[t] * scale))
                 ev.append({"type": t, "t": round(th, 3), "dur": dur, "x": round(q[0] / rw, 4), "y": round(q[1] / rh, 4),
-                           "size": round(size, 4), "blend": "over", "track": tr, "src": f"assets/fx/{t}_rgba"})
+                           "size": round(size, 4), "blend": "over", "track": tr, "src": f"assets/fx/{t}_rgba", "to": f["to"]})
                 continue
-            size = 1.0 if t == "flash" else max(0.08, min(0.6, sl["actors"][f["to"]]["size"] * 1.5 * q[3] / q[2] / rw))
+            size = 0.45 if t == "flash" else max(0.08, min(0.6, sl["actors"][f["to"]]["size"] * 1.5 * q[3] / q[2] / rw))
             ev.append({"type": t, "t": round(th, 3), "dur": FX_DUR.get(t, 1.0), "x": round(q[0] / rw, 4), "y": round(q[1] / rh, 4),
                        "size": round(size, 4), "src": f"assets/fx/{t}.mp4"})
     if "warp" in types:
@@ -141,16 +184,19 @@ def decompose(run, clip, cfg_h):
     for actor, a in sorted(assets.items()):
         if a.get("spec"):
             last = add("asset.build", f"asset.build:{slug(actor)}", needs=[last], outputs=["work/assets/models.blend"],
-                       actor=actor, spec=a["spec"], as_name=a.get("as", actor), states=a.get("states", ["intact", "damaged", "wreck"]))
+                       actor=actor, spec=a["spec"], as_name=a.get("as", actor), states=a.get("states", ["intact", "damaged", "wreck"]),
+                       **({"blend": a["blend"]} if a.get("blend") else {}))
             built[actor] = last
     models_ready = last
     impostors = {}
 
     # --- scenes ----------------------------------------------------------------------------------
     comp = {"version": 1, "fps": fps, "final_res": [W, H], "fx_colors": {**FX_DEFAULT, **look.get("fx_colors", {})},
-            "scenes": [], "edit": {"timeline": "edit/timeline.otio", "final": "edit/final.mp4", "fade_s": 0.5}}
+            "scenes": [], "edit": {"timeline": "edit/timeline.otio", "final": "edit/final.mp4", "fade_s": 0.5,
+                                   "grade": {"contrast": _cal(run).get("grade_contrast", 1.0)}}}
     comp_ids = []
-    for sc in clip["scenes"]:
+    render_plans = []
+    for ci, sc in enumerate(clip["scenes"]):
         sid = slug(sc["id"])
         sl = dict(sc["shotlist"])
         sl.setdefault("title", sc.get("summary", sid))
@@ -175,9 +221,48 @@ def decompose(run, clip, cfg_h):
                 sl.update(cut)
             else:
                 sl["shots"] = cut
-        sl = K.bake(sl)  # over_shoulder / follow / auto lens -> per-frame numbers, same for sketch and Blender
+        # real units first: true ship lengths, spacing, a far planet (harness/world.py -> scenes/<S>/world.json)
+        from . import world as WD
+        from .core import REPO as _REPO
+        for note in WD.world(sl, WD.lengths_of(clip, _REPO), sid, run):
+            print(f"world {sid}: {note}")
+        # the OpenClaw director's shot design for this scene (harness/director.py, look/director.json)
+        from . import director as DR
+        for note in DR.apply(sl, DR.load(run).get(sc["id"])):
+            print(f"director {sid}: {note}")
+        # move as much as the reference does (harness.compare wrote its numbers; harness.pace predicts from the rough)
+        from . import pace as P
+        tg, cal = P.targets_for(run, ci)
+        if tg and look.get("pace", True):
+            notes = P.beats(sl, tg.get("flashes_per_10s"), cal.get("flashes_per_10s", 1.0))
+            if isinstance(sl.get("shots"), list):
+                notes += P.frame_size(sl, tg.get("subject"), cal.get("subject", 1.0), fps)
+                notes += P.backdrop(sl, tg.get("fill"), tg.get("subject"), fps, cal=cal.get("fill", 1.0))
+                if tg.get("image_motion"):
+                    sl, more = P.pace(sl, tg["image_motion"], cal.get("image_motion", 1.0), fps)
+                    notes += more
+            for note in notes:
+                print(f"pace {sid}: {note}")
+        # over_shoulder / follow / auto lens -> per-frame numbers, same for sketch and Blender; a ship that is not
+        # filmed but crosses the lens is moved out of the way and the cameras are baked again (harness/qa.py)
+        from . import qa as QA
+        sl, more = QA.fix_clearance(sl, K.bake)
+        for note in more:
+            print(f"qa {sid}: {note}")
         sl_path = os.path.join(run, "scenes", sid, "shotlist.json")
         save_json(sl_path, sl)
+        # every frame's coordinates fixed and checked before anything is built (harness/poses.py)
+        from . import poses as PO
+        pnotes = []
+        ps = PO.write(run, sid, sl, notes=pnotes)
+        if ps["shotlist"] is not sl:
+            sl = ps["shotlist"]
+            save_json(sl_path, sl)
+        for note in pnotes:
+            print(f"poses {sid}: {note}")
+        for c in ps["checks"]:
+            if not c["ok"]:
+                print(f"poses {sid}: {'STOP' if c['level'] == 'stop' else 'warn'} {c['check']}: {c['detail']}")
         n = scene_frames(sc, fps)
         actors = sl["actors"]
         roles = {a: sc.get("roles", {}).get(a, default_role(v)) for a, v in actors.items()}
@@ -209,7 +294,7 @@ def decompose(run, clip, cfg_h):
 
         w = f"work/{sid}"
         mot = add("motion.block", f"motion:{sid}", scene=sid, outputs=[f"{w}/motion/stage1_blocking.blend"],
-                  shotlist=f"scenes/{sid}/shotlist.json")
+                  shotlist=f"scenes/{sid}/shotlist.json", poses=f"scenes/{sid}/poses.json")
         traj = add("rough.trajectory", f"rough:{sid}", scene=sid, outputs=[f"{w}/rough/trajectory.json"],
                    shotlist=f"scenes/{sid}/shotlist.json")
         mer = add("scene.merge", f"merge:{sid}", needs=[mot, models_ready], scene=sid, outputs=[f"{w}/merge/merged.blend"],
@@ -228,13 +313,52 @@ def decompose(run, clip, cfg_h):
                 if b_ >= a_:
                     cuts.append((f"C{k + 1}", a_, b_))
 
+        # the edit-layer sprites first: what they will cover is left out of the 3D render (harness/occlude.py)
+        ovfx = overlay_events(sl, fx_edit, rw, rh, scale=_cal(run).get("flash_scale", 1.0), ref_area=_cal(run).get("flash_area_ref"))
+        from . import occlusion as OC
+        occ_on = cfg_h.get("occlusion", {}).get("enabled", True) and isinstance(sl.get("shots"), list)
+        occ = OC.compute(sl, ovfx, n, fps, rw, rh) if occ_on else None
+        if occ:
+            msg = OC.note(sid, occ, n)
+            if msg:
+                print(msg)
+            plan.setdefault("occlusion", {})[sid] = occ["savings"]
+        from . import palette as PAL   # planet colours measured from the reference; the hash makes a new palette redo renders
+        pal = PAL.load(run)
+        import hashlib as _hl, json as _js
+        if pal:
+            occ_extra = {"planet": "real", "planet_json": "look/palette.json",
+                         "palette": _hl.sha256(_js.dumps(pal["planet"], sort_keys=True).encode()).hexdigest()[:12]}
+        else:
+            occ_extra = {}
+        _pv = os.path.join(run, "look", "planet_views.json")   # photoreal stills per view (harness/planet_views.py)
+        if os.path.isfile(_pv):
+            _views = load_json(_pv).get("views", {})
+            _st = sorted(os.path.join(run, v["still"]) for v in _views.values()
+                         if v.get("method") == "still" and os.path.isfile(os.path.join(run, v.get("still", ""))))
+            if _st:
+                _h = _hl.sha256()
+                for f in _st:
+                    _h.update(open(f, "rb").read())
+                occ_extra = {"planet": "still", "planet_json": "look/planet_views.json", "palette": _h.hexdigest()[:12]}
+        occ_args = {**occ_extra, "hide": occ["hidden"] if occ else {}, "skip_frames": occ["all_ships_hidden"] if False else [],
+                    "hide_s": OC.arg_string(occ["hidden"]) if occ else "-", "skip_s": "-"}
+        occj = add("scene.occlusion", f"occl:{sid}", needs=[fxj], scene=sid, outputs=[f"{w}/occlusion.json"],
+                   scene_id=sid) if occ_on else fxj
+
+        from . import render_plan as RP
+        rp = RP.decide(sid, style, n, [rw, rh], [W, H], look, cfg_h, preset)   # every render choice, before rendering
+        render_plans.append(rp)
+        rexec = None if rp["executor"] == "local" else rp["executor"]
+
         def render(kind, jid, frames_out, **args):
             """One job, or one per cut (run side by side within limits.local) plus a join into frames_out."""
-            args.update(res=[rw, rh], style=style, fx_render=fx_render, style_pack=pack["id"], preset=preset, threads=threads)
+            args.update(res=[rw, rh], style=style, fx_render=fx_render, style_pack=pack["id"], preset=rp["preset"], threads=threads,
+                        ink=rp["ink"], **occ_args)
             if len(cuts) < 2:
-                return add(kind, jid, needs=[fxj], scene=sid, executor=rexec, outputs=[frames_out], frames=[1, n], **args)
+                return add(kind, jid, needs=[occj], scene=sid, executor=rexec, outputs=[frames_out], frames=[1, n], **args)
             base = frames_out[: -len("/frames")]
-            parts = [add(kind, f"{jid}#{c}", needs=[fxj], scene=sid, executor=rexec, outputs=[f"{base}/parts/{c}/frames"],
+            parts = [add(kind, f"{jid}#{c}", needs=[occj], scene=sid, executor=rexec, outputs=[f"{base}/parts/{c}/frames"],
                          frames=[a_, b_], **args) for c, a_, b_ in cuts]
             return add("frames.join", jid, needs=parts, scene=sid, outputs=[frames_out],
                        parts=[f"{base}/parts/{c}/frames" for c, _, _ in cuts])
@@ -256,7 +380,8 @@ def decompose(run, clip, cfg_h):
         comp_ids.append(last)
         comp["scenes"].append({"id": sid, "frames": n, "sources": sources, "comp": f"{w}/comp/comp.mp4",
                                "final": final, "transition": sc.get("transition", "cut"), "fx": fx_render,
-                               "overlay_fx": overlay_events(sl, fx_edit, rw, rh)})
+                               "overlay_fx": ovfx})
+    RP.write(run, render_plans)
     comp["finish"] = clip.get("finish", [])  # telops / cut-ins / effects: merge layer only
     add("edit.timeline", "edit", needs=comp_ids, outputs=["edit/timeline.otio", "edit/final.mp4"], finish=comp["finish"])
 

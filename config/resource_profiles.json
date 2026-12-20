@@ -1,0 +1,59 @@
+{
+  "_doc": "Defaults for `harness schedule` (docs/PRODUCTION_PLAN.ja.md). Override in sfcp.config.json -> harness.resources / harness.assign. Speeds are fallbacks; measured history wins.",
+  "resources": {
+    "pc_gpu":       {"kind": "local_gpu",  "slots": 2, "executor": "local",    "app": "blender", "gpu": "PC GPU"},
+    "pc_cpu":       {"kind": "local_cpu",  "slots": 4, "executor": "local",    "app": "python/ffmpeg"},
+    "colab_l4":     {"kind": "colab",      "slots": 1, "executor": "colab",    "gpu": "L4", "vram_gb": 24, "unit_cost": {"colab_hours": 1}},
+    "aistudio_web": {"kind": "web_manual", "slots": 1, "executor": "manual",   "app": "Google AI Studio (Web)", "unit_cost": {"aistudio_images": 1}},
+    "flow_web":     {"kind": "web_manual", "slots": 1, "executor": "manual",   "app": "Google Flow (Web)", "unit_cost": {"flow_credits": 20}},
+    "planner":      {"kind": "agent",      "slots": 2, "executor": "openclaw", "app": "planner mount"},
+    "person":       {"kind": "person",     "slots": 1, "executor": "manual"}
+  },
+  "coord_systems": {
+    "world":       {"up": "+Z", "handed": "right", "units": "m", "origin": "per scene", "doc": "shotlist actors/paths, trajectory.json, Blender"},
+    "camera":      {"up": "+Z (world)", "handed": "right", "doc": "forward = look_at - position; same as sketch.project"},
+    "screen_px":   {"origin": "top-left", "y_down": true, "units": "px of render_res"},
+    "screen_norm": {"origin": "top-left", "y_down": true, "range": "0..1", "doc": "comp_recipe overlay_fx, occlusion.json"},
+    "ref_video":   {"origin": "top-left", "y_down": true, "units": "px of the reference video", "doc": "sfcp.tracks/1"}
+  },
+  "rules": [
+    {"id": "rough",        "match": {"kind": ["asset.base", "asset.build", "asset.impostor", "motion.block", "rough.trajectory", "scene.merge"]},
+                           "assign": {"resource": "pc_cpu", "app": "blender", "model": "-", "api": {"type": "cli", "ref": "commands.<kind>"}, "agent_role": "render_worker"}},
+    {"id": "fx_occlusion", "match": {"kind": ["scene.fx", "scene.occlusion", "look.keyframe"]},
+                           "assign": {"resource": "pc_cpu", "app": "python", "model": "-", "api": {"type": "cli", "ref": "commands.<kind>"}, "agent_role": "render_worker"}},
+    {"id": "render_cycles","match": {"kind": ["render.beauty", "render.layer"], "engine": "cycles"},
+                           "assign": {"resource": ["colab_l4", "pc_gpu"], "app": "blender", "app_mode": "Cycles OptiX", "model": "cycles", "api": {"type": "cli", "ref": "tools/colab_cgi.sh"}, "agent_role": "colab_worker"}},
+    {"id": "render_eevee", "match": {"kind": ["render.beauty", "render.layer"]},
+                           "assign": {"resource": ["pc_gpu", "colab_l4"], "app": "blender", "app_mode": "EEVEE", "model": "eevee", "api": {"type": "cli", "ref": "commands.<kind>"}, "agent_role": "render_worker"},
+                           "prefer_first_unless": {"estimate_over_s": 3600}},
+    {"id": "upscale",      "match": {"kind": ["upscale"]},
+                           "assign": {"resource": "colab_l4", "app": "realesrgan", "model": "realesrgan-x4", "api": {"type": "cli", "ref": "tools/colab_cgi.sh"}, "agent_role": "colab_worker"}},
+    {"id": "look_still",   "match": {"kind": ["look.still"]},
+                           "assign": {"resource": "aistudio_web", "app": "aistudio_web", "model": "nano-banana-3", "api": {"type": "web_manual", "ref": "look/<S>/request.md"}, "agent_role": "web_operator"}},
+    {"id": "flow",         "match": {"kind": ["ext.flow"]},
+                           "assign": {"resource": "flow_web", "app": "flow_web", "model": "veo (Flow)", "api": {"type": "web_manual", "ref": "work/<S>/ext/request.md"}, "agent_role": "web_operator"}},
+    {"id": "edit",         "match": {"kind": ["comp.scene", "frames.join", "edit.timeline"]},
+                           "assign": {"resource": "pc_cpu", "app": "ffmpeg", "model": "-", "api": {"type": "cli", "ref": "commands.<kind>"}, "agent_role": "render_worker"}},
+    {"id": "think",        "match": {"kind": ["idea.plan", "review.compare"]},
+                           "assign": {"resource": "planner", "app": "planner mount", "model": "harness.planner", "api": {"type": "mcp", "ref": "sfcp harness MCP"}, "agent_role": "director"}},
+    {"id": "gate",         "match": {"kind_prefix": "gate."},
+                           "assign": {"resource": "person", "app": "dashboard", "model": "-", "api": {"type": "http", "ref": "POST /api/gate"}, "agent_role": "person"}}
+  ],
+  "weights": {"lambda_colab_s_per_hour": 1800, "lambda_flow_s_per_credit": 30, "lambda_img_s_per_image": 20},
+  "speed": {
+    "_doc": "sec_per_frame at 960x540 unless noted; scaled by pixel count. setup_s is per job.",
+    "render.beauty": {"pc_gpu": {"eevee": 0.9, "cycles": 6.0, "setup_s": 25}, "colab_l4": {"eevee": 2.1, "cycles": 3.0, "setup_s": 360, "transfer_s_per_frame": 0.05}},
+    "render.layer":  {"pc_gpu": {"eevee": 0.6, "cycles": 4.0, "setup_s": 25}, "colab_l4": {"eevee": 1.5, "cycles": 2.2, "setup_s": 360, "transfer_s_per_frame": 0.05}},
+    "upscale":       {"colab_l4": {"any": 0.35, "setup_s": 300}, "pc_gpu": {"any": 1.2, "setup_s": 20}},
+    "comp.scene":    {"pc_cpu": {"any": 0.05, "setup_s": 5}},
+    "look.still":    {"aistudio_web": {"per_item_s": 60, "person_wait_s": 900}},
+    "ext.flow":      {"flow_web": {"per_item_s": 240, "person_wait_s": 900}},
+    "default":       {"any": {"per_job_s": 30}}
+  },
+  "occluders": {
+    "_doc": "Fallback when the sprite alpha cannot be sampled: opaque core radius (x sprite size) during life fraction [a,b].",
+    "explosion": {"core": 0.55, "life": [0.12, 0.70]},
+    "smoke":     {"core": 0.45, "life": [0.10, 0.85]}
+  },
+  "lease_s": {"default": 600, "colab_l4": 1800, "flow_web": 1800, "aistudio_web": 1800}
+}

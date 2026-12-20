@@ -164,6 +164,13 @@ reference shots without tags), `tools/camera_audit.py`.
 
 Stages 3–4 scripts (`merge.py`, `effects.py`) are still written for the demo cast; see the roadmap in ARCHITECTURE.md.
 
+## Production plan, gates and dashboard (design)
+
+Idea → 3D motion lines agreed → look decided with key images → plan approved → render. The plan data
+(app / GPU / model / API / coordinate path / time per task), occlusion culling (skip what an explosion hides) and the
+dashboard that sub-agents claim work from are specified in [PRODUCTION_PLAN.ja.md](PRODUCTION_PLAN.ja.md)
+([schema](../schemas/production_plan.schema.json), [defaults](../config/resource_profiles.json)).
+
 ## Rough first, then the look (style packs)
 
 Each prompt runs in two phases. Jobs carry `phase` in jobs.json.

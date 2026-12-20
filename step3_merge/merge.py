@@ -32,9 +32,14 @@ for pre, proxy in (("yellow", yellow_proxy), ("blue", blue_proxy)):
     proxy.hide_render = True; proxy.display_type = "WIRE"
     proxy["hero_size"] = s
 # escorts and other extra ships in the shotlist (esc1, esc2, ...): a copy of the yellow hull at the proxy's size, same faction
-for proxy in [o for o in sc.objects if o.type == "MESH" and o.name.lower().startswith(("esc", "wing", "fighter"))]:
+import re
+def _faction(name):  # yellow2 / blue_3 -> that side's hull; esc / wing / fighter -> the yellow side
+    m = re.match(r"^(yellow|blue)[_\-]?\d+$", name.lower())
+    return m.group(1) if m else ("yellow" if name.lower().startswith(("esc", "wing", "fighter")) else None)
+for proxy in [o for o in sc.objects if o.type == "MESH" and _faction(o.name)]:
     s = max(proxy.dimensions)
-    for n in ("yellow_hero", "yellow_engine_glow"):
+    fac = _faction(proxy.name)
+    for n in (f"{fac}_hero", f"{fac}_engine_glow"):
         if n in ships:
             c = ships[n].copy(); c.animation_data_clear(); col.objects.link(c); c.name = f"{proxy.name}_{n}"
             c.parent = proxy; c.matrix_parent_inverse = Matrix.Identity(4)
@@ -104,6 +109,6 @@ rl.rotation_euler = (Vector((0, 0, 0)) - Vector(rl.location)).to_track_quat("-Z"
 # ---- render + camera
 H.render_setup(argv)
 for c in [o for o in sc.objects if o.type == "CAMERA"]:
-    c.data.clip_end = 50000; c.data.dof.use_dof = "--lookdev" not in argv; c.data.dof.aperture_fstop = 5.6; c.data.dof.focus_object = blue_proxy
+    c.data.clip_end = 500000; c.data.dof.use_dof = "--lookdev" not in argv; c.data.dof.aperture_fstop = 5.6; c.data.dof.focus_object = blue_proxy
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "merged.blend")); print("MERGE_SAVED", os.path.join(OUT, "merged.blend"))
 H.render_out(argv, OUT, "merge")

@@ -1,0 +1,144 @@
+{
+ "_doc": "Cut-by-cut copy of the reference (Star Wreck 1:09:09-1:09:30, CC BY-NC-ND), written from frames at 2 fps (2026-12-20). 'ref' is what the reference shows; 'ours' is the plan. Ship shapes stay original: only composition, timing, scale and staging are copied. Cut 3 is added (turret close-up, after the making-of reference HwfyJW8Wp0Y); the reference's last cut (interior, people) is left out.",
+ "length_s": 20.6,
+ "cuts": [
+  {
+   "cut": 1,
+   "start": 0.0,
+   "end": 3.0,
+   "size": "wide",
+   "ref": "Planet fills the upper centre (~40% of frame, dark side, faint rim). About 8 ships strung across the middle in front of it; beams climb from below at 2.0-3.0 s. Slow push in.",
+   "ours": "Planet upper centre, both fleets in front (8-10 ships, 0.5-3% of frame each). Yellow line fires up at the blue line from 1.8 s. Camera pushes in 5%.",
+   "measure": {
+    "planet": {
+     "centre": [
+      0.5,
+      0.2
+     ],
+     "diameter_w": [
+      0.62,
+      0.53
+     ]
+    },
+    "ships": "about 10; lengths 0.04-0.12 W; spread x 0.28-0.72, y 0.2-0.8; lead ship at (0.42,0.32) 0.12 W",
+    "beams": "2-3 at once from bottom and right, thin (<0.5% H), bright core",
+    "camera": "slow pull back / tilt, planet shrinks 15%"
+   }
+  },
+  {
+   "cut": 2,
+   "start": 3.0,
+   "end": 4.0,
+   "size": "close",
+   "ref": "Camera sweeps under a big ship: its hull fills the top of the frame, engine glow, planet behind.",
+   "ours": "Under-belly pass of the blue flagship: hull fills the top 50%, engine glow, planet behind; fast lateral move.",
+   "measure": {
+    "ships": "one big hull, belly fills top 0.0-0.55 H, sweeps left to right",
+    "planet": {
+     "centre": [
+      0.35,
+      0.75
+     ],
+     "diameter_w": 0.7
+    }
+   }
+  },
+  {
+   "cut": 3,
+   "start": 4.0,
+   "end": 5.4,
+   "size": "extreme close",
+   "added": true,
+   "ref": "(not in the reference; from the making-of: turret detail and gun test)",
+   "ours": "Flagship's fore main turret fills the frame: turret slews 40 deg, barrels elevate, muzzle flash and beam leave frame at 5.1 s."
+  },
+  {
+   "cut": 4,
+   "start": 5.4,
+   "end": 6.6,
+   "size": "medium",
+   "ref": "A wedge ship mid-distance, centre; 3-4 beams converge on it from the left and below; bright impact sparks on the hull.",
+   "ours": "Yellow wedge destroyer centre (8% of frame); 4 beams from the blue line converge; impact sparks.",
+   "measure": {
+    "target": [
+     0.45,
+     0.5
+    ],
+    "explosion_core_w": [
+     0.3,
+     0.33
+    ],
+    "halo": "red-orange glow over ~70% of the frame",
+    "foreground": "friendly hull bottom-left x 0-0.3, y 0.75-1.0",
+    "others": "small ships at right (0.78,0.55) ~0.05 W",
+    "beams": "3-4 converging on the target from left, bottom and top right"
+   }
+  },
+  {
+   "cut": 5,
+   "start": 6.6,
+   "end": 10.4,
+   "size": "medium-wide",
+   "climax": true,
+   "ref": "The ship blows up: fireball grows to ~40% of frame with strong bloom, breaks into debris and sparks; a friendly hull edge in the bottom-left foreground, another ship top right.",
+   "ours": "Destroyer explodes: realistic fireball to 40% of frame, bloom, debris flung toward camera; blue cruiser bow in foreground bottom-left.",
+   "measure": {
+    "explosion_core_w": [
+     0.4,
+     0.5,
+     0.6
+    ],
+    "phases": "white-hot core 0-2 s, breaks into orange cloud with sparks and debris 2-3.8 s",
+    "foreground": "friendly ship top right (0.7,0.1) 0.3 W",
+    "sparks": "hundreds of small bright specks across the whole frame"
+   }
+  },
+  {
+   "cut": 6,
+   "start": 10.4,
+   "end": 11.8,
+   "size": "medium",
+   "ref": "Planet left; two ships close on the right; one fires across toward the left.",
+   "ours": "Planet limb left; two yellow cruisers right, near; they fire back across frame.",
+   "measure": {
+    "planet": {
+     "centre": [
+      0.38,
+      0.6
+     ],
+     "diameter_w": 0.55
+    },
+    "ships": "two big ships right half, 0.35-0.45 W each, one fires to the left"
+   }
+  },
+  {
+   "cut": 7,
+   "start": 11.8,
+   "end": 17.0,
+   "size": "close",
+   "ref": "Close on a damaged ship rolling past: fire pours from its stern; secondary blast at 13.5-14.5 whites out the right half; keeps burning.",
+   "ours": "Blue cruiser hit: close, rolling, fire and smoke from the stern; secondary explosion at 13.5 s fills the right half; burning debris.",
+   "measure": {
+    "ship": "one hull fills 0.5-0.7 W, rolling slowly; fire from its rear quarter; secondary blast whites out right half at 13.5-14.5 s"
+   }
+  },
+  {
+   "cut": 8,
+   "start": 17.0,
+   "end": 20.6,
+   "size": "wide",
+   "ref": "Dark; blue nebula glow right; 3 ships glide past the camera (one big wedge top centre, two near ships at the sides).",
+   "ours": "Survivors of the yellow fleet glide past a blue nebula; slow; end.",
+   "measure": {
+    "ships": "3: one wedge top centre 0.15 W, two near ships at the sides 0.3 W each, gliding past",
+    "backdrop": "blue nebula glow at right"
+   }
+  }
+ ],
+ "balance": {
+  "wide": 2,
+  "medium": 3,
+  "close": 3
+ },
+ "_measure_doc": "measure: read by eye off frames with a 10x10 grid at 15/50/85% of each cut (2026-12-20). Screen units: fraction of width (W) / height (H), origin top-left."
+}

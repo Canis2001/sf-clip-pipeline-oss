@@ -81,8 +81,25 @@ class LocalExecutor(Executor):
             env = dict(os.environ)
             if self.tools.get("pylib"):  # OpenCV / NumPy for Blender's own Python and the frame tools
                 env["PYTHONPATH"] = self.tools["pylib"] + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
-            rc = subprocess.run(argv, stdout=f, stderr=subprocess.STDOUT, cwd=REPO, env=env,
-                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode
+            pr = subprocess.Popen(argv, stdout=f, stderr=subprocess.STDOUT, cwd=REPO, env=env,
+                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            gpu_job = job["kind"] in ("render.beauty", "upscale") and self.cfg.get("gpu_check", True)
+            if gpu_job:  # watched for the whole run: a CPU-bound render is stopped with its cause, not waited out
+                from . import gpucheck
+
+                def _stop(cause):
+                    self.log(f"[gpu] stop {job['id']}: {cause}")
+                    pr.kill()
+                with gpucheck.Watch(self.run, job["id"], job["kind"], stop=_stop, cfg=self.cfg.get("gpu_watch"),
+                                    log_file=logf, budget_s=gpucheck.budget(job)) as w:
+                    rc = pr.wait()
+                s = w.summary()
+                self.log(f"[gpu] {job['id']}: median {s.get('median')}% p10 {s.get('p10')}% over {s.get('samples')} samples"
+                         + ("  LOW: the GPU is not the bottleneck" if s.get("low") else ""))
+                if s.get("stopped"):
+                    return _ok(job, self.run, "failed", note="gpu watch: " + s["stopped"], log=os.path.relpath(logf, self.run))
+            else:
+                rc = pr.wait()
         ok = rc == 0 and outputs_exist(self.run, job)
         return _ok(job, self.run, "done" if ok else "failed", note=f"exit {rc}", log=os.path.relpath(logf, self.run))
 

@@ -327,7 +327,8 @@ class FxStage(unittest.TestCase):
         self.assertEqual(fx_layer["types"], ["beam"])
         ev = comp["scenes"][0]["overlay_fx"]
         self.assertTrue(ev and all(0 <= e["x"] <= 1 and 0 <= e["y"] <= 1 for e in ev))
-        self.assertEqual({e["type"] for e in ev}, {"explosion", "shockwave", "flash"})
+        self.assertEqual({e["type"] for e in ev if not e.get("muzzle")}, {"explosion", "shockwave", "flash"})
+        self.assertTrue(all(e["type"] == "impact" for e in ev if e.get("muzzle")))  # every shot flashes at its gun
         self.assertFalse(any(L["id"] == "fx" for L in p["scenes"][1]["layers"]))  # no effects -> no fx layer
         clip["scenes"][0]["fx_stage"] = {"beam": "sometimes"}
         self.assertTrue(any("fx_stage" in e for e in plan.validate_clip(clip)))
@@ -548,11 +549,20 @@ class RoughThenStyle(unittest.TestCase):
         self.assertEqual(len(traj["camera"]), traj["frames"])
         self.assertTrue(os.path.exists(os.path.join(d, "work/S1/rough/storyboard.svg")))
         styles.lock(d)
+        # G1 alone is not enough: production waits for the look (G2) and plan (G3) gates, which only a person passes
+        st, s = run.run_jobs(d, h, tools, log=logs.append)
+        self.assertEqual(st["jobs"]["render:S1"]["status"], "waiting", "\n".join(logs))
+        from harness import board
+        self.assertFalse(board.gate(d, "look", "lock", by="subagent")["ok"])
+        for g in ("look", "plan"):
+            self.assertTrue(board.gate(d, g, "lock", by="person")["ok"])
         _, s = run.run_jobs(d, h, tools, log=logs.append)
         self.assertEqual((s["failed"], s["waiting"]), ([], 0), "\n".join(logs))
         self.assertTrue(os.path.exists(os.path.join(d, "edit/final.mp4")))
         # another look on the same motion: rough jobs are not run again
         d2 = styles.restyle(d, "cel_bold", cfg_h=h)
+        for g in ("look", "plan"):  # a new look is a new G2 decision
+            board.gate(d2, g, "lock", by="person")
         logs2 = []
         _, s2 = run.run_jobs(d2, h, tools, log=logs2.append)
         self.assertEqual(s2["failed"], [], "\n".join(logs2))

@@ -62,8 +62,34 @@ TOOLS = [
     ("permissions", "Which outside services the person allowed (plan, image, video, colab, openclaw). Read before a paid call.", {}),
     ("runtimes", "Colab GPU sessions the harness started and has not stopped; release=true stops them all.",
      {"release": {"type": "boolean"}}),
+    ("compare", "After result: measure the finished video against the reference, cut by cut (picture motion, activity, "
+     "fill, ship size, light beats, contrast, colour, shot length). Returns every shortfall with the part of the harness "
+     "that owns it, and a side-by-side sheet. It also stores the reference's numbers (reference/targets.json) and how far "
+     "the prediction was off (calibration.json): the next decompose of this run moves cameras and spaces fire to match. "
+     "Loop: compare -> decompose -> run_jobs -> result -> compare, until there are no shortfalls.",
+     {"run": {"type": "string"}, "reference": {"type": "string"}}),
     ("open_sfcp_file", "Viewer for .sfclip / .sfshot files (opened by the host, not by the model).",
      {"file": {"type": "object"}}),
+    # --- production board (docs/PRODUCTION_PLAN.ja.md section 6): the same functions as the dashboard's API ---
+    ("plan_show", "The production plan of a run (tasks with app/GPU/model/API/resource, coordinate paths, estimates, "
+     "schedule, totals), or the tasks of jobs.json when there is no plan yet.", {"run": {"type": "string"}}),
+    ("task_claim", "Take one task that can start now (deps done, gates locked, a free slot on its resource) with a lease. "
+     "Keep it alive with task_heartbeat; finish with task_report.",
+     {"run": {"type": "string"}, "agent": {"type": "string"}, "role": {"type": "string"},
+      "resources": {"type": "array", "items": {"type": "string"}}, "kinds": {"type": "array", "items": {"type": "string"}}}),
+    ("task_heartbeat", "Extend the lease of a task you hold.", {"run": {"type": "string"}, "task": {"type": "string"},
+                                                                "agent": {"type": "string"}}),
+    ("task_report", "Report a task: status running|done|failed|blocked|needs_person, evidence (paths), actual_seconds, note. "
+     "done is accepted only when every output file is on disk (else it is recorded as failed: missing outputs).",
+     {"run": {"type": "string"}, "task": {"type": "string"}, "agent": {"type": "string"}, "status": {"type": "string"},
+      "evidence": {"type": "array", "items": {"type": "string"}}, "actual_seconds": {"type": "number"}, "note": {"type": "string"}}),
+    ("gate_status", "The gates G0 idea, G1 motion, G2 look, G3 plan, G4 delivery: open / locked / reopened, by whom, digest.",
+     {"run": {"type": "string"}}),
+    ("gate_lock", "Lock (or reopen) a gate ONLY after the person agreed in their own words: by=claude-on-behalf and quote = "
+     "the person's words. Sub-agents cannot pass gates.",
+     {"run": {"type": "string"}, "gate": {"type": "string"}, "by": {"type": "string"}, "quote": {"type": "string"},
+      "action": {"type": "string"}, "reason": {"type": "string"}}),
+    ("replan", "Redo the schedule (assignment, estimates) of the production plan.", {"run": {"type": "string"}}),
 ]
 VIEWER_URI = "ui://sfcp/viewer.html"
 MIME_APP = "text/html;profile=mcp-app"
@@ -93,7 +119,10 @@ REQUIRED = {"tune": ["run", "remark"], "lock_rough": ["run"], "library_search": 
             "explore_add_variants": ["run", "node", "reply"], "explore_finalize": ["run", "node"], "decompose": ["run"],
             "run_jobs": ["run"], "status": ["run"], "video_study": ["run", "video"], "video_frames": ["run", "video", "times"],
             "video_track": ["run", "video", "cut", "tags"], "features_write": ["run", "features"], "restyle": ["run", "pack"],
-            "finish_set": ["run", "items"], "result": ["run"], "video_generate": ["run", "prompt"]}
+            "finish_set": ["run", "items"], "result": ["run"], "video_generate": ["run", "prompt"], "compare": ["run"],
+            "plan_show": ["run"], "task_claim": ["run", "agent"], "task_heartbeat": ["run", "task", "agent"],
+            "task_report": ["run", "task", "agent", "status"], "gate_status": ["run"], "gate_lock": ["run", "gate", "by"],
+            "replan": ["run"]}
 
 
 def _video_generate(a, tools, h):
@@ -119,6 +148,30 @@ def _runtimes(a, tools, h):
     if a.get("release"):
         return {"released": runtimes.release_all(tools.get("colab_cli", ""))}
     return {"open": runtimes.open_sessions(), "recent": runtimes.history(20)}
+
+
+def _board(name, a, h):
+    from . import board
+    run = a["run"]
+    if name == "plan_show":
+        return board.view_plan(run)
+    if name == "task_claim":
+        return board.claim(run, a["agent"], a.get("role"), a.get("resources") or [], a.get("kinds") or [], h)
+    if name == "task_heartbeat":
+        return board.heartbeat(run, a["task"], a["agent"], h)
+    if name == "task_report":
+        return board.report(run, a["task"], a["agent"], a["status"], a.get("evidence") or [], a.get("actual_seconds"),
+                            a.get("note") or "", h)
+    if name == "gate_status":
+        return board.gates(run, h)
+    if name == "gate_lock":
+        return board.gate(run, a["gate"], a.get("action") or "lock", a["by"], a.get("quote", ""), a.get("reason", ""))
+    if name == "replan":
+        return board.replan(run, h) or {"ok": False, "error": "harness.plan_data.schedule is not there yet"}
+    raise KeyError(name)
+
+
+BOARD = ("plan_show", "task_claim", "task_heartbeat", "task_report", "gate_status", "gate_lock", "replan")
 
 
 def _video_study(a, tools, h):
@@ -176,6 +229,18 @@ def _finish_set(a, tools, h):
     return {"finish": len(a["items"]), "redo": preview(a["run"], h)}
 
 
+def _compare(a, tools, h):
+    from . import compare as C
+    out = C.compare(tools, a["run"], a.get("reference"))
+    out["text"] = C.report_text(out)
+    try:
+        out["sheet"] = C.side_by_side(tools, a["run"], out)
+        out["_images"] = [out["sheet"]]
+    except Exception as e:  # the numbers are the point; the picture is a convenience
+        out["sheet_error"] = str(e)[-300:]
+    return out
+
+
 def _result(a, tools, h):
     from . import camera, video
     run = a["run"]
@@ -200,7 +265,7 @@ def _result(a, tools, h):
 
 
 LOOP = {"video_study": _video_study, "video_frames": _video_frames, "video_track": _video_track,
-        "features_write": _features_write, "restyle": _restyle, "finish_set": _finish_set, "result": _result,
+        "features_write": _features_write, "restyle": _restyle, "finish_set": _finish_set, "result": _result, "compare": _compare,
         "video_generate": _video_generate, "permissions": _permissions, "runtimes": _runtimes}
 IMAGE_LIMIT = 4 * 1024 * 1024
 
@@ -262,6 +327,8 @@ def call(name, a, cfg_path=None):
         return {"locked": lock(a["run"])}
     if name in LOOP:
         return LOOP[name](a, tools, h)
+    if name in BOARD:
+        return _board(name, a, h)
     if name == "open_sfcp_file":  # the view reads the file itself through the host (resources/read on file.resourceUri)
         return {"file": (a.get("file") or {}).get("name", "")}
     raise KeyError(name)

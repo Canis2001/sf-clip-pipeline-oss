@@ -1,0 +1,7 @@
+{
+ "_doc": "Fleet gunnery benchmark: each round renders the features in features.json, compares the result with the reference cut (not in the repo; see reference/study.json source) and records the number of shortfalls. Lower is better; bench.py fails CI when the last round is above fleet.video_shortfalls_max.",
+ "rounds": [
+  {"round": 1, "date": "2026-12-19", "shortfalls": 28, "note": "first render: hits too small, cuts too long, dark grade"},
+  {"round": 2, "date": "2026-12-19", "shortfalls": 12, "note": "flash count 3, activity 3, fill 2, shot length 2, flash size 1, contrast 1"}
+ ]
+}

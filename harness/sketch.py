@@ -17,6 +17,9 @@ def norm(a):
     return mul(a, 1 / n) if n > 1e-9 else [0.0, 1.0, 0.0]
 
 
+HEADING_S = 0.5  # stage1_motion/scene_from_shotlist.py uses the same
+
+
 class Motion:
     def __init__(self, sl):
         self.sl = sl
@@ -25,12 +28,20 @@ class Motion:
     def catmull(self, keys, t):
         ts = [k[0] for k in keys]
         ps = [k[1] for k in keys]
+        if len(ps) > 1 and t < ts[0]:  # past the ends: keep the end velocity (as stage1_motion/scene_from_shotlist.py)
+            u = (t - ts[0]) / max(ts[1] - ts[0], 1e-6)
+            return [ps[0][k] + (ps[1][k] - ps[0][k]) * u for k in range(3)]
+        if len(ps) > 1 and t > ts[-1]:
+            u = (t - ts[-1]) / max(ts[-1] - ts[-2], 1e-6)
+            return [ps[-1][k] + (ps[-1][k] - ps[-2][k]) * u for k in range(3)]
         if t <= ts[0]:
             return list(ps[0])
         if t >= ts[-1]:
             return list(ps[-1])
         i = max(j for j in range(len(ts) - 1) if ts[j] <= t)
-        p0, p1, p2, p3 = ps[max(i - 1, 0)], ps[i], ps[i + 1], ps[min(i + 2, len(ps) - 1)]
+        p1, p2 = ps[i], ps[i + 1]  # end segments: mirrored phantom point, as stage1_motion/scene_from_shotlist.py
+        p0 = ps[i - 1] if i > 0 else [2 * a - b for a, b in zip(p1, p2)]
+        p3 = ps[i + 2] if i + 2 < len(ps) else [2 * b - a for a, b in zip(p1, p2)]
         u = (t - ts[i]) / (ts[i + 1] - ts[i])
         return [0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * u + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * u * u
                        + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * u ** 3) for k in range(3)]
@@ -48,12 +59,44 @@ class Motion:
         else:
             tgt, lag = path["target"], path.get("lag_s", 1.0)
             p = add(self.pos(tgt, t - lag, depth + 1), path.get("offset", [0, 0, 0]))
-            fwd = norm(sub(self.pos(tgt, t - lag + 0.05, depth + 1), self.pos(tgt, t - lag - 0.05, depth + 1)))
+            # the leader's heading over +-heading_s (a chord, not the instant tangent): a formation offset of a few
+            # hundred metres turns every wobble of the instant direction into visible shaking of the wing ships
+            hw = path.get("heading_s", HEADING_S)
+            ch = sub(self.pos(tgt, t - lag + hw, depth + 1), self.pos(tgt, t - lag - hw, depth + 1))
+            o_ = path.get("offset", [0, 0, 0])
+            arm = math.hypot(o_[0], o_[2]) if path.get("formation") else 0.0
+            sp = math.sqrt(dot(ch, ch)) / (2 * hw)
+            if arm > 0 and sp > 1.0:
+                # a formation turns as one body: a wing ship `arm` metres out sweeps sideways at turn_rate * arm.
+                # Above ~0.6 of the leader's speed it flies sideways or backwards (S1 blue4: 120 deg off its travel,
+                # 2026-12-20). Average the leader's heading over long enough that the sweep stays flyable.
+                hw2 = min(8.0, max(hw, 1.6 * arm / sp))
+                if hw2 > hw:
+                    hw = hw2
+                    ch = sub(self.pos(tgt, t - lag + hw, depth + 1), self.pos(tgt, t - lag - hw, depth + 1))
+            # a leader at rest (before its path starts, or held by a lag) has no heading: borrow the nearest heading in
+            # time instead of a zero vector, or the formation flips its offset when the leader starts (800 m jump)
+            k = 1
+            while math.sqrt(dot(ch, ch)) < 0.5 and k <= 40:  # metres: below half a metre of travel there is no heading
+                for s_ in (1, -1):
+                    tt = t - lag + s_ * k * hw
+                    ch = sub(self.pos(tgt, tt + hw, depth + 1), self.pos(tgt, tt - hw, depth + 1))
+                    if math.sqrt(dot(ch, ch)) >= 0.5:
+                        break
+                k += 1
+            fwd = norm(ch)
             side = norm(cross(fwd, [0, 0, 1]))
             up = norm(cross(side, fwd))
+            if path.get("formation"):  # offset in the leader's own frame: the formation turns with it
+                o = path.get("offset", [0, 0, 0])
+                p = add(self.pos(tgt, t - lag, depth + 1), add(add(mul(side, o[0]), mul(fwd, o[1])), mul(up, o[2])))
             orb = path.get("orbit")
             if orb:
-                ang = 2 * math.pi * t / orb["period_s"] + math.radians(orb.get("phase_deg", 0))
+                # an orbit faster than the ship can fly is a ship skidding sideways: the circling speed stays under
+                # 0.6 of the leader's speed (period stretched, the radius the director chose is kept)
+                sp_ = math.sqrt(dot(ch, ch)) / (2 * hw)
+                per = max(orb["period_s"], 2 * math.pi * orb["radius"] / max(0.6 * sp_, 1e-3)) if sp_ > 1.0 else orb["period_s"]
+                ang = 2 * math.pi * t / per + math.radians(orb.get("phase_deg", 0))
                 p = add(p, mul(add(mul(side, math.cos(ang)), mul(up, math.sin(ang))), orb["radius"]))
         self.cache[key] = p
         return p
@@ -65,6 +108,14 @@ class Motion:
         return self.pos(p, t) if isinstance(p, str) else list(p)
 
     def camera(self, shot, t):
+        cp, la, lens = self._camera(shot, t)
+        c = shot["camera"]
+        c = self.sl["cameras"][c] if isinstance(c, str) else c
+        if c.get("swing_deg"):  # any camera may arc around what it looks at during the shot (harness.pace sets it)
+            cp = swing(cp, la, c["swing_deg"], (t - shot["start"]) / max(shot["end"] - shot["start"], 1e-6))
+        return cp, la, lens
+
+    def _camera(self, shot, t):
         c = shot["camera"]
         if isinstance(c, str):  # a named camera of the rig: it runs on its own clock, the shot only picks it
             cam = self.sl["cameras"][c]
@@ -73,7 +124,7 @@ class Motion:
         typ, ts = c["type"], t - shot["start"]
         if typ == "keys":  # x(t): position, look-at and lens keyed in time, eased between keys
             return keyed_camera(c["keys"], t, self)
-        if typ in ("over_shoulder", "follow", "baked"):  # solved per frame by harness.camera
+        if typ in ("over_shoulder", "follow", "detail", "baked"):  # solved per frame by harness.camera
             from . import camera as K
             if typ != "baked":
                 key = ("cam", shot.get("_rig") or id(shot))
@@ -106,6 +157,14 @@ class Motion:
         else:
             la = self.resolve(look, t)
         return cp, la, c.get("lens", 35)
+
+
+def swing(cp, la, deg, u):
+    """The camera position turned about the vertical through its look-at point by deg * (u - 0.5), u = 0..1 over the
+    shot: the camera arcs around its subject, so the picture keeps moving even when the camera rides with it."""
+    a = math.radians(deg * (min(max(u, 0.0), 1.0) - 0.5))
+    dx, dy = cp[0] - la[0], cp[1] - la[1]
+    return [la[0] + dx * math.cos(a) - dy * math.sin(a), la[1] + dx * math.sin(a) + dy * math.cos(a), cp[2]]
 
 
 def keyed_camera(keys, t, m=None):
