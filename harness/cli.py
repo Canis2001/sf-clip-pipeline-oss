@@ -28,6 +28,15 @@ def main(argv=None):
     ky.add_argument("action", choices=["set", "status"])
     ky.add_argument("name", nargs="?")
     sub.add_parser("mounts", help="mounted providers and whether each is ready")
+    apa = sub.add_parser("app", help="the app: keys, permissions, Colab/Flow/Gemini connections and runs in one page (127.0.0.1)")
+    apa.add_argument("--runs", default="runs", help="folder of runs (default runs/)")
+    apa.add_argument("--port", type=int, default=8770)
+    apa.add_argument("--no-browser", action="store_true")
+    gr = sub.add_parser("grant", help="allow or stop paid calls to a service: grant <plan|image|video|colab|openclaw> <on|off> | grant list")
+    gr.add_argument("service")
+    gr.add_argument("state", nargs="?", choices=["on", "off"])
+    rt = sub.add_parser("runtimes", help="Colab sessions the harness started: list | release (stop every open one)")
+    rt.add_argument("action", nargs="?", default="list", choices=["list", "release"])
     fb = sub.add_parser("feedback", help="record a remark: feedback \"ださい\" --target ui:explore")
     fb.add_argument("text")
     fb.add_argument("--target", default="")
@@ -109,6 +118,26 @@ def main(argv=None):
         else:
             for n, w in keys.status().items():
                 print(f"{n:10} {w}")
+        return 0
+    if a.cmd == "app":
+        from .app_server import serve as app_serve
+        app_serve(a.runs, a.port, not a.no_browser, a.config)
+        return 0
+    if a.cmd == "grant":
+        from . import grants
+        if a.service == "list" or not a.state:
+            for g in grants.table():
+                print(f"{g['service']:9} {'on ' if g['allowed'] else 'off'}  {g['label']}")
+            return 0
+        grants.set_allowed(a.service, a.state == "on")
+        print(f"{a.service}: {a.state}")
+        return 0
+    if a.cmd == "runtimes":
+        from . import runtimes
+        if a.action == "release":
+            print(_j.dumps(runtimes.release_all(), ensure_ascii=False, indent=1))
+        else:
+            print(_j.dumps({"open": runtimes.open_sessions(), "live": runtimes.colab_status()}, ensure_ascii=False, indent=1))
         return 0
     if a.cmd == "mounts":
         from .providers import table

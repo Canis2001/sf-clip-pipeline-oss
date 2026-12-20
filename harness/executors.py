@@ -115,8 +115,11 @@ class ColabExecutor(Executor):
     def ensure(self):
         if self.started:
             return
+        from . import grants, runtimes
+        grants.need("colab")  # GPU time is spent only once the person allowed Colab
         if "EXEC_FAILED" in self.sh("status", "3", timeout=900) or "no session" in self.sh("status", "1"):
             self.log(self.sh("new", self.c.get("gpu", "L4"), timeout=600))
+            runtimes.record("start", self.tools["colab_session"], gpu=self.c.get("gpu", "L4"), run=self.run)
         self.started = True
 
     def wait_for(self, marker, before):
@@ -160,7 +163,9 @@ class ColabExecutor(Executor):
 
     def close(self):
         if self.started and self.c.get("stop_when_done", True):
+            from . import runtimes
             self.log(self.sh("stop", timeout=300))  # stops GPU billing
+            runtimes.record("stop", self.tools["colab_session"], run=self.run)
 
 
 class OpenClawClient:

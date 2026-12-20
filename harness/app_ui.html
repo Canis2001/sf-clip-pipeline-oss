@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SFクリップ ハーネス</title>
+<style>
+  :root {
+    --bg:#eef2f8; --surface:#ffffff; --ink:#0d1a2d; --sub:#5b6b82; --hair:#dbe2ec; --hair2:#c7d2e2;
+    --blue:#2747ff; --blue-soft:#e6eaff; --teal:#00a896; --teal-soft:#dcf5f1; --warn:#b4561d; --warn-soft:#fbeee4; --err:#c2253f;
+    --f-latin:"Bahnschrift", "DIN Alternate", "Barlow", "Segoe UI";
+    --f-jp:"BIZ UDPGothic", "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif;
+    --r:14px;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; min-height:100%; }
+  body { background:var(--bg); color:var(--ink); font:14.5px/1.6 var(--f-latin), var(--f-jp); -webkit-font-smoothing:antialiased; }
+  button, input, textarea, select { font:inherit; color:inherit; }
+  :focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+  a { color:var(--blue); }
+
+  .app { display:grid; grid-template-columns:232px minmax(0,1fr); min-height:100vh; }
+  nav { padding:22px 14px; border-right:1px solid var(--hair); background:rgba(255,255,255,.55); backdrop-filter:blur(8px); position:sticky; top:0; height:100vh; }
+  .brand { display:flex; align-items:center; gap:10px; margin:0 8px 26px; }
+  .mark { width:28px; height:28px; border-radius:9px; background:linear-gradient(135deg, var(--blue), var(--teal)); }
+  .brand b { font-weight:600; letter-spacing:.02em; }
+  .brand small { display:block; color:var(--sub); font-size:11.5px; font-weight:400; }
+  nav button { display:flex; align-items:center; gap:10px; width:100%; border:0; background:none; padding:9px 12px; border-radius:10px; cursor:pointer; color:var(--sub); text-align:left; }
+  nav button:hover { background:#fff; color:var(--ink); }
+  nav button.on { background:#fff; color:var(--ink); box-shadow:0 1px 2px rgba(13,26,45,.06), 0 0 0 1px var(--hair); font-weight:600; }
+  nav .dot { width:8px; height:8px; border-radius:50%; background:var(--hair2); margin-left:auto; }
+  nav .dot.ok { background:var(--teal); } nav .dot.warn { background:var(--warn); }
+  nav .foot { position:absolute; bottom:18px; left:22px; right:22px; color:var(--sub); font-size:11.5px; }
+
+  main { padding:30px clamp(18px, 4vw, 56px) 80px; max-width:1180px; width:100%; }
+  h1 { font-size:26px; margin:0 0 4px; letter-spacing:.01em; }
+  .lead { color:var(--sub); margin:0 0 24px; max-width:70ch; }
+  section[hidden] { display:none; }
+
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(330px, 1fr)); gap:16px; }
+  .card { background:var(--surface); border:1px solid var(--hair); border-radius:var(--r); padding:18px 18px 16px; box-shadow:0 1px 2px rgba(13,26,45,.04); }
+  .card h3 { margin:0 0 2px; font-size:15.5px; display:flex; align-items:center; gap:8px; }
+  .card p { color:var(--sub); margin:4px 0 12px; font-size:13px; }
+  .pill { font-size:11.5px; padding:2px 9px; border-radius:99px; background:var(--hair); color:var(--sub); font-weight:500; margin-left:auto; white-space:nowrap; }
+  .pill.ok { background:var(--teal-soft); color:#00745f; } .pill.warn { background:var(--warn-soft); color:var(--warn); } .pill.err { background:#fde7eb; color:var(--err); }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:8px 0; }
+  .row label { font-size:12.5px; color:var(--sub); min-width:72px; }
+  input[type=password], input[type=text], select, textarea { border:1px solid var(--hair2); background:#fff; border-radius:10px; padding:7px 10px; min-width:0; }
+  input[type=password], input[type=text] { flex:1; }
+  select { flex:1; max-width:100%; }
+  textarea { width:100%; min-height:84px; resize:vertical; }
+  .btn { border:0; border-radius:99px; padding:7px 15px; background:var(--ink); color:#fff; cursor:pointer; font-weight:500; white-space:nowrap; }
+  .btn.blue { background:var(--blue); } .btn.ghost { background:#fff; color:var(--ink); box-shadow:0 0 0 1px var(--hair2) inset; }
+  .btn.danger { background:#fff; color:var(--err); box-shadow:0 0 0 1px #f0b9c3 inset; }
+  .btn:disabled { opacity:.45; cursor:default; }
+  .say { font-size:12.5px; color:var(--sub); min-height:1.2em; margin-top:6px; }
+  .say.ok { color:#00745f; } .say.err { color:var(--err); }
+
+  .grants { border-top:1px dashed var(--hair); margin-top:12px; padding-top:10px; }
+  .sw { display:flex; align-items:center; gap:10px; margin:6px 0; font-size:13px; }
+  .sw span { flex:1; }
+  .toggle { position:relative; width:38px; height:22px; border-radius:99px; background:var(--hair2); border:0; cursor:pointer; transition:background .15s; flex:none; }
+  .toggle::after { content:""; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:left .15s; box-shadow:0 1px 2px rgba(0,0,0,.2); }
+  .toggle.on { background:var(--teal); } .toggle.on::after { left:19px; }
+
+  .runs { display:grid; gap:10px; }
+  .run { background:#fff; border:1px solid var(--hair); border-radius:var(--r); padding:14px 16px; display:grid; grid-template-columns:1fr auto; gap:6px 14px; align-items:center; }
+  .run b { font-size:15px; }
+  .steps { display:flex; gap:4px; margin-top:4px; }
+  .steps i { font-style:normal; font-size:11.5px; padding:2px 9px; border-radius:99px; background:var(--bg); color:var(--sub); }
+  .steps i.done { background:var(--teal-soft); color:#00745f; } .steps i.now { background:var(--blue-soft); color:var(--blue); font-weight:600; }
+  .run .acts { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+  .compose { background:#fff; border:1px solid var(--hair); border-radius:18px; padding:12px; box-shadow:0 12px 32px -18px rgba(39,71,255,.35); }
+  .compose textarea { border:0; min-height:62px; padding:6px 8px; }
+  .compose textarea:focus { outline:none; }
+  .seg { display:inline-flex; background:var(--bg); padding:3px; border-radius:99px; gap:2px; }
+  .seg button { border:0; background:none; padding:5px 13px; border-radius:99px; cursor:pointer; color:var(--sub); }
+  .seg button.on { background:#fff; color:var(--ink); box-shadow:0 1px 2px rgba(13,26,45,.08); font-weight:600; }
+
+  .tasks { display:grid; gap:10px; margin-top:16px; }
+  .task { background:#fff; border:1px solid var(--hair); border-radius:12px; padding:10px 14px; min-width:0; }
+  .task .h { display:flex; gap:8px; align-items:center; font-size:13.5px; }
+  .task .h small { color:var(--sub); margin-left:auto; }
+  .task pre { margin:8px 0 0; max-height:160px; overflow:auto; background:var(--bg); padding:8px 10px; border-radius:8px; font:11.5px/1.45 ui-monospace, Consolas, monospace; white-space:pre-wrap; }
+  .task img, .task video { max-width:100%; border-radius:10px; margin-top:8px; display:block; }
+  .spin { width:10px; height:10px; border-radius:50%; border:2px solid var(--blue); border-right-color:transparent; animation:sp .8s linear infinite; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+  table { width:100%; border-collapse:collapse; font-size:13px; background:#fff; border-radius:var(--r); overflow:hidden; border:1px solid var(--hair); }
+  td, th { padding:8px 12px; border-bottom:1px solid var(--hair); text-align:left; }
+  th { color:var(--sub); font-weight:500; background:#f7f9fc; }
+  .muted { color:var(--sub); }
+  h2 { font-size:15px; margin:26px 0 10px; }
+  .toast { position:fixed; bottom:20px; right:20px; background:var(--ink); color:#fff; padding:10px 16px; border-radius:12px; font-size:13px; opacity:0; transition:opacity .2s; pointer-events:none; max-width:420px; }
+  .toast.show { opacity:1; } .toast.err { background:var(--err); }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav>
+    <div class="brand"><div class="mark"></div><div><b>SF Clip</b><small>制作ハーネス</small></div></div>
+    <button data-p="connect" class="on">接続と許可<span class="dot" id="dot-connect"></span></button>
+    <button data-p="make">制作</button>
+    <button data-p="runtime">ランタイム<span class="dot" id="dot-runtime"></span></button>
+    <div class="foot">127.0.0.1 だけで動きます。キーは OS の鍵置き場に入り、リポジトリには書きません。</div>
+  </nav>
+  <main>
+    <section id="p-connect">
+      <h1>接続と許可</h1>
+      <p class="lead">キーを入れて「接続テスト」を押し、使ってよいサービスの許可を入れてください。許可が入っていない間は、お金や GPU を使う呼び出しをしません。</p>
+      <div class="grid" id="cards"></div>
+      <h2>モデルの選択</h2>
+      <div class="card" id="models">
+        <p>Gemini の接続テストを通すと、このキーで使えるモデルが並びます。どの役に何を使うかを選んで保存します。</p>
+        <div class="row"><label>文章</label><select id="m-text"><option value="">（テスト後に選べます）</option></select></div>
+        <div class="row"><label>画像</label><select id="m-image"><option value="">（テスト後に選べます）</option></select></div>
+        <div class="row"><label>動画</label><select id="m-video"><option value="gemini-omni-1.1-flash">gemini-omni-1.1-flash（既定）</option></select></div>
+        <div class="row"><label>計画役</label><select id="m-planner"></select></div>
+        <div class="row"><span style="flex:1"></span><button class="btn blue" id="save-models">保存</button></div>
+        <div class="say" id="models-say"></div>
+      </div>
+      <h2>つながっている口</h2>
+      <table id="mounts"></table>
+    </section>
+
+    <section id="p-make" hidden>
+      <h1>制作</h1>
+      <p class="lead">場面を書いて始めると、質問と点と線のラフが開きます。決めたら、分解 → ラフ描画 → ラフ確定 → 絵柄描画、の順にボタンで進めます。</p>
+      <div class="compose">
+        <textarea id="new-prompt" placeholder="例：惑星のそばで、青い小型艦が大きな黄色い艦に追われて撃たれる"></textarea>
+        <div class="row"><input type="text" id="new-name" placeholder="名前（空なら日時）" style="max-width:220px"><span style="flex:1"></span><button class="btn blue" id="new-run">ラフを始める</button></div>
+      </div>
+      <h2>作品</h2>
+      <div class="runs" id="runs"></div>
+      <h2>1回だけ試す</h2>
+      <div class="compose">
+        <div class="row"><div class="seg" id="try-kind"><button data-k="text" class="on">文章</button><button data-k="image">画像</button><button data-k="video">動画</button></div>
+          <select id="try-mount" style="max-width:260px;margin-left:auto"></select></div>
+        <textarea id="try-prompt" placeholder="送る文"></textarea>
+        <div class="row"><span class="muted" id="try-note" style="font-size:12.5px"></span><span style="flex:1"></span><button class="btn" id="try-go">送る</button></div>
+      </div>
+      <h2>実行中と結果</h2>
+      <div class="tasks" id="tasks"></div>
+    </section>
+
+    <section id="p-runtime" hidden>
+      <h1>ランタイム</h1>
+      <p class="lead">ハーネスが起動した Colab GPU の記録です。使い終わったら必ず解放します（描画ジョブの終わりにも自動で止めます）。</p>
+      <div class="card">
+        <div class="row"><label>GPU</label><select id="gpu" style="max-width:140px"><option>L4</option><option>T4</option><option>A100</option><option>H100</option><option>G4</option></select>
+          <span style="flex:1"></span><button class="btn ghost" id="colab-check">状態を確かめる</button><button class="btn blue" id="colab-start">起動</button><button class="btn danger" id="colab-release">すべて解放</button></div>
+        <div class="say" id="colab-say"></div>
+      </div>
+      <h2>開いたままのもの</h2>
+      <table id="open-rt"></table>
+      <h2>記録</h2>
+      <table id="hist-rt"></table>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $ = id => document.getElementById(id);
+let O = null, tryKind = "text", models = {};
+const STAGES = [["explore","ラフ探索"],["clip","決定"],["decomposed","分解"],["locked","ラフ確定"],["finished","完成"]];
+
+async function api(path, body) {
+  const r = await fetch(path, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {});
+  const j = await r.json();
+  if (!r.ok || j.error) throw new Error(j.error || r.statusText);
+  return j;
+}
+function toast(t, err) { const e = $("toast"); e.textContent = t; e.className = "toast show" + (err ? " err" : ""); clearTimeout(e._t); e._t = setTimeout(() => e.className = "toast", 3200); }
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function pillFor(st) { const s = String(st || ""); return s.startsWith("ready") ? "ok" : /not found|needs|no gateway|not allowed/.test(s) ? "warn" : ""; }
+
+document.querySelectorAll("nav button[data-p]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button[data-p]").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== "p-" + b.dataset.p);
+});
+
+function renderCards() {
+  $("cards").innerHTML = O.cards.map(c => `
+    <div class="card" data-id="${c.id}">
+      <h3>${esc(c.name)}<span class="pill ${c.key ? (c.key_where ? "ok" : "warn") : ""}" id="pill-${c.id}">${c.key ? (c.key_where ? "キーあり" : "キー未設定") : "—"}</span></h3>
+      <p>${esc(c.what)}${c.get_key ? ` <a href="${c.get_key}" target="_blank" rel="noopener">開く</a>` : ""}</p>
+      ${c.key ? `<div class="row"><input type="password" id="key-${c.id}" placeholder="${c.key_where ? "保存済み（" + esc(c.key_where) + "）— 入れ直すときだけ" : "キーを貼る"}" autocomplete="off">
+        <button class="btn" data-save="${c.id}">保存</button>${c.key_where ? `<button class="btn ghost" data-del="${c.id}">消す</button>` : ""}</div>` : ""}
+      <div class="row"><button class="btn ghost" data-test="${c.id}">接続テスト</button></div>
+      <div class="say" id="say-${c.id}"></div>
+      <div class="grants">${c.grants.map(g => `<div class="sw"><span>${esc(g.label)}</span><button class="toggle ${g.allowed ? "on" : ""}" data-grant="${g.service}" aria-pressed="${g.allowed}" title="${g.allowed ? "許可しています" : "まだ許可していません"}"></button></div>`).join("")}</div>
+    </div>`).join("");
+  $("cards").querySelectorAll("[data-save]").forEach(b => b.onclick = async () => {
+    const c = O.cards.find(x => x.id === b.dataset.save), v = $("key-" + c.id).value;
+    try { const r = await api("/api/key", {name:c.key, value:v}); toast("保存しました（" + r.saved_to + "）"); await load(); test(c.id); } catch (e) { toast(e.message, 1); }
+  });
+  $("cards").querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
+    const c = O.cards.find(x => x.id === b.dataset.del);
+    try { await api("/api/key_delete", {name:c.key}); toast("キーを消しました"); load(); } catch (e) { toast(e.message, 1); }
+  });
+  $("cards").querySelectorAll("[data-test]").forEach(b => b.onclick = () => test(b.dataset.test));
+  $("cards").querySelectorAll("[data-grant]").forEach(b => b.onclick = async () => {
+    try { const on = !b.classList.contains("on"); await api("/api/grant", {service:b.dataset.grant, on}); toast(on ? "許可しました" : "許可を外しました"); load(); } catch (e) { toast(e.message, 1); }
+  });
+}
+
+async function test(id) {
+  const s = $("say-" + id); s.className = "say"; s.textContent = "確かめています…";
+  try {
+    const r = await api("/api/test", {id});
+    s.textContent = r.say; s.className = "say " + (r.ok ? "ok" : "err");
+    if (id === "gemini" && r.ok) { models = r; fillModels(); }
+  } catch (e) { s.textContent = e.message; s.className = "say err"; }
+}
+
+function fillModels() {
+  const cur = {}; (O.settings.mounts || []).forEach(m => cur[m.name] = m.model);
+  const vid = ((O.settings.mount_opts || {}).video || {}).model || "gemini-omni-1.1-flash";
+  const fill = (sel, list, chosen, keep) => { const opts = [...new Set([...(keep || []), ...(list || []), ...(chosen ? [chosen] : [])])];
+    $(sel).innerHTML = `<option value="">（使わない）</option>` + opts.map(m => `<option ${m === chosen ? "selected" : ""}>${esc(m)}</option>`).join(""); };
+  fill("m-text", models.text, cur["gemini"]); fill("m-image", models.image, cur["nano-banana"]); fill("m-video", models.video, vid, ["gemini-omni-1.1-flash"]);
+  const plan = O.mounts.filter(m => m.can.includes("plan")).map(m => m.name);
+  if (!plan.includes("gemini")) plan.push("gemini");
+  $("m-planner").innerHTML = [`<option value="manual">手作業（AI Studio の Web に貼る）</option>`, ...plan.filter(n => n !== "gemini-web").map(n => `<option ${O.planner === n ? "selected" : ""}>${esc(n)}</option>`)].join("");
+}
+
+$("save-models").onclick = async () => {
+  const body = {text:$("m-text").value, image:$("m-image").value, video:$("m-video").value, use:{planner:$("m-planner").value}};
+  if (body.image) body.use.image = "nano-banana";
+  body.use.video = "video";
+  try { await api("/api/models", body); $("models-say").textContent = "保存しました。"; $("models-say").className = "say ok"; load(); } catch (e) { $("models-say").textContent = e.message; $("models-say").className = "say err"; }
+};
+
+function renderMounts() {
+  $("mounts").innerHTML = `<tr><th>名前</th><th>種類</th><th>できること</th><th>状態</th></tr>` + O.mounts.map(m =>
+    `<tr><td><b>${esc(m.name)}</b></td><td class="muted">${esc(m.provider)}</td><td>${m.can.map(c => ({plan:"文章",image:"画像",video:"動画",run:"実行",search:"検索"}[c] || c)).join("・")}</td>
+     <td><span class="pill ${pillFor(m.status)}">${esc(m.status)}</span></td></tr>`).join("");
+  const sel = {text:"plan", image:"image", video:"video"}[tryKind];
+  $("try-mount").innerHTML = O.mounts.filter(m => m.can.includes(sel)).map(m => `<option value="${esc(m.name)}">${esc(m.name)} — ${esc(m.status).slice(0, 40)}</option>`).join("");
+  $("try-note").textContent = tryKind === "video" ? "flow-web は依頼書を出す手作業モード。video は Gemini API で作ります（許可が要ります）。" : "";
+}
+
+function renderRuns() {
+  if (!O.runs.length) { $("runs").innerHTML = `<div class="muted">まだありません。上で場面を書いて始めてください。</div>`; return; }
+  $("runs").innerHTML = O.runs.map(r => {
+    const idx = STAGES.findIndex(s => s[0] === r.stage);
+    const steps = STAGES.map((s, i) => `<i class="${i < idx ? "done" : i === idx ? "now" : ""}">${s[1]}</i>`).join("");
+    const act = [];
+    act.push(`<button class="btn ghost" data-run="${esc(r.name)}" data-a="explore">ラフを開く</button>`);
+    if (["clip","decomposed","locked","finished"].includes(r.stage)) act.push(`<button class="btn ghost" data-run="${esc(r.name)}" data-a="decompose">分解</button>`);
+    if (["decomposed","locked","finished"].includes(r.stage)) act.push(`<button class="btn ghost" data-run="${esc(r.name)}" data-a="rough">ラフ描画</button>`, `<button class="btn ghost" data-run="${esc(r.name)}" data-a="lock">ラフ確定</button>`);
+    if (["locked","finished"].includes(r.stage)) act.push(`<button class="btn blue" data-run="${esc(r.name)}" data-a="style">絵柄で描画</button>`);
+    if (r.final) act.push(`<a class="btn" href="/file?p=${encodeURIComponent(r.final)}" target="_blank" style="text-decoration:none">完成を見る</a>`);
+    return `<div class="run"><div><b>${esc(r.name)}</b>${r.jobs ? ` <span class="muted" style="font-size:12.5px">ジョブ ${r.done}/${r.jobs}${r.failed ? `・失敗 ${r.failed}` : ""}</span>` : ""}<div class="steps">${steps}</div></div><div class="acts">${act.join("")}</div></div>`;
+  }).join("");
+  $("runs").querySelectorAll("[data-a]").forEach(b => b.onclick = async () => {
+    try {
+      if (b.dataset.a === "explore") { const r = await api("/api/explore", {run:b.dataset.run}); window.open(r.url, "_blank"); return; }
+      await api("/api/step", {run:b.dataset.run, step:b.dataset.a}); toast("始めました"); pollTasks();
+    } catch (e) { toast(e.message, 1); }
+  });
+}
+
+$("new-run").onclick = async () => {
+  try { const r = await api("/api/run/new", {name:$("new-name").value.trim()});
+    const p = $("new-prompt").value.trim(); window.open(r.url + (p ? "#" + encodeURIComponent(p) : ""), "_blank"); load(); } catch (e) { toast(e.message, 1); }
+};
+$("try-kind").querySelectorAll("button").forEach(b => b.onclick = () => { tryKind = b.dataset.k; $("try-kind").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); renderMounts(); });
+$("try-go").onclick = async () => {
+  const prompt = $("try-prompt").value.trim(); if (!prompt) return;
+  try { await api("/api/try", {kind:tryKind, prompt, mount:$("try-mount").value}); toast("送りました"); pollTasks(); } catch (e) { toast(e.message, 1); }
+};
+
+function fileUrl(p) { return "/file?p=" + encodeURIComponent(p); }
+async function pollTasks() {
+  const ts = await api("/api/tasks");
+  $("tasks").innerHTML = ts.length ? ts.map(t => {
+    const run = t.state === "running", r = t.result || {};
+    let body = "";
+    if (r.file && /\.png$/.test(r.file)) body = `<img src="${fileUrl(r.file)}">`;
+    else if (r.file && /\.mp4$/.test(r.file)) body = `<video src="${fileUrl(r.file)}" controls></video>`;
+    else if (r.text) body = `<pre>${esc(r.text)}</pre>`;
+    else if (r.manual) body = `<p class="muted" style="margin:8px 0 0">${esc(r.say)}</p>` + (r.files || []).map(f => `<a href="${fileUrl(f)}" target="_blank">${esc(f.split(/[\\/]/).pop())}</a>`).join(" ");
+    else if (t.tail) body = `<pre>${esc(t.tail)}</pre>`;
+    return `<div class="task"><div class="h">${run ? `<span class="spin"></span>` : ""}<b>${esc(t.label)}</b><span class="pill ${t.state === "done" ? "ok" : run ? "" : "err"}" style="margin-left:0">${run ? "実行中" : t.state === "done" ? "完了" : "失敗"}</span><small>${t.secs}秒</small></div>${body}</div>`;
+  }).join("") : `<div class="muted">まだありません。</div>`;
+  if (ts.some(t => t.state === "running")) { clearTimeout(pollTasks._t); pollTasks._t = setTimeout(() => { pollTasks(); load(); }, 2500); }
+}
+
+function renderRuntime() {
+  const open = O.open_runtimes;
+  $("open-rt").innerHTML = `<tr><th>セッション</th><th>GPU</th><th>起動</th><th></th></tr>` + (open.length ? open.map(r =>
+    `<tr><td><b>${esc(r.session)}</b></td><td>${esc(r.gpu || "")}</td><td class="muted">${esc(r.t)}</td><td><button class="btn danger" data-stop="${esc(r.session)}">停止</button></td></tr>`).join("")
+    : `<tr><td colspan="4" class="muted">開いたままのランタイムはありません。</td></tr>`);
+  $("hist-rt").innerHTML = `<tr><th>時刻</th><th>操作</th><th>セッション</th><th>GPU</th></tr>` + (O.runtime_history.length ? O.runtime_history.map(r =>
+    `<tr><td class="muted">${esc(r.t)}</td><td>${r.action === "start" ? "起動" : "停止"}</td><td>${esc(r.session)}</td><td>${esc(r.gpu || "")}</td></tr>`).join("")
+    : `<tr><td colspan="4" class="muted">記録はまだありません。</td></tr>`);
+  $("open-rt").querySelectorAll("[data-stop]").forEach(b => b.onclick = async () => { await api("/api/colab/stop", {session:b.dataset.stop}); toast("停止しています"); pollTasks(); });
+  $("dot-runtime").className = "dot" + (open.length ? " warn" : "");
+  $("gpu").value = O.colab_gpu || "L4";
+}
+$("colab-check").onclick = async () => { $("colab-say").textContent = "確かめています…"; try { const r = await api("/api/test", {id:"colab"}); $("colab-say").textContent = r.say + (r.sessions && r.sessions.length ? "（動いているもの: " + r.sessions.join(", ") + "）" : ""); $("colab-say").className = "say " + (r.ok ? "ok" : "err"); } catch (e) { $("colab-say").textContent = e.message; } };
+$("colab-start").onclick = async () => { try { await api("/api/colab/start", {gpu:$("gpu").value}); toast("起動を始めました（制作 → 実行中 に出ます）"); pollTasks(); } catch (e) { toast(e.message, 1); } };
+$("colab-release").onclick = async () => { try { await api("/api/colab/release_all", {}); toast("解放しています"); pollTasks(); } catch (e) { toast(e.message, 1); } };
+
+async function load() {
+  try { O = await api("/api/overview"); } catch (e) { toast(e.message, 1); return; }
+  renderCards(); renderMounts(); renderRuns(); renderRuntime(); fillModels();
+  const missing = O.cards.some(c => c.key === "gemini" && !c.key_where);
+  $("dot-connect").className = "dot " + (missing ? "warn" : "ok");
+}
+load(); pollTasks();
+</script>
+</body>
+</html>

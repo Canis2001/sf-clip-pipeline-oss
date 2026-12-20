@@ -85,6 +85,11 @@ def load_config(path=None):
     path = path or os.environ.get("SFCP_CONFIG") or os.path.join(REPO, "sfcp.config.json")
     raw = load_json(path) if os.path.exists(path) else {}
     h = deep_merge(DEFAULT_HARNESS, raw.get("harness", {}))
+    try:  # choices made in the app (SFCP_HOME/settings.json): which mount plans, draws images, makes video
+        from .providers import settings
+        h.update({k: v for k, v in settings().items() if k in ("planner", "image", "video") and v})
+    except Exception:
+        pass
     if os.environ.get("OPENCLAW_URL"):
         h["openclaw"]["url"] = os.environ["OPENCLAW_URL"]
     tools = {

@@ -32,6 +32,7 @@ director may also refine clip.json), **execution** (C/D: Blender, Colab, ffmpeg,
 ## A0 explore: pick stick-figure mocks instead of writing the plan
 
 ```bash
+python -m harness app                       # one page: keys, permissions, Colab/Flow, runs (docs/APP.ja.md)
 python -m harness explore runs/demo        # opens http://127.0.0.1:8765/ (local only)
 ```
 
