@@ -1,0 +1,2 @@
+import subprocess
+print(subprocess.run('tail -n 12 /content/w/job.log; ls /content/w/frames 2>/dev/null | wc -l; nvidia-smi --query-gpu=name,utilization.gpu --format=csv,noheader', shell=True, capture_output=True, text=True).stdout)

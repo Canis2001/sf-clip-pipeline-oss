@@ -1,0 +1,193 @@
+"""Fixes found by running the harness end to end on a real reference (2026-12-20):
+- run_jobs(only=...) that matches nothing ran nothing and reported "44/44 done"
+- run_jobs(only=<a job>) started that job although a job it needs was neither done nor in the run
+- the Colab session list showed the CLI's notices ("[colab]", "Warning:") as sessions
+- the Colab upscale waited 4 h for a file that was never sent, and ~13 min before making a session
+- the GPU check stops a render that is slow while the GPU idles, and Freestyle (CPU-only) ink
+"""
+import json
+import os
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from harness import executors, gpucheck, runtimes  # noqa: E402
+from harness.core import save_json  # noqa: E402
+from harness.run import run_jobs  # noqa: E402
+
+FAKE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fake_job.py")
+
+
+def two_job_run():
+    run = tempfile.mkdtemp()
+    save_json(os.path.join(run, "jobs.json"), {"jobs": [
+        {"id": "a:S1", "kind": "step.a", "scene": "S1", "needs": [], "outputs": ["work/S1/a.txt"], "executor": "local", "args": {}},
+        {"id": "b:S1", "kind": "step.b", "scene": "S1", "needs": ["a:S1"], "outputs": ["work/S1/b.txt"], "executor": "local", "args": {}}]})
+    cfg = {"rough_gate": False, "gpu_check": False, "limits": {"local": 1},
+           "commands": {"step.a": [sys.executable, FAKE, "{run}/work/S1/a.txt"],
+                        "step.b": [sys.executable, FAKE, "{run}/work/S1/b.txt"]}}
+    tools = {"python": sys.executable, "ffmpeg": "ffmpeg", "blender": "blender"}
+    return run, cfg, tools
+
+
+class OnlySelection(unittest.TestCase):
+    def test_only_that_matches_nothing_is_an_error_not_all_done(self):
+        run, cfg, tools = two_job_run()
+        _, s = run_jobs(run, cfg, tools, only="fx", log=lambda m: None)
+        self.assertEqual(s["done"], 0)
+        self.assertIn("error", s)
+        self.assertFalse(os.path.exists(os.path.join(run, "work", "S1", "a.txt")))
+
+    def test_only_job_whose_need_is_not_done_is_blocked_not_started(self):
+        run, cfg, tools = two_job_run()
+        _, s = run_jobs(run, cfg, tools, only="b:S1", log=lambda m: None)
+        self.assertEqual(s["failed"], ["b:S1"])
+        self.assertEqual(s["ran"], 0)
+        self.assertFalse(os.path.exists(os.path.join(run, "work", "S1", "b.txt")))
+        st = json.load(open(os.path.join(run, "run_state.json"), encoding="utf-8"))
+        self.assertIn("needs a:S1", st["jobs"]["b:S1"]["note"])
+
+    def test_only_job_runs_once_its_need_is_done(self):
+        run, cfg, tools = two_job_run()
+        run_jobs(run, cfg, tools, only="a:S1", log=lambda m: None)
+        _, s = run_jobs(run, cfg, tools, only="b:S1", log=lambda m: None)
+        self.assertEqual((s["failed"], s["ran"]), ([], 1))
+
+
+class ColabSessions(unittest.TestCase):
+    NOISY = ("[colab] A new version of Colab CLI is available: 0.8.1 (current: 0.8.0)\n"
+             "[colab] Run 'colab update' to update.\n"
+             "Warning: Could not read the OAuth token from the OS keyring (No recommended backend was available. "
+             "See https://pypi.org/project/keyring for details.).\n"
+             "Warning: Could not save the OAuth token to the OS keyring. You will be asked to sign in again.\n")
+
+    def test_notices_are_not_sessions(self):
+        self.assertEqual(runtimes.parse_sessions(self.NOISY), [])
+
+    def test_table_rows_are_sessions(self):
+        out = self.NOISY + "NAME   GPU   STATE\ncgi    L4    running\ncopy8j T4    idle\n"
+        self.assertEqual(runtimes.parse_sessions(out), ["cgi", "copy8j"])
+
+
+class FakeColab(executors.ColabExecutor):
+    """Records the colab_cgi.sh calls; the remote job.log is a string the test writes."""
+    def __init__(self, run, joblog, sessions, launch="UP_OK up_code.tgz\nUP_OK comp.mp4\nUPVIDEO_LAUNCHED"):
+        super().__init__(run, {"colab_session": "cgi", "colab_cli": "colab", "ffmpeg": "ffmpeg", "blender": "blender", "python": sys.executable},
+                         {"colab": {"poll_s": 0, "timeout_s": 5}}, log=lambda m: None)
+        self.calls, self.joblog, self.launch, self.sessions = [], joblog, launch, sessions
+
+    def _path(self, p):
+        return p
+
+    def sh(self, *args, timeout=900):
+        self.calls.append(args)
+        if args[0] == "new":
+            return "W_OK Tesla T4"
+        if args[0] == "upvideo":
+            return self.launch
+        if args[0] == "status":
+            return self.joblog()
+        return ""
+
+
+class ColabUpscale(unittest.TestCase):
+    def setUp(self):
+        self.run = tempfile.mkdtemp()
+        os.makedirs(os.path.join(self.run, "work", "S1", "comp"))
+        open(os.path.join(self.run, "work", "S1", "comp", "comp.mp4"), "w").write("x")
+        self.job = {"id": "upscale:S1", "kind": "upscale", "scene": "S1", "needs": [], "executor": "colab",
+                    "outputs": ["work/S1/up/upscaled.mp4"], "args": {"src": "work/S1/comp/comp.mp4", "scale": 2}}
+        self.p = [mock.patch("harness.grants.need", lambda s: None),
+                  mock.patch("harness.runtimes.record", lambda *a, **k: None)]
+        for p in self.p:
+            p.start()
+
+    def tearDown(self):
+        for p in self.p:
+            p.stop()
+
+    def status(self, signed=True, sessions=()):
+        return mock.patch("harness.runtimes.colab_status", lambda cli="": {
+            "installed": True, "signed_in": signed, "sessions": list(sessions), "detail": "" if signed else "sign in again"})
+
+    def test_no_session_makes_one_at_once(self):
+        ex = FakeColab(self.run, lambda: "VIDEO_UP_START\nVIDEO_UP_DONE\n", [])
+        with self.status(sessions=[]):
+            ex.ensure()
+        self.assertEqual(ex.calls[0][0], "new")  # no remote status probing first
+        self.assertTrue(ex.started)
+
+    def test_existing_session_is_reused(self):
+        ex = FakeColab(self.run, lambda: "", [])
+        with self.status(sessions=["cgi"]):
+            ex.ensure()
+        self.assertEqual(ex.calls, [])
+
+    def test_lost_sign_in_fails_now_with_the_cause(self):
+        ex = FakeColab(self.run, lambda: "", [])
+        with self.status(signed=False):
+            r = ex.execute(self.job)
+        self.assertEqual(r["status"], "failed")
+        self.assertIn("colab", r["note"])
+        self.assertEqual(ex.calls, [])
+
+    def test_missing_upscaler_fails_at_once_not_after_hours(self):
+        log = "older run\nVIDEO_UP_DONE\nVIDEO_UP_START\npython: can't open file '/content/w/step5_upscale/upscale.py'\n"
+        ex = FakeColab(self.run, lambda: log, [])
+        with self.status(sessions=["cgi"]):
+            r = ex.execute(self.job)
+        self.assertEqual(r["status"], "failed")
+        self.assertIn("can't open file", r["note"])
+        self.assertEqual(sum(1 for c in ex.calls if c[0] == "status"), 2)  # one before launch, one poll
+
+    def test_wait_has_a_short_limit(self):
+        ex = FakeColab(self.run, lambda: "VIDEO_UP_START\nworking\n", [])
+        with self.status(sessions=["cgi"]):
+            r = ex.execute(self.job)
+        self.assertEqual(r["status"], "failed")
+        self.assertIn("timeout", r["note"])
+
+    def test_script_sends_the_upscaler_with_every_clip(self):
+        src = open(os.path.join(executors.REPO, "tools", "colab_cgi.sh"), encoding="utf-8").read()
+        block = src.split("upvideo)")[1].split(";;")[0]
+        self.assertIn("step5_upscale", block.split("ex ")[0])  # packed and uploaded before the remote command
+        self.assertIn("tar xzf up_code.tgz", block)
+        self.assertIn("VIDEO_UP_FAIL", block)
+
+
+class GpuCheck(unittest.TestCase):
+    def test_slow_frames_with_idle_gpu_are_stopped(self):
+        job = {"id": "render:S1", "kind": "render.beauty", "args": {"frames": [1, 10], "res": [960, 540]}}
+        log = "\n".join(f"00:{10 + 6 * i:02d}.000  render           | Saved: 'f{i}.png'" for i in range(3))
+        with mock.patch("harness.commands.build", lambda *a, **k: (["blender", "-b", "x", "--", "out", "--frames", "1", "10"], None)), \
+                mock.patch("harness.gpucheck.gpu_info", lambda: ("RTX", 3)), \
+                mock.patch("subprocess.run", lambda *a, **k: mock.Mock(returncode=0, stdout=log)):
+            r = gpucheck.probe_job("run", job, {})
+        self.assertFalse(r["ok"])
+        self.assertIn("over budget", r["detail"])
+
+    def test_freestyle_is_refused(self):
+        job = {"id": "render:S1", "kind": "render.beauty", "args": {"frames": [1, 10], "res": [960, 540]}}
+        log = "\n".join(f"00:{10 + i:02d}.000  render           | Saved: 'f{i}.png'" for i in range(3))
+        argv = ["blender", "-b", "x", "--", "out", "--frames", "1", "10", "--ink", "freestyle"]
+        with mock.patch("harness.commands.build", lambda *a, **k: (argv, None)), \
+                mock.patch("harness.gpucheck.gpu_info", lambda: ("RTX", 50)), \
+                mock.patch("subprocess.run", lambda *a, **k: mock.Mock(returncode=0, stdout=log)):
+            r = gpucheck.probe_job("run", job, {})
+        self.assertFalse(r["ok"])
+        self.assertIn("Freestyle", r["detail"])
+
+    def test_fast_gpu_render_passes(self):
+        job = {"id": "render:S1", "kind": "render.beauty", "args": {"frames": [1, 10], "res": [960, 540]}}
+        log = "\n".join(f"00:{10 + i:02d}.400  render           | Saved: 'f{i}.png'" for i in range(3))
+        with mock.patch("harness.commands.build", lambda *a, **k: (["blender", "-b", "x", "--", "out"], None)), \
+                mock.patch("harness.gpucheck.gpu_info", lambda: ("RTX", 60)), \
+                mock.patch("subprocess.run", lambda *a, **k: mock.Mock(returncode=0, stdout=log)):
+            r = gpucheck.probe_job("run", job, {})
+        self.assertTrue(r["ok"], r)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/Canis2001/sf-clip-pipeline/schemas/shotlist.schema.json",
+  "$id": "https://github.com/Canis2001/sf-clip-pipeline-oss/schemas/shotlist.schema.json",
   "title": "Shot list (director output, input of stage 1 blocking)",
   "description": "Units: 1 Blender unit ~ 1 m, time in seconds, Z up. See stage1_motion/README_shotlist.md.",
   "type": "object",

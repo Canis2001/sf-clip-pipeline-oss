@@ -23,3 +23,8 @@ __pycache__/
 sfcp.config.json
 *.egg-info/
 bench_results.json
+
+# published progress media and work-in-progress assets
+!docs/progress/*
+!wip/**/*.blend
+!assets/ships/*.blend

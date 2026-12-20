@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/Canis2001/sf-clip-pipeline/schemas/production_plan.schema.json",
+  "$id": "https://github.com/Canis2001/sf-clip-pipeline-oss/schemas/production_plan.schema.json",
   "title": "Production plan (what, where, how, how long) - docs/PRODUCTION_PLAN.ja.md",
   "description": "Regenerated deterministically by `harness schedule`. Progress is NOT stored here: it lives in run_state.json.",
   "type": "object",

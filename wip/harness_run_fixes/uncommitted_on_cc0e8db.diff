@@ -1,0 +1,321 @@
+diff --git a/harness/executors.py b/harness/executors.py
+index 9b3a422..a3c0abd 100644
+--- a/harness/executors.py
++++ b/harness/executors.py
+@@ -8,6 +8,7 @@
+ """
+ import json
+ import os
++import re
+ import subprocess
+ import time
+ import urllib.error
+@@ -22,6 +23,16 @@ def _ok(job, run, status="done", note="", log=""):
+     return {"status": status, "outputs": job["outputs"], "log": log, "note": note}
+ 
+ 
++def video_frames(tools, path):
++    """Frames in a clip (duration x fps), 0 if it cannot be read."""
++    try:
++        from .video import probe
++        i = probe(tools, path)
++        return (i.get("duration_s") or 0) * (i.get("fps") or 0)
++    except Exception:  # noqa: BLE001
++        return 0
++
++
+ def outputs_exist(run, job):
+     for o in job["outputs"]:
+         p = os.path.join(run, o)
+@@ -81,8 +92,25 @@ class LocalExecutor(Executor):
+             env = dict(os.environ)
+             if self.tools.get("pylib"):  # OpenCV / NumPy for Blender's own Python and the frame tools
+                 env["PYTHONPATH"] = self.tools["pylib"] + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
+-            rc = subprocess.run(argv, stdout=f, stderr=subprocess.STDOUT, cwd=REPO, env=env,
+-                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode
++            pr = subprocess.Popen(argv, stdout=f, stderr=subprocess.STDOUT, cwd=REPO, env=env,
++                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
++            if job["kind"] in ("render.beauty", "upscale") and self.cfg.get("gpu_check", True):
++                # watched for the whole run: a render whose GPU idles while frames come slower than the budget is
++                # stopped with its cause (gpu_log.jsonl in the run), not waited out
++                from . import gpucheck
++
++                def _stop(cause):
++                    self.log(f"[gpu] stop {job['id']}: {cause}")
++                    pr.kill()
++                with gpucheck.Watch(self.run, job["id"], job["kind"], stop=_stop, cfg=self.cfg.get("gpu_watch"),
++                                    log_file=logf, budget_s=gpucheck.budget(job)) as w:
++                    rc = pr.wait()
++                s = w.summary()
++                self.log(f"[gpu] {job['id']}: median {s.get('median')}% max {s.get('max')}% over {s.get('samples')} samples")
++                if s.get("stopped"):
++                    return _ok(job, self.run, "failed", note="gpu watch: " + s["stopped"], log=os.path.relpath(logf, self.run))
++            else:
++                rc = pr.wait()
+         ok = rc == 0 and outputs_exist(self.run, job)
+         return _ok(job, self.run, "done" if ok else "failed", note=f"exit {rc}", log=os.path.relpath(logf, self.run))
+ 
+@@ -117,21 +145,38 @@ class ColabExecutor(Executor):
+             return
+         from . import grants, runtimes
+         grants.need("colab")  # GPU time is spent only once the person allowed Colab
+-        if "EXEC_FAILED" in self.sh("status", "3", timeout=900) or "no session" in self.sh("status", "1"):
+-            self.log(self.sh("new", self.c.get("gpu", "L4"), timeout=600))
++        # one quick `colab sessions` (60 s) tells sign-in and whether our session exists. The old check ran a remote
++        # exec with 4 retries of 200 s each against a session that did not exist: ~13 min before "new" (2026-12-20).
++        st = runtimes.colab_status(self.tools.get("colab_cli", ""))
++        if not st["installed"] or not st["signed_in"]:
++            raise RuntimeError("colab not usable: " + (st["detail"][-300:] or "not signed in") + " (sign in once in WSL: colab login)")
++        if self.tools["colab_session"] not in st["sessions"]:
++            out = self.sh("new", self.c.get("gpu", "L4"), timeout=600)
++            self.log(out)
+             runtimes.record("start", self.tools["colab_session"], gpu=self.c.get("gpu", "L4"), run=self.run)
++            self.started = True  # recorded: close() stops it even if the check below fails
++            if "W_OK" not in out:
++                raise RuntimeError("colab session did not come up: " + out[-300:])
+         self.started = True
+ 
+-    def wait_for(self, marker, before):
++    FAIL = re.compile(r"Traceback|UPSCALE_ABORT|can't open file|No such file or directory|EXEC_FAILED|Killed|"
++                      r"VIDEO_UP_FAIL|JOB_FAIL")
++
++    def wait_for(self, marker, before, start=None, timeout_s=None):
++        """Poll the remote job.log until `marker` appears once more than `before`. Fails at the first error line after
++        `start` (the line the launch wrote) instead of waiting out the timeout, and the timeout is short by default."""
+         t0 = time.time()
+-        while time.time() - t0 < self.c.get("timeout_s", 14400):
+-            out = self.sh("status", "400")
++        limit = timeout_s or self.c.get("timeout_s", 1800)
++        while time.time() - t0 < limit:
++            out = self.sh("status", "400", timeout=300)
+             if out.count(marker) > before:
+                 return True, out
+-            if "Traceback" in out.split(marker)[-1]:  # the remote job crashed after the last finished job
+-                return False, out
++            tail = out.split(start)[-1] if start and start in out else out.split(marker)[-1]
++            m = self.FAIL.search(tail)
++            if m:
++                return False, f"remote job failed ({m.group(0)}): " + tail[-600:]
+             time.sleep(self.c.get("poll_s", 30))
+-        return False, "timeout"
++        return False, f"timeout after {int(limit)} s waiting for {marker}"
+ 
+     def execute(self, job):
+         if job["kind"] not in self.KINDS:
+@@ -139,19 +184,28 @@ class ColabExecutor(Executor):
+         ctx = commands.context(self.run, job, self.tools)
+         wd = commands.work_dir(self.run, job)
+         os.makedirs(wd, exist_ok=True)
+-        self.ensure()
++        try:
++            self.ensure()
++        except Exception as e:  # noqa: BLE001  sign-in lost / no session: fail now with the cause
++            return _ok(job, self.run, "failed", note=f"colab: {e}")
+         out = ""
+         if job["kind"] == "upscale":
+             before = self.sh("status", "400").count("VIDEO_UP_DONE")
+-            self.log(self.sh("upvideo", self._path(ctx["src"]), str(job["args"].get("scale", 2)), timeout=1800))
+-            ok, out = self.wait_for("VIDEO_UP_DONE", before)
++            launch = self.sh("upvideo", self._path(ctx["src"]), str(job["args"].get("scale", 2)), timeout=1800)
++            self.log(launch)
++            if "UPVIDEO_LAUNCHED" not in launch:
++                return _ok(job, self.run, "failed", note="colab upvideo did not launch: " + launch[-500:])
++            n = max(1, int(round(video_frames(self.tools, ctx["src"]))))
++            # ~1 s a frame on a T4 for x2 plus 3 min for pip and transfer; never the old 4 h
++            ok, out = self.wait_for("VIDEO_UP_DONE", before, start="VIDEO_UP_START",
++                                    timeout_s=self.c.get("timeout_s") or 180 + 2.0 * n)
+             if ok:
+                 self.log(self.sh("get", "vup/upscaled.mp4", self._path(os.path.join(self.run, job["outputs"][0])), timeout=1800))
+         else:  # whole scene rebuilt from the shot list on Colab (tools/colab_remote_job.sh), then unpacked into frames/
+             before = self.sh("status", "400").count("JOB_DONE")
+             self.log(self.sh("send", self._path(os.path.abspath(os.path.join(self.run, "scenes", job["scene"], "shotlist.json")))))
+             self.log(self.sh("start", f"{ctx['rw']} {ctx['rh']}", "128", f"{ctx['fa']} {ctx['fb']}", "1"))
+-            ok, out = self.wait_for("JOB_DONE", before)
++            ok, out = self.wait_for("JOB_DONE", before, timeout_s=self.c.get("timeout_s", 14400))  # a whole Cycles scene
+             if ok:
+                 mp4 = os.path.join(wd, "colab_render.mp4")
+                 self.log(self.sh("get", "out/fx_1080p.mp4", self._path(mp4), timeout=1800))
+diff --git a/harness/run.py b/harness/run.py
+index 1b6e192..da90633 100644
+--- a/harness/run.py
++++ b/harness/run.py
+@@ -92,9 +92,16 @@ def run_jobs(run, cfg_h, tools, dry=False, only=None, executor=None, log=print,
+     stale = [i for i in jobs if state["jobs"].get(i, {}).get("status") == "done" and i not in done]
+     if stale:
+         log(f"[changed] recompute {len(stale)} jobs whose inputs changed: {', '.join(stale)}")
+-    done |= set(jobs) - selected if only else set()
++    if only and not selected and not waiting:  # a typo ("fx" for "scene.fx") used to report "44/44 done" and run nothing
++        log(f"run: nothing matches only={only!r} (give a job id such as fx:S1 or a kind prefix such as scene.fx)")
++        return state, {"done": 0, "failed": [], "total": len(jobs), "waiting": 0, "selected": 0,
++                       "error": f"nothing matches {only!r}"}
++    # jobs left out of this run are not "done": a selected job that needs one of them (not done before) is blocked,
++    # not started on missing inputs (render:S2 alone used to start without fx.blend)
++    skipped = (set(jobs) - selected) - done if only else set()
++    done_before = set(done)
+     failed = set()
+-    pending = [i for i in jobs if i not in done]
++    pending = [i for i in jobs if i not in done and i not in skipped]
+     insts, sems = {}, {}
+     limits = cfg_h.get("limits", {})
+ 
+@@ -120,17 +127,35 @@ def run_jobs(run, cfg_h, tools, dry=False, only=None, executor=None, log=print,
+             log(f"[{name}] {jid}: {r['status']} {r.get('note', '')}".rstrip())
+             return jid, r["status"]
+ 
++    # GPU check before any frame is rendered here (harness/gpucheck.py): one local render job renders 3 frames while
++    # nvidia-smi is sampled. Over budget with an idle GPU, or a CPU-only feature (Freestyle), stops every local render
++    # of this run with the cause, instead of a 12-minute CPU render nobody asked for.
++    rend = [i for i in pending if jobs[i]["kind"] == "render.beauty" and ex_name(jobs[i]) == "local"]
++    if rend and not dry and cfg_h.get("gpu_check", True):
++        from . import gpucheck
++        probe_on = next((i for i in rend if all(n in done for n in jobs[i]["needs"])), None)
++        r = gpucheck.probe_job(run, jobs[probe_on], tools) if probe_on else {"ok": True, "detail": "deferred (inputs not built yet)"}
++        log(f"[gpu] probe {probe_on or rend[0]}: {r['detail']}")
++        with lock:
++            state["gpu_probe"] = {"job": probe_on, "ok": r["ok"], "detail": r["detail"], **{k: r[k] for k in ("spf", "util") if k in r}}
++        if not r["ok"]:
++            for i in rend:
++                pending.remove(i)
++                failed.add(i)
++                put(i, status="failed", note="gpu check: " + r["detail"])
+     pool = ThreadPoolExecutor(max_workers=max(4, sum(int(v) for v in limits.values())))
+     running = {}
+     try:
+         while pending or running:
+             ready = [i for i in pending if all(n in done for n in jobs[i]["needs"])]
+-            blocked = [i for i in pending if any(n in failed for n in jobs[i]["needs"])]
++            blocked = [i for i in pending if any(n in failed or n in skipped for n in jobs[i]["needs"])]
+             for i in blocked:
+                 pending.remove(i)
+                 failed.add(i)
+-                put(i, status="blocked", note="a job it needs failed")
+-                log(f"[-] {i}: blocked")
++                miss = [n for n in jobs[i]["needs"] if n in skipped]
++                put(i, status="blocked", note=(f"needs {', '.join(miss)} (not done, not in this run)" if miss
++                                               else "a job it needs failed"))
++                log(f"[-] {i}: blocked" + (f" (needs {', '.join(miss)})" if miss else ""))
+             for i in ready:
+                 pending.remove(i)
+                 running[pool.submit(work, i)] = i
+@@ -150,6 +175,7 @@ def run_jobs(run, cfg_h, tools, dry=False, only=None, executor=None, log=print,
+         pool.shutdown(wait=True)
+         for ex in insts.values():
+             ex.close()  # e.g. stop the Colab session so the GPU stops billing
+-    summary = {"done": len(done - waiting), "failed": sorted(failed), "total": len(jobs), "waiting": len(waiting)}
++    summary = {"done": len(done - waiting), "failed": sorted(failed), "total": len(jobs), "waiting": len(waiting),
++               "ran": len(done - done_before - waiting), "skipped": len(skipped)}
+     log(f"run: {summary['done']}/{summary['total']} {'checked (dry run)' if dry else 'done'}, failed/blocked: {summary['failed'] or 'none'}")
+     return state, summary
+diff --git a/harness/runtimes.py b/harness/runtimes.py
+index 4bd68f8..b702096 100644
+--- a/harness/runtimes.py
++++ b/harness/runtimes.py
+@@ -6,6 +6,7 @@ Each start and stop is appended to SFCP_HOME/runtimes.jsonl. `open_sessions()` i
+ import datetime as _dt
+ import json
+ import os
++import re
+ import shutil
+ import subprocess
+ 
+@@ -84,8 +85,30 @@ def colab_status(cli=""):
+     rc, out = colab(["sessions"], cli, timeout=60)
+     low = out.lower()
+     signed = rc == 0 and "login" not in low and "authenticat" not in low
+-    names = [ln.split()[0] for ln in out.splitlines()[1:] if ln.strip() and rc == 0] if signed else []
+-    return {"installed": True, "signed_in": signed, "sessions": names, "detail": out[-400:]}
++    names = parse_sessions(out) if signed else []
++    return {"installed": True, "signed_in": signed, "sessions": names, "detail": out[-400:],
++            "warning": "the CLI cannot keep its sign-in (no keyring in WSL): install keyrings.alt there"
++            if "keyring" in low else ""}
++
++
++NOISE = ("[colab]", "warning", "usage:", "try ", "error", "no sessions")
++
++
++def parse_sessions(out):
++    """Session names from `colab sessions`: the first word of each table row. The CLI's own notices ("[colab] A new
++    version...", "Warning: Could not read the OAuth token...") and box-drawing lines are not sessions (they were
++    listed as sessions "[colab]" and "Warning:" in the app, 2026-12-20)."""
++    names = []
++    for ln in out.splitlines():
++        s = ln.strip().strip("|\u2502\u2503").strip()
++        low = s.lower()
++        if not s or low.startswith(NOISE) or any(k in low for k in ("keyring", "oauth", "sign in", "http", "pypi", "install")) \
++                or s.endswith((".", ")", ":")) or not re.match(r"^[A-Za-z0-9][A-Za-z0-9_.-]*(\s|$)", s):
++            continue
++        w = s.split()[0]
++        if w.lower() not in ("name", "session", "sessions", "id") and w not in names:
++            names.append(w)
++    return names
+ 
+ 
+ def colab_start(session, gpu="L4", cli=""):
+diff --git a/harness/video.py b/harness/video.py
+index 4ffdf94..5648981 100644
+--- a/harness/video.py
++++ b/harness/video.py
+@@ -60,8 +60,11 @@ def contact_sheet(tools, path, out, every_s=1.0, cols=6, width=240):
+     info = probe(tools, path)
+     n = max(1, int(info["duration_s"] / every_s))
+     rows = (n + cols - 1) // cols
++    font = ""  # Windows ffmpeg builds have no fontconfig file: drawtext without a font crashes (0xC0000005)
++    if os.name == "nt" and os.path.exists(r"C:\Windows\Fonts\arial.ttf"):
++        font = "fontfile=C\\\\:/Windows/Fonts/arial.ttf:"
+     subprocess.run([_ff(tools), "-y", "-loglevel", "error", "-i", path, "-vf",
+-                    f"fps=1/{every_s},scale={width}:-2,drawtext=text='%{{pts\\:hms}}':x=4:y=4:fontsize=14:fontcolor=white:box=1:boxcolor=black@0.5,"
++                    f"fps=1/{every_s},scale={width}:-2,drawtext={font}text='%{{pts\\:hms}}':x=4:y=4:fontsize=14:fontcolor=white:box=1:boxcolor=black@0.5,"
+                     f"tile={cols}x{rows}", "-frames:v", "1", out], check=True)
+     return out
+ 
+diff --git a/step4_fx/anime_look.py b/step4_fx/anime_look.py
+index 812741d..f043ab2 100644
+--- a/step4_fx/anime_look.py
++++ b/step4_fx/anime_look.py
+@@ -139,6 +139,29 @@ except Exception as e: print("THICK_MOD_SKIP", e)
+ for ob in sc.objects:  # debris chunks get lines too
+     if ob.name.startswith(("debris", "breach_hole")) and ob.name not in ink.objects: ink.objects.link(ob)
+ 
++# --ink hull (default): the outline is drawn by the GPU as part of the mesh (inverted hull: a slightly larger copy,
++# inside out, dark, back faces only). Freestyle runs on the CPU: measured 2026-12-20 it took ~18 of ~20 s a frame while
++# the GPU idled. --ink freestyle keeps the old lines (same look as before, CPU-bound).
++INK = H.opt(argv, "--ink", 1, "hull")
++if INK == "hull":
++    sc.render.use_freestyle = False; vl.use_freestyle = False
++    m_ink = bpy.data.materials.get("ink_hull")
++    if not m_ink:
++        m_ink, nt = H.mat("ink_hull"); N = nt.nodes; o = N.new("ShaderNodeOutputMaterial"); e = N.new("ShaderNodeEmission")
++        e.inputs["Color"].default_value = (*srgb((22, 17, 15)), 1); link(nt, e.outputs[0], o.inputs["Surface"])
++        m_ink.use_backface_culling = True
++    for ob in ink.objects:
++        if ob.type != "MESH" or ob.modifiers.get("ink_hull") or \
++                ob.name.startswith(("shield", "beam", "breach_glow", "spark", "wound_emitter", "smoke", "fireball")):
++            continue  # see-through or fading things get no shell (a shell stays opaque and shows as a dark blob)
++        if ob.data.users > 1: ob.data = ob.data.copy()
++        ob.data.materials.append(m_ink)
++        size = max(ob.dimensions[k] / max(abs(ob.scale[k]), 1e-6) for k in range(3))
++        sm = ob.modifiers.new("ink_hull", "SOLIDIFY")
++        sm.thickness = 0.0045 * size; sm.offset = 1.0; sm.use_flip_normals = True; sm.use_rim = False
++        sm.material_offset = len(ob.data.materials) - 1; sm.material_offset_rim = sm.material_offset
++        sm.use_quality_normals = False
++
+ # render: EEVEE, Standard view (flat colours), no motion blur, keep the Glare compositor from step 4
+ for eng in ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE"):
+     try: sc.render.engine = eng; break
+diff --git a/tools/colab_cgi.sh b/tools/colab_cgi.sh
+index 59e5e20..17914a5 100644
+--- a/tools/colab_cgi.sh
++++ b/tools/colab_cgi.sh
+@@ -33,8 +33,10 @@ start) ex "import subprocess,os
+ env=dict(os.environ, RES='''${2:-1920 1080}''', SAMPLES='${3:-128}', FRAMES='''${4:-}''', SCALE='${5:-2}')
+ subprocess.Popen(['bash','-c','nohup bash /content/w/job.sh > /dev/null 2>&1 &'], env=env, cwd='/content/w')
+ print('JOB_LAUNCHED')" ;;
+-upvideo) up "$2" || exit 1; ex "import subprocess
+-cmd = \"cd /content/w && rm -rf vin vup && mkdir -p vin && ffmpeg -loglevel error -i $(basename "$2") vin/%04d.png && pip -q install spandrel && python step5_upscale/upscale.py vin vup --scale ${3:-2} >> job.log 2>&1 && echo VIDEO_UP_DONE >> job.log\"
++upvideo) # the upscaler goes up with every clip: a new session has no code (it used to wait 4 h for a file that was not there)
++     T=$(mktemp -d); tar czf "$T/up_code.tgz" -C "$R" step5_upscale || { echo "UP_FAIL pack"; exit 1; }
++     up "$T/up_code.tgz" || exit 1; up "$2" || exit 1; ex "import subprocess
++cmd = \"cd /content/w && echo VIDEO_UP_START >> job.log && tar xzf up_code.tgz && rm -rf vin vup && mkdir -p vin && ffmpeg -loglevel error -i $(basename "$2") vin/%04d.png && pip -q install spandrel && python step5_upscale/upscale.py vin vup --scale ${3:-2} >> job.log 2>&1 && echo VIDEO_UP_DONE >> job.log || echo VIDEO_UP_FAIL >> job.log\"
+ subprocess.Popen([\"bash\", \"-c\", \"nohup bash -c \x27\" + cmd + \"\x27 >> /content/w/job.log 2>&1 &\"])
+ print(\"UPVIDEO_LAUNCHED\")" ;;
+ status) ex "import subprocess; print(subprocess.run('tail -n ${2:-25} /content/w/job.log; ls /content/w/out/fx/frames 2>/dev/null | wc -l', shell=True, capture_output=True, text=True).stdout)" ;;

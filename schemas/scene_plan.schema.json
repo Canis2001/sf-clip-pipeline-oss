@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/Canis2001/sf-clip-pipeline/schemas/scene_plan.schema.json",
+  "$id": "https://github.com/Canis2001/sf-clip-pipeline-oss/schemas/scene_plan.schema.json",
   "title": "Scene plan (harness stage B output): what each scene is made of and how each thing is drawn",
   "type": "object",
   "required": [

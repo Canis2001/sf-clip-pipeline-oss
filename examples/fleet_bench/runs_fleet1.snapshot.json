@@ -1,0 +1,53 @@
+{
+    "features":  {
+                     "title":  "fleet test",
+                     "cuts":  [
+                                  {
+                                      "attacker":  "yellow",
+                                      "start":  0,
+                                      "fx":  [
+                                                 "beam"
+                                             ],
+                                      "cut":  1,
+                                      "events":  [
+                                                     {
+                                                         "from":  "yellow",
+                                                         "t":  1,
+                                                         "to":  "blue",
+                                                         "type":  "volley"
+                                                     },
+                                                     {
+                                                         "from":  "blue",
+                                                         "t":  2.5,
+                                                         "to":  "yellow",
+                                                         "type":  "volley"
+                                                     }
+                                                 ],
+                                      "camera":  "follow",
+                                      "target":  "blue",
+                                      "motion":  "pursuit",
+                                      "end":  4
+                                  }
+                              ],
+                     "actors":  {
+                                    "yellow":  {
+                                                   "formation":  "line",
+                                                   "shape":  "ship",
+                                                   "size":  70,
+                                                   "fleet":  4
+                                               },
+                                    "blue":  {
+                                                 "formation":  "column",
+                                                 "shape":  "ship",
+                                                 "size":  30,
+                                                 "fleet":  3
+                                             },
+                                    "planet1":  {
+                                                    "shape":  "planet",
+                                                    "size":  1800
+                                                }
+                                },
+                     "style_pack":  "cel"
+                 },
+    "run":  "runs/fleet1"
+}

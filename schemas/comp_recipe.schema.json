@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/Canis2001/sf-clip-pipeline/schemas/comp_recipe.schema.json",
+  "$id": "https://github.com/Canis2001/sf-clip-pipeline-oss/schemas/comp_recipe.schema.json",
   "title": "Compositing and edit recipe (harness stage B output, stage D input)",
   "type": "object",
   "required": [

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/Canis2001/sf-clip-pipeline/schemas/jobs.schema.json",
+  "$id": "https://github.com/Canis2001/sf-clip-pipeline-oss/schemas/jobs.schema.json",
   "title": "Job list (harness stage B output, stage C input)",
   "description": "Listed in dependency order. A job is done when every path in outputs exists (a folder must not be empty), whoever ran it.",
   "type": "object",

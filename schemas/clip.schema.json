@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/Canis2001/sf-clip-pipeline/schemas/clip.schema.json",
+  "$id": "https://github.com/Canis2001/sf-clip-pipeline-oss/schemas/clip.schema.json",
   "title": "Clip config (harness stage A output, stage B input)",
   "description": "One clip = several scenes. Each scene carries a normal shot list (schemas/shotlist.schema.json) plus what the decision layer decided: who is hero/crowd, which damage state, which effects, which engine. Designs must be original.",
   "type": "object",

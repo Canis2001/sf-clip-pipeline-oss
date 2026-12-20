@@ -25,3 +25,14 @@ This project glues existing tools together; it does not vendor or modify them. C
 
 - The `colab-operator` skill in the Colab CLI repo is the reference for how an agent should run Colab jobs; `tools/colab_cgi.sh` only adds retries and a fixed job layout.
 - `colab run` (ephemeral job runner in the Colab CLI) can replace `new/send/start/get/stop` for one-shot renders; see the roadmap in ARCHITECTURE.md.
+
+## Reference films (studied, not included)
+
+The benchmark clips copy the motion, camera, framing and timing of two fan films. Neither film, nor any frame of them, is in this repository; ship designs are original.
+
+- *Star Wreck: In the Pirkinning* (Energia Productions) - fleet benchmark, about 1:09:09-1:09:30.
+- *The Defense of Taratoga* (Brussell Studios) - second copy, `wip/copy_8JKikIU1wto/`.
+
+## Assets in this repository
+
+The `.blend` files under `assets/` and `wip/` and the images and videos under `docs/progress/` were made for this project with Blender (procedural nodes and scripts, no downloaded models or textures) and are released under the same licence as the code.

@@ -4,7 +4,7 @@
   "description": "Plan space-battle clips as stick-figure roughs, lock the trajectory, then render swappable looks. Opens .sfclip / .sfshot files in a storyboard viewer.",
   "version": "0.1.0",
   "license": "GPL-3.0-or-later",
-  "repository": "https://github.com/Canis2001/sf-clip-pipeline",
+  "repository": "https://github.com/Canis2001/sf-clip-pipeline-oss",
   "keywords": ["blender", "storyboard", "mcp-app", "video"],
   "suggestedPrompts": [
     "青い艦が黄色い艦を追う10秒のラフを3案出して",
