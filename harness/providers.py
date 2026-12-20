@@ -21,6 +21,7 @@ import base64
 import importlib
 import json
 import os
+import urllib.error
 import urllib.request
 
 from . import grants, keys
@@ -44,12 +45,43 @@ class Provider:
             return f"needs key '{self.key}' (python -m harness key set {self.key}, or env {keys.KEYS.get(self.key)})"
         return "ready"
 
-    def post_json(self, url, body, headers, timeout=300):
+    def post_json(self, url, body, headers, timeout=None):
         if self._fetch:
             return self._fetch(url, body, headers)
         req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json", **headers})
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            return json.load(r)
+        try:
+            with urllib.request.urlopen(req, timeout=timeout or self.opts.get("timeout_s", 300)) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            raise ServiceError.from_http(e, self.name) from None
+
+
+class ServiceError(RuntimeError):
+    """An HTTP error with the service's own reason kept (quota, billing, model not found...), never just "HTTP Error 429"."""
+
+    HINTS = {429: "回数や量の上限です。無料枠では画像・動画の上限が0のモデルがあります（AI Studio で課金を有効にすると使えます）",
+             403: "このキーでは使えません（権限・課金・地域）", 404: "モデル名が見つかりません（接続テストの一覧から選び直してください）",
+             400: "送った内容が受け付けられませんでした", 401: "キーが正しくありません"}
+
+    @classmethod
+    def from_http(cls, e, mount=""):
+        try:
+            raw = e.read().decode("utf-8", "replace")
+        except Exception:
+            raw = ""
+        msg = raw
+        try:
+            err = json.loads(raw).get("error", {})
+            msg = err.get("message") or raw
+            for d in err.get("details") or []:  # quota violations name the limit (e.g. free tier, limit 0)
+                for v in d.get("violations") or []:
+                    q = v.get("quotaId") or v.get("quotaMetric")
+                    if q and q not in msg:
+                        msg += f" [{q}]"
+        except (ValueError, AttributeError):
+            pass
+        hint = cls.HINTS.get(e.code, "")
+        return cls(f"{mount}: HTTP {e.code}" + (f"。{hint}" if hint else "") + (f"\n{msg.strip()[:900]}" if msg.strip() else ""))
 
 
 class ManualText(Provider):
@@ -130,7 +162,10 @@ class GeminiVideo(GeminiAPI):
 
     def _get(self, url, timeout=600):
         req = urllib.request.Request(url, headers={"x-goog-api-key": keys.get(self.key)})
-        return urllib.request.urlopen(req, timeout=timeout)
+        try:
+            return urllib.request.urlopen(req, timeout=timeout)
+        except urllib.error.HTTPError as e:
+            raise ServiceError.from_http(e, self.name) from None
 
     def _save(self, blob, out_mp4):
         os.makedirs(os.path.dirname(os.path.abspath(out_mp4)), exist_ok=True)

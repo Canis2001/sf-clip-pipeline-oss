@@ -284,7 +284,7 @@ function renderDetail() {
   h += `<div class="field"><label>接続</label><div><button class="btn quiet" id="test-go">接続テスト</button><div class="result ${t ? "show " + (t.ok ? "ok" : "err") : ""}" id="test-out">${t ? esc(t.say) : ""}</div></div></div>`;
   if (c.grants.length) h += `<div class="perm"><h3>許可</h3><p>入っているものだけを、ハーネスとエージェントが呼び出します。いつでも外せます。</p>${c.grants.map(g =>
       `<div class="switch"><span>${esc(g.label)}</span><em>${g.allowed ? "許可しています" : "止めています"}</em><button class="toggle" role="switch" aria-checked="${g.allowed}" aria-label="${esc(g.label)}" data-grant="${g.service}"></button></div>`).join("")}</div>`;
-  if (c.id === "gemini") h += `<div class="models"><h3>使うモデル</h3><p class="muted" style="margin:0 0 6px;font-size:12.5px">${models.text ? "このキーで使えるモデルから選べます。" : "接続テストを通すと、このキーで使えるモデルが並びます。"}</p>
+  if (c.id === "gemini") h += `<div class="models"><h3>使うモデル</h3><p class="muted" style="margin:0 0 6px;font-size:12.5px">${models.text ? "このキーで使えるモデルから選べます。文章は返事の速い " + esc((models.recommended || {}).text || "flash 系") + " をおすすめします。画像と動画は、無料枠のキーだと上限0で作れないモデルがあります。" : "接続テストを通すと、このキーで使えるモデルが並びます。"}</p>
       <div class="field"><label for="m-text">文章</label><select id="m-text"></select></div>
       <div class="field"><label for="m-image">画像</label><select id="m-image"></select></div>
       <div class="field"><label for="m-video">動画</label><select id="m-video"></select></div>
@@ -310,7 +310,7 @@ function fillModels() {
   const vid = ((O.settings.mount_opts || {}).video || {}).model || "gemini-omni-1.1-flash";
   const fill = (id, list, chosen, keep) => { const opts = [...new Set([...(keep || []), ...(list || []), ...(chosen ? [chosen] : [])])];
     $(id).innerHTML = `<option value="">使わない</option>` + opts.map(m => `<option ${m === chosen ? "selected" : ""}>${esc(m)}</option>`).join(""); };
-  fill("m-text", models.text, cur["gemini"]); fill("m-image", models.image, cur["nano-banana"]); fill("m-video", models.video, vid, ["gemini-omni-1.1-flash"]);
+  fill("m-text", models.text, cur["gemini"] || (models.recommended || {}).text); fill("m-image", models.image, cur["nano-banana"]); fill("m-video", models.video, vid, ["gemini-omni-1.1-flash"]);
   const plan = O.mounts.filter(m => m.can.includes("plan") && m.name !== "gemini-web").map(m => m.name);
   if (!plan.includes("gemini")) plan.push("gemini");
   $("m-planner").innerHTML = `<option value="manual">手作業（AI Studio の Web に貼る）</option>` + plan.map(n => `<option ${O.planner === n ? "selected" : ""}>${esc(n)}</option>`).join("");

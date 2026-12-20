@@ -197,5 +197,28 @@ class AppServer(unittest.TestCase):
         self.assertEqual(self.call("/file?p=" + __file__)[0], 404)  # outside the runs folder
 
 
+class Fixes(unittest.TestCase):
+    def test_colab_notes_are_not_sessions(self):
+        out = "[colab] Using cached credentials\nWarning: something deprecated\nNAME  GPU  STATUS\ncgi   L4   RUNNING\nNo other sessions"
+        self.assertEqual(runtimes.session_names(out), ["cgi"])
+        self.assertEqual(runtimes.session_names("[colab] No active sessions\nWarning: x"), [])
+
+    def test_http_error_keeps_reason(self):
+        import io
+        import urllib.error
+        body = json.dumps({"error": {"code": 429, "message": "Quota exceeded for metric: generate_content_free_tier_requests, limit: 0",
+                                     "details": [{"violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}]}})
+        e = urllib.error.HTTPError("https://x", 429, "Too Many Requests", {}, io.BytesIO(body.encode()))
+        msg = str(providers.ServiceError.from_http(e, "video"))
+        self.assertIn("429", msg)
+        self.assertIn("limit: 0", msg)
+        self.assertIn("FreeTier", msg)
+        self.assertIn("無料枠", msg)
+
+    def test_text_model_recommendation(self):
+        self.assertEqual(app_server.recommend_text(["gemini-3.5-flash", "gemini-flash-latest"]), "gemini-flash-latest")
+        self.assertEqual(app_server.recommend_text(["gemini-2.5-flash", "gemini-3.5-flash-preview"]), "gemini-2.5-flash")
+
+
 if __name__ == "__main__":
     unittest.main()

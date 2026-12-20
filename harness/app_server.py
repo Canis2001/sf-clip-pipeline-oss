@@ -42,6 +42,16 @@ CARDS = [
 ]
 
 
+def recommend_text(ids):
+    """The text model to suggest: the stable "-latest" flash alias first (on the PC, 2026-12-20, gemini-flash-latest answered
+    while a newer preview id timed out), then a plain flash, then anything."""
+    for want in ("gemini-flash-latest", "gemini-flash-lite-latest"):
+        if want in ids:
+            return want
+    plain = [m for m in ids if "flash" in m and not any(w in m for w in ("lite", "preview", "exp", "thinking"))]
+    return (plain or ids or [""])[-1]
+
+
 class Tasks:
     """Background subprocesses with a log file each; the page polls /api/tasks."""
 
@@ -263,10 +273,11 @@ class App:
                 return {"ok": False, "say": "キーがまだありません"}
             ms = GeminiAPI("gemini", {}, h).list_models()
             pick = lambda f: sorted(m for m, meth in ms if f(m, meth))
+            text = pick(lambda m, a: "generateContent" in a and not any(w in m for w in ("image", "embed", "tts", "audio", "omni")))
             return {"ok": True, "say": f"キーは有効です（使えるモデル {len(ms)} 個）",
-                    "text": pick(lambda m, a: "generateContent" in a and "image" not in m and "embed" not in m)[-40:],
-                    "image": pick(lambda m, a: "image" in m or "banana" in m),
-                    "video": pick(lambda m, a: "omni" in m or m.startswith("veo") or "predictLongRunning" in a)}
+                    "text": text[-40:], "image": pick(lambda m, a: "image" in m or "banana" in m),
+                    "video": pick(lambda m, a: "omni" in m or m.startswith("veo") or "predictLongRunning" in a),
+                    "recommended": {"text": recommend_text(text)}}
         if cid == "colab":
             st = runtimes.colab_status(self.cfg()[0].get("colab_cli", ""))
             say = ("colab CLI がありません。`pip install google-colab-cli`（Windows は WSL の中で）" if not st["installed"]

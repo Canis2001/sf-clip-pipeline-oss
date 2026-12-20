@@ -6,6 +6,7 @@ Each start and stop is appended to SFCP_HOME/runtimes.jsonl. `open_sessions()` i
 import datetime as _dt
 import json
 import os
+import re
 import shutil
 import subprocess
 
@@ -84,8 +85,26 @@ def colab_status(cli=""):
     rc, out = colab(["sessions"], cli, timeout=60)
     low = out.lower()
     signed = rc == 0 and "login" not in low and "authenticat" not in low
-    names = [ln.split()[0] for ln in out.splitlines()[1:] if ln.strip() and rc == 0] if signed else []
+    names = session_names(out) if signed else []
     return {"installed": True, "signed_in": signed, "sessions": names, "detail": out[-400:]}
+
+
+_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
+_NOT_NAMES = {"name", "session", "sessions", "no", "none", "id"}
+
+
+def session_names(out):
+    """Session names from `colab sessions` output. The CLI also prints notes such as "[colab] ..." and "Warning: ...";
+    only the first word of a table row that looks like a name counts (a stop sent to a note would hit nothing real)."""
+    names = []
+    for ln in out.splitlines():
+        t = ln.strip()
+        if not t or t.startswith(("[", "Warning", "WARNING", "Note", "Error", "No ", "-", "=", "|")) or ":" in t.split()[0]:
+            continue
+        w = t.split()[0]
+        if _NAME.match(w) and w.lower() not in _NOT_NAMES:
+            names.append(w)
+    return names
 
 
 def colab_start(session, gpu="L4", cli=""):
