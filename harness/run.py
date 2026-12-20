@@ -3,16 +3,20 @@
 State goes to run_state.json after every change, so an interrupted run resumes where it stopped:
 a job is skipped when its state is done and its outputs are still on disk. Every write goes through harness.board
 (locked read-modify-write), so the dashboard and sub-agents can share the ledger while a run is going.
+
+Heavy PC jobs (render.beauty, render.layer, upscale, fluid bake) acquire a PC-wide slot via harness.slots
+(limit = harness.pc_heavy_limit, default 1) and always release it in `finally`. When the PC slot is busy,
+eligible jobs overflow to Colab (if Colab routing is enabled). When a Colab `upscale` (or overflowed job) fails,
+it automatically falls back to the local PC GPU.
 """
+import hashlib
+import json
 import os
 import threading
 import time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
-import hashlib
-import json
-
-from . import board
+from . import board, grants, slots
 from .core import load_json
 from .executors import EXECUTORS, outputs_exist
 
@@ -105,6 +109,27 @@ def _history(j, executor, seconds):
         pass
 
 
+def _overflow_enabled(cfg_h, forced_executor):
+    if forced_executor is not None:
+        return False
+    explicit = cfg_h.get("overflow_to_colab")
+    if explicit is not None:
+        return bool(explicit)
+    # Default: overflow to Colab only when the config actually routes at least one job kind to Colab
+    routing = cfg_h.get("routing") or {}
+    return any(v == "colab" for v in routing.values())
+
+
+def _should_fallback_to_local(job, actual_name, overflow_from, cfg_h, forced_executor):
+    if actual_name != "colab":
+        return False
+    if overflow_from == "local":
+        return True
+    if job.get("kind") == "upscale" and cfg_h.get("upscale_fallback", True) and forced_executor != "colab":
+        return True
+    return False
+
+
 def run_jobs(run, cfg_h, tools, dry=False, only=None, executor=None, log=print, phase=None):
     bundle = load_json(os.path.join(run, "jobs.json"))
     jobs = {j["id"]: j for j in bundle["jobs"]}
@@ -181,24 +206,44 @@ def run_jobs(run, cfg_h, tools, dry=False, only=None, executor=None, log=print, 
     stale = [i for i in jobs if state["jobs"].get(i, {}).get("status") == "done" and i not in done]
     if stale:
         log(f"[changed] recompute {len(stale)} jobs whose inputs changed: {', '.join(stale)}")
-    if only:  # a selected job never runs on a stale input: its out-of-date ancestors run first
-        # (--only render once rendered from a 30-minute-old fx.blend: the new ships never reached the frames)
+    if only and not selected and not waiting:  # a typo ("fx" for "scene.fx") used to report "44/44 done" and run nothing
+        log(f"run: nothing matches only={only!r} (give a job id such as fx:S1 or a kind prefix such as scene.fx)")
+        return state, {"done": 0, "failed": [], "total": len(jobs), "waiting": 0, "selected": 0,
+                       "error": f"nothing matches {only!r}"}
+    if only:  # a selected job never runs on a stale input: its out-of-date (previously done) ancestors run first,
+        # while ancestors that were never done leave the selected job blocked rather than starting on missing inputs
         todo = [i for i in selected]
+        stale_set = set(stale)
         while todo:
             for n in jobs[todo.pop()]["needs"]:
-                if n in jobs and n not in done and n not in selected and n not in waiting:
+                if n in jobs and n in stale_set and n not in selected and n not in waiting:
                     selected.add(n); todo.append(n)
                     log(f"[needs] {n} is out of date: run it first")
-    done |= set(jobs) - selected if only else set()
+    # jobs left out of this run are not "done": a selected job that needs one of them (not done before) is blocked,
+    # not started on missing inputs (render:S2 alone used to start without fx.blend)
+    skipped = (set(jobs) - selected) - done if only else set()
+    done_before = set(done)
     failed = set()
-    pending = [i for i in jobs if i not in done]
+    pending = [i for i in jobs if i not in done and i not in skipped]
     # GPU check before any frame is rendered here: one job renders 2 frames while the GPU is watched; over budget,
     # idle GPU or a CPU-only feature stops every local render of this run (harness/gpucheck.py)
     rend = [i for i in pending if jobs[i]["kind"] == "render.beauty" and ex_name(jobs[i]) == "local"]
     if rend and not dry and cfg_h.get("gpu_check", True):
         from . import gpucheck
-        r = gpucheck.probe_job(run, jobs[rend[0]], tools, overrides=cfg_h.get("commands"))
-        log(f"[gpu] {rend[0]}: {r['detail']}")
+        probe_on = next((i for i in rend if all(n in done for n in jobs[i]["needs"])), None)
+        if probe_on:
+            with slots.slot_lease(f"gpu_probe:{probe_on}", limit=max(1, int(cfg_h.get("pc_heavy_limit", 1))),
+                                  wait=True, poll=float(cfg_h.get("slot_poll_s", 0.5)),
+                                  timeout=cfg_h.get("slot_wait_timeout_s")) as pslot:
+                if pslot is None:
+                    r = {"ok": False, "detail": f"pc heavy slot timeout during probe (limit={max(1, int(cfg_h.get('pc_heavy_limit', 1)))})"}
+                else:
+                    r = gpucheck.probe_job(run, jobs[probe_on], tools, overrides=cfg_h.get("commands"))
+        else:
+            r = {"ok": True, "detail": "deferred (inputs not built yet)"}
+        log(f"[gpu] {probe_on or rend[0]}: {r['detail']}")
+        with lock:
+            state["gpu_probe"] = {"job": probe_on, "ok": r["ok"], "detail": r["detail"], **{k: r[k] for k in ("spf", "util") if k in r}}
         from . import qa as _qa
         for i in list(rend):  # trembling, measured on the very scene that goes to the renderer
             if r["detail"].startswith("skipped: not a Blender render"):
@@ -217,6 +262,13 @@ def run_jobs(run, cfg_h, tools, dry=False, only=None, executor=None, log=print, 
             failed.update(rend)
     insts, sems = {}, {}
     limits = cfg_h.get("limits", {})
+    pc_heavy_limit = max(1, int(cfg_h.get("pc_heavy_limit", 1)))
+    slot_poll_s = float(cfg_h.get("slot_poll_s", 0.5))
+    slot_wait_timeout_s = cfg_h.get("slot_wait_timeout_s")
+    overflow_on = _overflow_enabled(cfg_h, executor)
+    colab_kinds = set(getattr(EXECUTORS.get("colab"), "KINDS", ()))
+    fallbacks = 0
+    overflows = 0
 
     def get_ex(name):
         with lock:
@@ -225,35 +277,119 @@ def run_jobs(run, cfg_h, tools, dry=False, only=None, executor=None, log=print, 
                 sems[name] = threading.Semaphore(max(1, int(limits.get(name, 1))))
             return insts[name], sems[name]
 
+    def _run_one(jid, j, name, acquire_slot=False):
+        ex, sem = get_ex(name)
+        slot = None
+        try:
+            if acquire_slot:
+                slot = slots.acquire(jid, limit=pc_heavy_limit, wait=True, poll=slot_poll_s,
+                                     timeout=slot_wait_timeout_s, owner=f"run:{os.path.basename(os.path.abspath(run))}")
+                if slot is None:
+                    return {"status": "failed", "note": f"pc heavy slot timeout (limit={pc_heavy_limit})", "log": ""}
+            with sem:
+                put(jid, status="running", executor=name, started=time.strftime("%Y-%m-%dT%H:%M:%S"))
+                try:
+                    return ex.execute(j)
+                except Exception as e:  # an executor bug must not stop the other scenes
+                    return {"status": "failed", "note": f"{type(e).__name__}: {e}", "log": ""}
+        finally:
+            if slot is not None:
+                slots.release(slot)
+
     def work(jid):
+        nonlocal fallbacks, overflows
         j = jobs[jid]
         name = ex_name(j)
-        ex, sem = get_ex(name)
-        with sem:
-            t0 = time.time()
-            put(jid, status="running", executor=name, owner=f"harness.run/{name}", started=time.strftime("%Y-%m-%dT%H:%M:%S"))
-            try:
-                r = ex.execute(j)
-            except Exception as e:  # an executor bug must not stop the other scenes
-                r = {"status": "failed", "note": f"{type(e).__name__}: {e}", "log": ""}
-            put(jid, status=r["status"], note=r.get("note", ""), log=r.get("log", ""), ended=time.strftime("%Y-%m-%dT%H:%M:%S"),
-                fp=fp[jid], actual_seconds=round(time.time() - t0, 1))
-            log(f"[{name}] {jid}: {r['status']} {r.get('note', '')}".rstrip())
-            if r["status"] == "done" and name != "dry":
-                _history(j, name, time.time() - t0)
-            return jid, r["status"]
+        heavy = (not dry) and slots.is_heavy_job(j)
+        overflow_from = None
+        fallback_from = None
+        colab_note = ""
+        slot = None
+        attempts = []
+        t0 = time.time()
+
+        if name == "local" and heavy:
+            slot = slots.acquire(jid, limit=pc_heavy_limit, wait=False,
+                                 owner=f"run:{os.path.basename(os.path.abspath(run))}")
+            if slot is None:
+                can_overflow = (overflow_on and j["kind"] in colab_kinds
+                                and cfg_h.get("colab", {}).get("enabled", True)
+                                and grants.allowed("colab"))
+                if can_overflow:
+                    overflow_from = "local"
+                    name = "colab"
+                    with lock:
+                        overflows += 1
+                    log(f"[slot] {jid}: PC heavy slot busy (limit={pc_heavy_limit}), overflowing to colab")
+                else:
+                    slot = slots.acquire(jid, limit=pc_heavy_limit, wait=True, poll=slot_poll_s,
+                                         timeout=slot_wait_timeout_s,
+                                         owner=f"run:{os.path.basename(os.path.abspath(run))}")
+                    if slot is None:
+                        r = {"status": "failed", "note": f"pc heavy slot timeout (limit={pc_heavy_limit})", "log": ""}
+                        put(jid, status="failed", executor=name, note=r["note"], log="",
+                            ended=time.strftime("%Y-%m-%dT%H:%M:%S"), fp=fp[jid])
+                        log(f"[{name}] {jid}: failed {r['note']}")
+                        return jid, "failed"
+
+        try:
+            if slot is not None:
+                ex, sem = get_ex(name)
+                with sem:
+                    put(jid, status="running", executor=name, owner=f"harness.run/{name}", started=time.strftime("%Y-%m-%dT%H:%M:%S"))
+                    try:
+                        r = ex.execute(j)
+                    except Exception as e:
+                        r = {"status": "failed", "note": f"{type(e).__name__}: {e}", "log": ""}
+            else:
+                r = _run_one(jid, j, name, acquire_slot=False)
+        finally:
+            if slot is not None:
+                slots.release(slot)
+                slot = None
+
+        attempts.append({"executor": name, "status": r["status"], "note": str(r.get("note", ""))[:300]})
+
+        if r["status"] != "done" and _should_fallback_to_local(j, name, overflow_from, cfg_h, executor):
+            colab_note = str(r.get("note", ""))[:300]
+            fallback_from = name
+            name = "local"
+            with lock:
+                fallbacks += 1
+            log(f"[fallback] {jid}: colab failed ({colab_note[:160]}), retrying on local PC GPU")
+            r = _run_one(jid, j, "local", acquire_slot=heavy)
+            attempts.append({"executor": "local", "status": r["status"], "note": str(r.get("note", ""))[:300]})
+
+        extra = {}
+        if overflow_from:
+            extra["overflow_from"] = overflow_from
+        if fallback_from:
+            extra["fallback_from"] = fallback_from
+            extra["colab_note"] = colab_note
+        if len(attempts) > 1:
+            extra["attempts"] = attempts
+
+        elapsed = round(time.time() - t0, 1)
+        put(jid, status=r["status"], executor=name, note=r.get("note", ""), log=r.get("log", ""),
+            ended=time.strftime("%Y-%m-%dT%H:%M:%S"), fp=fp[jid], actual_seconds=elapsed, **extra)
+        log(f"[{name}] {jid}: {r['status']} {r.get('note', '')}".rstrip())
+        if r["status"] == "done" and name != "dry":
+            _history(j, name, time.time() - t0)
+        return jid, r["status"]
 
     pool = ThreadPoolExecutor(max_workers=max(4, sum(int(v) for v in limits.values())))
     running = {}
     try:
         while pending or running:
             ready = [i for i in pending if all(n in done for n in jobs[i]["needs"])]
-            blocked = [i for i in pending if any(n in failed for n in jobs[i]["needs"])]
+            blocked = [i for i in pending if any(n in failed or n in skipped for n in jobs[i]["needs"])]
             for i in blocked:
                 pending.remove(i)
                 failed.add(i)
-                put(i, status="blocked", note="a job it needs failed")
-                log(f"[-] {i}: blocked")
+                miss = [n for n in jobs[i]["needs"] if n in skipped]
+                put(i, status="blocked", note=(f"needs {', '.join(miss)} (not done, not in this run)" if miss
+                                               else "a job it needs failed"))
+                log(f"[-] {i}: blocked" + (f" (needs {', '.join(miss)})" if miss else ""))
             for i in ready:
                 pending.remove(i)
                 running[pool.submit(work, i)] = i
@@ -272,7 +408,9 @@ def run_jobs(run, cfg_h, tools, dry=False, only=None, executor=None, log=print, 
     finally:
         pool.shutdown(wait=True)
         for ex in insts.values():
-            ex.close()  # e.g. stop the Colab session so the GPU stops billing
-    summary = {"done": len(done - waiting), "failed": sorted(failed), "total": len(jobs), "waiting": len(waiting)}
+            ex.close()  # e.g. stop the Colab session we started so the GPU stops billing
+    summary = {"done": len(done - waiting), "failed": sorted(failed), "total": len(jobs), "waiting": len(waiting),
+               "ran": len(done - done_before - waiting), "skipped": len(skipped),
+               "overflows": overflows, "fallbacks": fallbacks}
     log(f"run: {summary['done']}/{summary['total']} {'checked (dry run)' if dry else 'done'}, failed/blocked: {summary['failed'] or 'none'}")
     return state, summary

@@ -1,14 +1,15 @@
 {
   "name": "sf-clip-harness",
   "displayName": "SFクリップ ハーネス",
-  "description": "Plan space-battle clips as stick-figure roughs, lock the trajectory, then render swappable looks. Opens .sfclip / .sfshot files in a storyboard viewer.",
-  "version": "0.1.0",
+  "description": "Plan space-battle clips as stick-figure roughs, enforce human-only gates and pre-render checks, drive OpenClaw autonomously via async MCP v2 jobs, and render swappable looks. Opens .sfclip / .sfshot files in a storyboard viewer.",
+  "version": "0.2.0",
   "license": "GPL-3.0-or-later",
-  "repository": "https://github.com/Canis2001/sf-clip-pipeline-oss",
-  "keywords": ["blender", "storyboard", "mcp-app", "video"],
+  "repository": "https://github.com/Canis2001/sf-clip-pipeline",
+  "keywords": ["blender", "storyboard", "mcp-app", "video", "orchestrator", "openclaw"],
   "suggestedPrompts": [
     "青い艦が黄色い艦を追う10秒のラフを3案出して",
     "このラフを固定して、セル調と写実の両方で描いて",
-    "S1 の惑星をもう少し左に動かして、そこだけ描き直して"
+    "S1 の惑星をもう少し左に動かして、そこだけ描き直して",
+    "openclaw_next_task で次のタスクを取得して自律ループで進めて"
   ]
 }

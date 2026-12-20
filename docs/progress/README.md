@@ -1,9 +1,12 @@
-# 途中経過 (2026-12-20)
+# 途中経過 (2026-12-21 更新)
 
 自作のレンダーだけを縮小して置いています。参考動画のコマは入っていません(比較画像は自作側だけを切り出しました)。音は外してあります。
 
 | ファイル | 内容 |
 |---|---|
+| `fleet_fable_final_v09_480p.mp4` | 別ルート `fleet_fable` の刷新版 `v09`（854x362, 24fps, **無音**） |
+| `preview_ours_v09.jpg` | `v09` コンタクトシート（自作側のみ） |
+| `ships_v32_pairwise.jpg` | v3.2 GN 艦アセット（黄B・青C）の照明比較シート（`varA/varB/varC`、参考フレームなし） |
 | `fleet_main_run_fb1_360p.mp4` | 本編(艦隊戦ベンチ)の通し版。ハーネスの実行 `runs/fb1` |
 | `fleet_fable_final_v02_480p.mp4` | 別ルートの通し版 v02 |
 | `turret_closeup_v3_480p.mp4` `turret_contact_final.jpg` | 砲塔アップ |

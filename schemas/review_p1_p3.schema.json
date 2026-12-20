@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Canis2001/sf-clip-pipeline/schemas/review_p1_p3.schema.json",
+  "title": "Pairwise Critic & P1-P3 Review Report",
+  "description": "Structured output of the separate-context critic (blind A/B tournament + numeric checks + prioritized P1/P2/P3 fix list). Only P1 items trigger automatic retry; P2/P3 are logged without forcing re-render.",
+  "type": "object",
+  "required": ["version", "shot_id", "round", "verdict", "issues", "numeric_checks"],
+  "additionalProperties": true,
+  "$defs": {
+    "issue_item": {
+      "type": "object",
+      "required": ["priority", "code", "message"],
+      "additionalProperties": true,
+      "properties": {
+        "priority": {"enum": ["P1", "P2", "P3"]},
+        "code": {"type": "string", "minLength": 1},
+        "message": {"type": "string", "minLength": 1},
+        "target": {"type": ["string", "null"]},
+        "frame": {"type": ["integer", "null"]},
+        "value": {},
+        "threshold": {},
+        "suggested_fix": {"type": ["string", "null"]}
+      }
+    },
+    "pairwise_result": {
+      "type": "object",
+      "required": ["candidate_a", "candidate_b", "winner", "reasons"],
+      "additionalProperties": true,
+      "properties": {
+        "candidate_a": {"type": "string"},
+        "candidate_b": {"type": "string"},
+        "blind_labels": {
+          "type": "object",
+          "properties": {
+            "A": {"type": "string"},
+            "B": {"type": "string"}
+          }
+        },
+        "winner": {"enum": ["A", "B", "tie"]},
+        "winner_id": {"type": ["string", "null"]},
+        "reasons": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "criteria": {
+          "type": "object",
+          "properties": {
+            "subject_prominence": {"enum": ["A", "B", "tie"]},
+            "composition_goal": {"enum": ["A", "B", "tie"]},
+            "lighting_style_bible": {"enum": ["A", "B", "tie"]},
+            "geometric_integrity": {"enum": ["A", "B", "tie"]}
+          }
+        },
+        "P1": {"type": ["string", "null"]},
+        "P2": {"type": ["string", "null"]},
+        "P3": {"type": ["string", "null"]}
+      }
+    }
+  },
+  "properties": {
+    "version": {"const": 1},
+    "shot_id": {"type": "string", "minLength": 1},
+    "round": {"type": "integer", "minimum": 0},
+    "critic_context_id": {"type": ["string", "null"], "description": "Distinct from generator context id to avoid self-bias."},
+    "generator_context_id": {"type": ["string", "null"]},
+    "candidate_id": {"type": ["string", "null"]},
+    "verdict": {"enum": ["PASS", "RETRY_P1", "ESCALATE_HUMAN", "FAIL"]},
+    "pairwise": {
+      "oneOf": [
+        {"$ref": "#/$defs/pairwise_result"},
+        {"type": "null"}
+      ]
+    },
+    "numeric_checks": {
+      "type": "object",
+      "required": ["passed", "metrics"],
+      "properties": {
+        "passed": {"type": "boolean"},
+        "metrics": {"type": "object"},
+        "failed_checks": {
+          "type": "array",
+          "items": {"type": "string"}
+        }
+      }
+    },
+    "issues": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/issue_item"}
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "p1_count": {"type": "integer", "minimum": 0},
+        "p2_count": {"type": "integer", "minimum": 0},
+        "p3_count": {"type": "integer", "minimum": 0}
+      }
+    },
+    "created_at": {"type": "string"}
+  }
+}

@@ -1,0 +1,349 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Canis2001/sf-clip-pipeline/schemas/shots_v2.schema.json",
+  "title": "Unified Shots & SceneTable v2 (sfcp.shots/2)",
+  "description": "Unifies fleet_bench/scene_table.json (reference fitting), fleet_fable/scene_table.json (screen-space placement + bow vectors + planet edge), and CinemaTraj-style camera move vocabulary. Coordinate systems: world = right-handed meters, +Z up, +Y bow; camera = +X right, +Y up, +Z toward camera; screen_norm = [0,1], top-left origin.",
+  "type": "object",
+  "required": ["version", "fps", "res", "shots"],
+  "additionalProperties": true,
+  "$defs": {
+    "vec2": {
+      "type": "array",
+      "items": {"type": "number"},
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "vec3": {
+      "type": "array",
+      "items": {"type": "number"},
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "rgb": {
+      "type": "array",
+      "items": {"type": "number", "minimum": 0},
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "time_range": {
+      "type": "array",
+      "prefixItems": [{"type": "number"}, {"type": "number"}],
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "ease_type": {
+      "enum": ["linear", "in_out", "ease_in", "ease_out"]
+    },
+    "anchor_name": {
+      "enum": [
+        "upper_left_third",
+        "upper_right_third",
+        "lower_left_third",
+        "lower_right_third",
+        "center",
+        "left_third",
+        "right_third"
+      ]
+    },
+    "cdl_grade": {
+      "type": "object",
+      "required": ["slope", "offset", "power"],
+      "additionalProperties": false,
+      "properties": {
+        "slope": {"$ref": "#/$defs/vec3"},
+        "offset": {"$ref": "#/$defs/vec3"},
+        "power": {"$ref": "#/$defs/vec3"},
+        "saturation": {"type": "number", "minimum": 0, "default": 1.0}
+      }
+    },
+    "compositor_preset": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "glare": {
+          "type": "object",
+          "properties": {
+            "enabled": {"type": "boolean", "default": true},
+            "type": {"enum": ["BLOOM", "FOG_GLOW", "STREAKS", "GHOSTS"], "default": "BLOOM"},
+            "threshold": {"type": "number", "minimum": 0},
+            "mix": {"type": "number", "minimum": -1, "maximum": 1},
+            "size": {"type": "integer", "minimum": 1, "maximum": 9}
+          }
+        },
+        "lens_distortion": {
+          "type": "object",
+          "properties": {
+            "enabled": {"type": "boolean", "default": false},
+            "dispersion": {"type": "number", "minimum": 0, "maximum": 1}
+          }
+        },
+        "cdl": {"$ref": "#/$defs/cdl_grade"},
+        "lut_path": {"type": ["string", "null"]}
+      }
+    },
+    "render_profile": {
+      "type": "object",
+      "required": ["engine", "samples", "view_transform"],
+      "additionalProperties": true,
+      "properties": {
+        "engine": {"enum": ["BLENDER_EEVEE_NEXT", "BLENDER_EEVEE", "CYCLES", "BLENDER_WORKBENCH"]},
+        "samples": {"type": "integer", "minimum": 1},
+        "noise_threshold": {"type": "number", "minimum": 0, "maximum": 1},
+        "time_limit_s": {"type": "number", "minimum": 0},
+        "denoise": {"type": "boolean", "default": true},
+        "denoiser": {"enum": ["OIDN", "OPTIX", "NONE"], "default": "OIDN"},
+        "denoiser_passes": {"enum": ["RGB", "RGB_ALBEDO", "RGB_ALBEDO_NORMAL"], "default": "RGB_ALBEDO_NORMAL"},
+        "prefilter": {"enum": ["FAST", "ACCURATE", "NONE"], "default": "ACCURATE"},
+        "light_tree": {"type": "boolean", "default": true},
+        "persistent_data": {"type": "boolean", "default": true},
+        "motion_blur": {"type": "boolean", "default": false},
+        "shutter": {"type": "number", "minimum": 0, "maximum": 2, "default": 0.5},
+        "view_transform": {"enum": ["AgX", "ACES 2.0", "Standard"]},
+        "look": {"type": "string"},
+        "output_format": {"enum": ["PNG", "OPEN_EXR_MULTILAYER", "TIFF"], "default": "PNG"},
+        "color_depth": {"enum": ["8", "16", "32"], "default": "8"},
+        "compositor": {"$ref": "#/$defs/compositor_preset"}
+      }
+    },
+    "camera_move": {
+      "type": "object",
+      "required": ["move", "t"],
+      "additionalProperties": true,
+      "properties": {
+        "move": {
+          "enum": ["static_hold", "orbit", "dolly", "crane", "pan", "track_follow"]
+        },
+        "t": {"$ref": "#/$defs/time_range"},
+        "ease": {"$ref": "#/$defs/ease_type", "default": "in_out"},
+        "target": {"type": ["string", "array", "null"]},
+        "pos": {"$ref": "#/$defs/vec3"},
+        "start_pos": {"$ref": "#/$defs/vec3"},
+        "end_pos": {"$ref": "#/$defs/vec3"},
+        "center": {"$ref": "#/$defs/vec3"},
+        "radius_m": {"type": "number", "minimum": 0},
+        "height_m": {
+          "oneOf": [{"type": "number"}, {"$ref": "#/$defs/vec2"}]
+        },
+        "distance_m": {
+          "oneOf": [{"type": "number"}, {"$ref": "#/$defs/vec2"}]
+        },
+        "deg_from": {"type": "number"},
+        "deg_to": {"type": "number"},
+        "yaw_from_deg": {"type": "number"},
+        "yaw_to_deg": {"type": "number"},
+        "pitch_from_deg": {"type": "number"},
+        "pitch_to_deg": {"type": "number"},
+        "offset": {"$ref": "#/$defs/vec3"},
+        "lens_mm": {"type": "number", "exclusiveMinimum": 0},
+        "drift": {
+          "type": "array",
+          "items": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}
+        }
+      }
+    },
+    "ship_key_obj": {
+      "type": "object",
+      "required": ["t", "u", "v", "size_w", "bow"],
+      "additionalProperties": true,
+      "properties": {
+        "t": {"type": "number"},
+        "u": {"type": "number"},
+        "v": {"type": "number"},
+        "size_w": {"type": "number", "exclusiveMinimum": 0},
+        "bow": {"$ref": "#/$defs/vec3"},
+        "roll_deg": {"type": "number", "default": 0},
+        "world_pos": {"$ref": "#/$defs/vec3"},
+        "world_bow": {"$ref": "#/$defs/vec3"}
+      }
+    },
+    "ship_key_tuple": {
+      "type": "array",
+      "prefixItems": [
+        {"type": "number"},
+        {"type": "number"},
+        {"type": "number"},
+        {"type": "number"},
+        {"type": "number"},
+        {"type": "number"},
+        {"type": "number"},
+        {"type": "number"}
+      ],
+      "minItems": 7,
+      "maxItems": 8
+    },
+    "ship": {
+      "type": "object",
+      "required": ["name", "asset", "keys"],
+      "additionalProperties": true,
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "asset": {"type": "string", "minLength": 1},
+        "role": {"enum": ["hero", "support", "crowd", "far"], "default": "support"},
+        "scale": {"type": "number", "exclusiveMinimum": 0, "default": 1.0},
+        "show": {"$ref": "#/$defs/time_range"},
+        "world_bow_default": {"$ref": "#/$defs/vec3", "default": [0.0, 1.0, 0.0]},
+        "state": {"enum": ["intact", "damaged", "wreck"], "default": "intact"},
+        "keys": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              {"$ref": "#/$defs/ship_key_obj"},
+              {"$ref": "#/$defs/ship_key_tuple"}
+            ]
+          }
+        }
+      }
+    },
+    "planet": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "id": {"type": "string", "default": "planet1"},
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {"type": "number"},
+              {"type": "number"},
+              {"type": "number"},
+              {"type": "number"}
+            ],
+            "minItems": 4,
+            "maxItems": 4
+          }
+        },
+        "centre": {"$ref": "#/$defs/vec2"},
+        "diameter_w": {"type": "number", "exclusiveMinimum": 0},
+        "edge_norm": {
+          "type": "object",
+          "description": "Explicit screen-space planet limb/edge bounds for framing checks.",
+          "properties": {
+            "left": {"type": "number"},
+            "right": {"type": "number"},
+            "top": {"type": "number"},
+            "bottom": {"type": "number"},
+            "limb_anchor": {"type": "string"}
+          }
+        },
+        "world_pos": {"$ref": "#/$defs/vec3"},
+        "radius_m": {"type": "number", "exclusiveMinimum": 0},
+        "light": {"$ref": "#/$defs/vec3"},
+        "tex_scale": {"type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "fit_reference": {
+      "type": "object",
+      "description": "Legacy fleet_bench/scene_table.json measurement targets used for camera lens/aim fitting.",
+      "properties": {
+        "key": {"type": "string"},
+        "x": {"type": "number"},
+        "y": {"type": "number"},
+        "len_w": {"type": "number", "exclusiveMinimum": 0},
+        "also": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["actor", "x", "y"],
+            "properties": {
+              "actor": {"type": "string"},
+              "x": {"type": "number"},
+              "y": {"type": "number"}
+            }
+          }
+        }
+      }
+    },
+    "shot": {
+      "type": "object",
+      "required": ["id", "t0", "t1"],
+      "additionalProperties": true,
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "cut_number": {"type": "integer", "minimum": 0},
+        "t0": {"type": "number", "minimum": 0},
+        "t1": {"type": "number", "exclusiveMinimum": 0},
+        "label": {"type": "string"},
+        "beat": {"type": "string"},
+        "shot_size": {
+          "enum": ["extreme_long", "long", "medium", "close_up", "extreme_close_up", "establishing"]
+        },
+        "angle": {"enum": ["low", "eye", "high", "overhead", "dutch"]},
+        "lens_mm": {"type": "number", "exclusiveMinimum": 0},
+        "fov_deg": {"type": "number", "exclusiveMinimum": 0, "maximum": 170},
+        "subject": {"type": ["string", "null"]},
+        "camera_moves": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/camera_move"}
+        },
+        "composition": {
+          "type": "object",
+          "properties": {
+            "subject_anchor": {"$ref": "#/$defs/anchor_name"},
+            "horizon": {"enum": ["low_third", "mid", "high_third", "none"]},
+            "safe_margin": {"type": "number", "minimum": 0, "maximum": 0.45, "default": 0.05},
+            "max_anchor_dist": {"type": "number", "minimum": 0, "default": 0.25}
+          }
+        },
+        "color_key": {"type": "string"},
+        "light": {
+          "type": "object",
+          "properties": {
+            "key_dir": {"$ref": "#/$defs/vec3"},
+            "key_power": {"type": "number", "minimum": 0},
+            "key_color": {"$ref": "#/$defs/rgb"},
+            "rim_dir": {"$ref": "#/$defs/vec3"},
+            "rim_power": {"type": "number", "minimum": 0},
+            "rim_color": {"$ref": "#/$defs/rgb"},
+            "fill_color": {"$ref": "#/$defs/rgb"},
+            "key_fill_ratio": {"type": "number", "exclusiveMinimum": 0}
+          }
+        },
+        "sky": {"type": "object"},
+        "planet": {"$ref": "#/$defs/planet"},
+        "ships": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/ship"}
+        },
+        "beams": {"type": "array", "items": {"type": "object"}},
+        "plate": {"type": "object"},
+        "render_profile": {"type": "string", "default": "preview"},
+        "fit_reference": {"$ref": "#/$defs/fit_reference"}
+      }
+    }
+  },
+  "properties": {
+    "version": {"const": 2},
+    "schema_id": {"type": "string", "default": "sfcp.shots/2"},
+    "title": {"type": "string"},
+    "source_format": {"enum": ["unified", "fleet_fable", "fleet_bench"]},
+    "coord_convention": {
+      "type": "object",
+      "properties": {
+        "world": {"type": "string", "default": "right_handed_meters_z_up_y_bow"},
+        "camera": {"type": "string", "default": "x_right_y_up_z_toward_camera"},
+        "screen_norm": {"type": "string", "default": "0_to_1_top_left_origin"}
+      }
+    },
+    "fps": {"type": "integer", "minimum": 1, "default": 24},
+    "res": {
+      "type": "array",
+      "prefixItems": [{"type": "integer", "minimum": 16}, {"type": "integer", "minimum": 16}],
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "fov_deg": {"type": "number", "exclusiveMinimum": 0, "maximum": 170},
+    "emit_gain": {"type": "number", "minimum": 0},
+    "style_bible_path": {"type": ["string", "null"]},
+    "profiles": {
+      "type": "object",
+      "additionalProperties": {"$ref": "#/$defs/render_profile"}
+    },
+    "shots": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/shot"}
+    }
+  }
+}

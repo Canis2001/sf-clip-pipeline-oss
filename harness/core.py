@@ -105,6 +105,8 @@ def load_config(path=None):
     if pylib and not os.path.isabs(pylib):
         pylib = os.path.join(REPO, pylib)
     tools["pylib"] = pylib if pylib and os.path.isdir(pylib) else ""
+    # the AI upscaler (torch + spandrel on the PC GPU) lives in its own venv; empty = the tools Python (Colab route)
+    tools["upscale_python"] = os.environ.get("SFCP_UPSCALE_PYTHON") or raw.get("upscale_python") or tools["python"]
     return tools, h
 
 

@@ -1,7 +1,7 @@
 {
   "name": "sf-clip-harness",
-  "description": "Plan space-battle clips as stick-figure roughs, lock the trajectory, then render swappable looks (MCP server with a storyboard viewer).",
-  "version": "0.1.0",
+  "description": "Plan space-battle clips as stick-figure roughs, enforce human-only gates and pre-render checks, drive OpenClaw autonomously via async MCP v2 jobs, and render swappable looks (MCP server with a storyboard viewer).",
+  "version": "0.2.0",
   "license": "GPL-3.0-or-later",
-  "repository": "https://github.com/Canis2001/sf-clip-pipeline-oss"
+  "repository": "https://github.com/Canis2001/sf-clip-pipeline"
 }

@@ -1,12 +1,29 @@
 ---
 name: sf-clip-director
-description: Direct an SF clip with the sfcp harness tools - read the person's taste first, propose stick-figure roughs, lock the trajectory, then render a style pack. Use when asked to plan, rough out, restyle or fix a space-battle clip.
+description: Direct and autonomously execute an SF clip with the sfcp MCP v2 harness tools - read taste and style_bible first, claim structured tasks, validate shots_v2 and camera moves, run heavy jobs asynchronously, run pre-render checks and P1-P3 reviews, respect human-only gates, and deliver REPORT.md / BLOCKERS.md.
 ---
 
+## Interactive / Rough-First Flow (v1 compatible)
 1. Call `taste_brief` before proposing anything; follow what the person has rejected before.
 2. Rough first: `explore_start` / `explore_pick` (or `storyboard` on a clip.json) until the person picks one. Show it, do not describe it.
-3. `explore_finalize`, then `decompose`, then `run_jobs` - only the rough phase runs until `lock_rough`.
-4. After the person approves the rough, `lock_rough`, then `run_jobs` again for the look (style pack: cel, cel_bold, real, mixed, painted or their own).
-5. A later change to a trajectory or a planet's position: edit clip.json, `decompose`, `run_jobs` - only that scene is recomputed, the look stays.
+3. `explore_finalize`, then `decompose`, then `run_jobs` (or `job_submit_async` + `job_poll`) - only the rough phase runs until `lock_rough`.
+4. After the person approves the rough, `lock_rough`, then run the look (style pack: cel, cel_bold, real, mixed, painted or their own).
+5. A later change to a trajectory or a planet's position: edit clip.json, `decompose`, run jobs - only that scene is recomputed, the look stays.
 6. Record every complaint or like with `feedback_record` in the person's own words.
-Keys are never written to files; designs stay original.
+
+## OpenClaw Autonomous Loop (v2)
+Do NOT rely on ad-hoc `*_task.txt` / `*_reply.txt` files.
+1. Call `openclaw_next_task(run, worker_id)`. If `task` is `null`, stop and report idle.
+2. Read `style_bible_read(run)` and validate the unified shot table via `scene_table_validate(run)` before editing. Build camera trajectories with `camera_trajectory` move vocabulary instead of hardcoded free coordinates.
+3. Create a versioned `.blend` backup (`<name>_vNNN.blend`) before edits.
+4. Check `slots_status()` before heavy PC/Colab work. Submit heavy Blender/Colab runs via `job_submit_async`, then poll with `job_poll` while sending `openclaw_heartbeat`. Never launch multiple heavy PC Blender processes simultaneously.
+5. On a Python error, inspect the full traceback and auto-repair at most once. If the same error repeats a second time, STOP retrying and call `openclaw_report_blocker` (trips the 2x circuit breaker and appends `BLOCKERS.md`), then move to the next independent task.
+6. Run `prerender_check(run, shot_id=...)` and inspect an off-angle preview before claiming a shot passes (do not rely on center `on_screen` alone).
+7. Record separate-context A/B pairwise reviews with `critic_review_record` (`P1`/`P2`/`P3`) and fix `P1` issues only before re-review.
+8. Never call `orchestrator_gate_lock` or bypass human-only gates (`G0_idea`, `G1_motion`, `G2_look`, `G3_plan`, `G4_delivery`). Append human GO/NO-GO reasons with `style_bible_append`.
+9. Deliver completed tasks via `openclaw_deliver` (writes structured `REPORT.md`), then loop back to step 1.
+
+## Safety
+- Keys, tokens, and PII are never written to files, logs, or reports.
+- Designs remain original (no existing franchise ships, names, or logos; no reference frames in shared sheets).
+- Enable `SFCP_SAFE_MODE=1` (and optional `SFCP_ALLOWED_ROOTS`) when restricting MCP tool paths to workspace roots.

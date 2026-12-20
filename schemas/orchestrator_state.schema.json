@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Canis2001/sf-clip-pipeline/schemas/orchestrator_state.schema.json",
+  "title": "Orchestrator State Machine & Task Ledger",
+  "description": "Deterministic state persisted by harness/orchestrator.py: G0->G1->G2->G3->RENDER->G4 gates, human-only gate locks, task claim/heartbeat/lease ledger, P1 retry counters, and 2x-same-error circuit breakers.",
+  "type": "object",
+  "required": ["version", "run_id", "stage", "gates", "tasks", "circuit_breakers", "updated_at"],
+  "additionalProperties": true,
+  "$defs": {
+    "gate_name": {
+      "enum": ["G0_idea", "G1_motion", "G2_look", "G3_plan", "G4_delivery"]
+    },
+    "stage_name": {
+      "enum": ["G0_idea", "G1_motion", "G2_look", "G3_plan", "RENDER", "G4_delivery", "DONE", "HALTED"]
+    },
+    "task_status": {
+      "enum": ["waiting", "ready", "claimed", "running", "done", "failed", "blocked", "needs_person"]
+    },
+    "gate_record": {
+      "type": "object",
+      "required": ["status", "deliverables"],
+      "additionalProperties": true,
+      "properties": {
+        "status": {"enum": ["open", "locked", "reopened"]},
+        "deliverables": {"type": "array", "items": {"type": "string"}},
+        "locked_at": {"type": ["string", "null"]},
+        "locked_by": {"type": ["string", "null"]},
+        "caller_type": {"enum": ["human", "human-via-assistant", null]},
+        "quote": {"type": ["string", "null"]},
+        "digest": {"type": ["string", "null"]},
+        "reopen_reason": {"type": ["string", "null"]}
+      }
+    },
+    "task_record": {
+      "type": "object",
+      "required": ["id", "kind", "gate", "status", "needs", "outputs", "attempts"],
+      "additionalProperties": true,
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "kind": {"type": "string", "minLength": 1},
+        "gate": {"enum": ["G0_idea", "G1_motion", "G2_look", "G3_plan", "RENDER", "G4_delivery"]},
+        "status": {"$ref": "#/$defs/task_status"},
+        "needs": {"type": "array", "items": {"type": "string"}},
+        "outputs": {"type": "array", "items": {"type": "string"}},
+        "resource": {"type": ["string", "null"]},
+        "slot_handle": {"type": ["string", "null"]},
+        "owner": {"type": ["string", "null"]},
+        "role": {"type": ["string", "null"]},
+        "lease_until": {"type": ["number", "null"]},
+        "heartbeat_at": {"type": ["number", "null"]},
+        "fingerprint": {"type": ["string", "null"]},
+        "attempts": {"type": "integer", "minimum": 0},
+        "p1_retries": {"type": "integer", "minimum": 0},
+        "max_p1_retries": {"type": "integer", "minimum": 0, "default": 3},
+        "last_error": {"type": ["string", "null"]},
+        "last_error_sig": {"type": ["string", "null"]},
+        "error_repeat_count": {"type": "integer", "minimum": 0},
+        "evidence": {"type": "array", "items": {"type": "string"}},
+        "note": {"type": ["string", "null"]},
+        "backup_blend": {"type": ["string", "null"]},
+        "started_at": {"type": ["string", "null"]},
+        "ended_at": {"type": ["string", "null"]},
+        "actual_seconds": {"type": ["number", "null"]}
+      }
+    },
+    "circuit_breaker": {
+      "type": "object",
+      "required": ["task_id", "error_sig", "repeat_count", "tripped_at"],
+      "properties": {
+        "task_id": {"type": "string"},
+        "error_sig": {"type": "string"},
+        "error_sample": {"type": "string"},
+        "repeat_count": {"type": "integer", "minimum": 2},
+        "tripped_at": {"type": "string"},
+        "resolved": {"type": "boolean", "default": false}
+      }
+    }
+  },
+  "properties": {
+    "version": {"const": 1},
+    "run_id": {"type": "string", "minLength": 1},
+    "stage": {"$ref": "#/$defs/stage_name"},
+    "gates": {
+      "type": "object",
+      "required": ["G0_idea", "G1_motion", "G2_look", "G3_plan", "G4_delivery"],
+      "propertyNames": {"$ref": "#/$defs/gate_name"},
+      "additionalProperties": {"$ref": "#/$defs/gate_record"}
+    },
+    "tasks": {
+      "type": "object",
+      "additionalProperties": {"$ref": "#/$defs/task_record"}
+    },
+    "critic_rounds": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "round": {"type": "integer", "minimum": 0},
+          "best_candidate": {"type": ["string", "null"]},
+          "p1_retries": {"type": "integer", "minimum": 0},
+          "last_verdict": {"enum": ["PASS", "RETRY_P1", "ESCALATE_HUMAN", "FAIL", null]},
+          "last_review_path": {"type": ["string", "null"]}
+        }
+      }
+    },
+    "circuit_breakers": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/circuit_breaker"}
+    },
+    "audit_log": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["t", "event"],
+        "properties": {
+          "t": {"type": "string"},
+          "event": {"type": "string"},
+          "actor": {"type": "string"},
+          "detail": {"type": "object"}
+        }
+      }
+    },
+    "updated_at": {"type": "string"}
+  }
+}
