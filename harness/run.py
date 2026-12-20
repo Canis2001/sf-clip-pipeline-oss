@@ -199,6 +199,15 @@ def run_jobs(run, cfg_h, tools, dry=False, only=None, executor=None, log=print, 
         from . import gpucheck
         r = gpucheck.probe_job(run, jobs[rend[0]], tools)
         log(f"[gpu] {rend[0]}: {r['detail']}")
+        from . import qa as _qa
+        for i in list(rend):  # trembling, measured on the very scene that goes to the renderer
+            if not all(n in done for n in jobs[i]["needs"]):
+                continue  # its scene is rebuilt in this run: checked when the run comes back to it
+            sh = _qa.screen_shake(run, i.split(":")[1].split("#")[0], tools)
+            log(f"[shake] {i}: {sh['detail']}")
+            if not sh["ok"] and sh["level"] == "stop":
+                put(i, status="failed", note="shake: " + sh["detail"]); failed.add(i); rend.remove(i)
+                pending = [p for p in pending if p != i]
         if not r["ok"]:
             for i in rend:
                 put(i, status="failed", note="gpu check: " + r["detail"])

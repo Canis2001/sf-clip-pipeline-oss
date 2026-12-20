@@ -58,11 +58,11 @@ class Motion:
             # a leader at rest (before its path starts, or held by a lag) has no heading: borrow the nearest heading in
             # time instead of a zero vector, or the formation flips its offset when the leader starts (800 m jump)
             k = 1
-            while math.sqrt(dot(ch, ch)) < 1e-6 and k <= 40:
+            while math.sqrt(dot(ch, ch)) < 0.5 and k <= 40:  # metres: below half a metre of travel there is no heading
                 for s_ in (1, -1):
                     tt = t - lag + s_ * k * hw
                     ch = sub(self.pos(tgt, tt + hw, depth + 1), self.pos(tgt, tt - hw, depth + 1))
-                    if math.sqrt(dot(ch, ch)) >= 1e-6:
+                    if math.sqrt(dot(ch, ch)) >= 0.5:
                         break
                 k += 1
             fwd = norm(ch)

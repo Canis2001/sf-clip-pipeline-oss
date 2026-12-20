@@ -138,7 +138,11 @@ if f0:
     if not [f for f in H.fcurves_of(cam) if f.data_path.startswith("rotation_")]:
         cam.keyframe_insert("rotation_euler", frame=sc.frame_start)
     for fcu in [f for f in H.fcurves_of(cam) if f.data_path.startswith("rotation_")]:
-        nz = fcu.modifiers.new("NOISE"); nz.scale = 2.0; nz.strength = FX["shake"]["strength"]; nz.phase = rnd.uniform(0, 100)
+        # the jolt is a share of what the lens sees, not a fixed angle: 0.015 rad on a 215 mm lens (9.6 deg of view)
+        # threw every ship 50-80 px per frame for a second (S1, 2026-12-20: "the ships are trembling").
+        # Also slower (scale 5 frames) so it reads as an impact, not a vibration.
+        fov = 2 * math.atan(cam.data.sensor_width / (2 * max(cam.data.lens, 1.0)))
+        nz = fcu.modifiers.new("NOISE"); nz.scale = 5.0; nz.strength = FX["shake"].get("fov_frac", 0.006) * fov; nz.phase = rnd.uniform(0, 100)
         nz.use_restricted_range = True; nz.frame_start = f0; nz.frame_end = f0 + int(FX["shake"]["frames"]); nz.blend_in = 1; nz.blend_out = 16
     print("FX_FINAL_HIT", f0, "shake on", cam.name)
 

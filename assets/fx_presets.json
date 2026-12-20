@@ -172,8 +172,8 @@
    "grow_frames": 12
   },
   "shake": {
-   "strength": 0.015,
-   "frames": 24
+   "fov_frac": 0.006,
+   "frames": 12
   }
  },
  "hollywood": {
@@ -253,8 +253,8 @@
    "spark_life": 20
   },
   "shake": {
-   "strength": 0.03,
-   "frames": 36
+   "fov_frac": 0.006,
+   "frames": 12
   }
  }
 }

@@ -312,6 +312,35 @@ def grade_drift(run, tools=None):
     return R
 
 
+SHAKE_PX = 2.0   # p90 third difference of screen position at the render size: above ~2 px the eye reads trembling
+
+
+def screen_shake(run, sid, tools=None):
+    """Trembling as Blender will render it: every ship's screen position per frame from the scene that goes to the
+    renderer (tools/screen_jitter.py on fx.blend: merge + effects + camera shake included).
+    2026-12-20: a fixed-angle hit shake on a 215 mm lens threw ships 50-80 px per frame; the sketch-level
+    check (cam_jitter) never saw it because the shake is added in the effects stage."""
+    from .core import load_config, REPO
+    tools = tools or load_config()[0]
+    blend = os.path.join(run, "work", sid, "fx", "fx.blend")
+    if not os.path.isfile(blend):
+        return {"scene": sid, "check": "screen_shake", "level": STOP, "ok": False, "detail": "no fx.blend yet"}
+    out = os.path.join(run, "qa", f"shake_{sid}.json")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    subprocess.run([tools.get("blender", "blender"), "-b", blend, "-P", os.path.join(REPO, "tools", "screen_jitter.py"), "--", out],
+                   capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), timeout=900)
+    try:
+        res = json.load(open(out, encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"scene": sid, "check": "screen_shake", "level": STOP, "ok": False, "detail": "measurement failed"}
+    ships = {k: v for k, v in res.items() if not k.startswith("_")}
+    if not ships:
+        return {"scene": sid, "check": "screen_shake", "level": WARN, "ok": True, "detail": "no ship on screen"}
+    n, v = max(ships.items(), key=lambda kv: kv[1]["p90_px"])
+    return {"scene": sid, "check": "screen_shake", "level": STOP, "ok": v["p90_px"] <= SHAKE_PX,
+            "detail": f"worst {n}: {v['p90_px']} px p90 (limit {SHAKE_PX}), peak {v['worst_px']} px at f{v['worst_frame']}"}
+
+
 def report(run, stage, R):
     os.makedirs(os.path.join(run, "qa"), exist_ok=True)
     json.dump(R, open(os.path.join(run, "qa", f"{stage}.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)

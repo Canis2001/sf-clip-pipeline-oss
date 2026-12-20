@@ -23,6 +23,16 @@ def catmull(keys, t):
     return 0.5 * ((2 * p1) + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u2 + (-p0 + 3 * p1 - 3 * p2 + p3) * u3)
 
 cache = {}
+def leader_heading(tgt, t, hw):
+    """The leader's direction of travel. A leader at rest (or creeping by millimetres) has no heading: the old code
+    normalised a millimetre of numeric noise, so the whole formation swung round and wing ships jumped 400 m in one
+    frame (S1 f11, 2026-12-20). Below half a metre of travel, look wider in time; still nothing, keep +Y."""
+    for w in (hw, 2 * hw, 4 * hw, 8 * hw, 30.0):
+        d = pos(tgt, t + w) - pos(tgt, t - w)
+        if d.length > 0.5:
+            return d.normalized()
+    return Vector((0, 1, 0))
+
 def pos(name, t):
     key = (name, round(t, 4))
     if key in cache: return cache[key]
@@ -33,7 +43,7 @@ def pos(name, t):
         tgt = path["target"]; lag = path.get("lag_s", 1.0)
         base = pos(tgt, t - lag) + Vector(path.get("offset", (0, 0, 0)))
         hw = path.get("heading_s", 0.5)  # the leader's heading over +-hw s, as harness.sketch (no shaking wing ships)
-        fwd = (pos(tgt, t - lag + hw) - pos(tgt, t - lag - hw)); fwd = fwd.normalized() if fwd.length > 1e-6 else Vector((0, 1, 0))
+        fwd = leader_heading(tgt, t - lag, hw)
         side = fwd.cross(Vector((0, 0, 1))); side = side.normalized() if side.length > 1e-6 else Vector((1, 0, 0))
         up = side.cross(fwd).normalized()
         if path.get("formation"):  # offset in the leader's own frame (harness.sketch does the same)
@@ -118,13 +128,23 @@ cam = bpy.data.objects.new("CAM", cd); sc.collection.objects.link(cam); sc.camer
 def resolve(p, t):
     return pos(p, t) if isinstance(p, str) else Vector(p)
 
+def handheld(t, shake, dist):
+    """A camera operator's drift, not a vibration. The old sin(t*37) moved 1.5 rad of phase per frame at 24 fps:
+    a fresh random jolt every frame, and every ship on screen trembled 36 px (S1, measured 2026-12-20).
+    Now: sums of slow sines (0.3-1.1 Hz), amplitude a fraction of the distance to what the camera looks at,
+    so the picture sways by the same small angle whether the subject is 300 m or 30 km away."""
+    a = 0.0035 * float(shake) * max(dist, 1.0)
+    return Vector((math.sin(t * 2.1) + 0.5 * math.sin(t * 5.3 + 1.7),
+                   math.sin(t * 1.7 + 0.6) + 0.5 * math.sin(t * 6.1 + 2.3),
+                   0.6 * math.sin(t * 2.6 + 1.1))) * a
+
 def camera_at(t):
     shot = next((s for s in SL["shots"] if s["start"] <= t < s["end"]), SL["shots"][-1])
     c = shot["camera"]; lens = c.get("lens", 35); typ = c["type"]; ts = t - shot["start"]
     if typ == "baked":  # per-frame camera solved by harness/camera.py (over_shoulder, follow, auto lens)
         fr = c["frames"]; k = min(len(fr) - 1, max(0, int(round(t * FPS)) - fr[0]["f"]))
         cp, la = Vector(fr[k]["pos"]), Vector(fr[k]["look_at"])
-        if "shake" in c: cp += Vector((math.sin(t * 37), math.sin(t * 29 + 1), math.sin(t * 41 + 2))) * c["shake"]
+        if "shake" in c: cp = cp + handheld(t, c["shake"], (la - cp).length)
         return cp, (la - cp).to_track_quat("-Z", "Y"), fr[k]["lens"], shot
     if typ == "fixed":
         cp = Vector(c["pos"])
@@ -141,7 +161,7 @@ def camera_at(t):
     else: raise ValueError("unknown camera type " + typ)
     look = c.get("look_at", c.get("target"))
     la = resolve(look, t) if not (isinstance(look, list) and isinstance(look[0], str)) else sum((pos(n, t) for n in look), Vector()) / len(look)
-    if "shake" in c: cp += Vector((math.sin(t * 37), math.sin(t * 29 + 1), math.sin(t * 41 + 2))) * c["shake"]
+    if "shake" in c: cp = cp + handheld(t, c["shake"], (la - cp).length)
     q = (la - cp).to_track_quat("-Z", "Y")
     return cp, q, lens, shot
 

@@ -216,6 +216,35 @@ def rig_frames(sl, name, n0, n1, fps=None):
 
 def _smoothed(frames):
     smooth_jumps(frames)
+    steady(frames)
+    return frames
+
+
+STEADY_SIGMA_F = 3.0
+
+
+def steady(frames, sigma=STEADY_SIGMA_F):
+    """A camera operator's move, not a solver's: Gaussian low-pass of position, aim and lens inside one shot.
+    The per-frame solve re-aims at whatever set of ships it frames; when that set or its centre changes the aim
+    jumps by a fraction of a degree, and every ship on screen trembles together (S1: 36 px p90 at 960x540,
+    camera rotation jerk ~1 deg, 2026-12-20). Intentional moves are seconds long, so a 3-frame sigma keeps them.
+    The ends are held (reflected), so a shot still starts and stops where it was framed."""
+    n = len(frames)
+    if n < 5 or sigma <= 0:
+        return frames
+    r = int(3 * sigma)
+    w = [math.exp(-0.5 * (k / sigma) ** 2) for k in range(-r, r + 1)]
+    src = {k: [list(f[k]) if k != "lens" else [f[k]] for f in frames] for k in ("pos", "look_at", "lens")}
+    for i in range(n):
+        for k in ("pos", "look_at", "lens"):
+            acc = [0.0] * len(src[k][i]); ws = 0.0
+            for d, wt in zip(range(-r, r + 1), w):
+                j = i + d
+                j = -j if j < 0 else (2 * (n - 1) - j if j >= n else j)
+                j = min(max(j, 0), n - 1)
+                acc = [a + wt * v for a, v in zip(acc, src[k][j])]; ws += wt
+            v = [round(a / ws, 3) for a in acc]
+            frames[i][k] = v if k != "lens" else round(v[0], 2)
     return frames
 
 
@@ -234,6 +263,7 @@ def bake(sl, fps=None):
     from .sketch import swing
     for i, frames in solve(sl, fps).items():
         smooth_jumps(frames)
+        steady(frames)
         c = out["shots"][i]["camera"]
         if c.get("swing_deg"):  # solved shots (follow / over the shoulder) get the same arc as in the sketch
             sh = out["shots"][i]
