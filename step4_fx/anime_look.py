@@ -218,6 +218,35 @@ except Exception as e: print("THICK_MOD_SKIP", e)
 for ob in sc.objects:  # debris chunks get lines too
     if ob.name.startswith(("debris", "breach_hole")) and ob.name not in ink.objects: ink.objects.link(ob)
 
+# --ink hull (default): the outline is drawn by the GPU as part of the mesh (inverted hull: a slightly larger copy,
+# inside out, black, back faces only). Measured 2026-12-20 on S6 f30: Freestyle took 18.3 of 19.6 s per frame
+# (it runs on the CPU, so Colab's L4 sat at 0 %); without it the frame took 1.3 s. --ink freestyle keeps the old lines.
+INK = H.opt(argv, "--ink", 1, "hull")
+if INK == "hull":
+    sc.render.use_freestyle = False; vl.use_freestyle = False
+    def ink_mat(name, rgb):
+        m = bpy.data.materials.get(name)
+        if m: return m
+        m, nt = H.mat(name); N = nt.nodes; o = N.new("ShaderNodeOutputMaterial"); e = N.new("ShaderNodeEmission")
+        e.inputs["Color"].default_value = (*srgb(rgb), 1); link(nt, e.outputs[0], o.inputs["Surface"])
+        m.use_backface_culling = True
+        try: m.use_backface_culling_shadow = True
+        except AttributeError: pass
+        return m
+    hull_ink, fx_ink = ink_mat("ink_hull", (22, 17, 15)), ink_mat("ink_fx", (40, 30, 34))
+    groups = [(ink, hull_ink, 0.0045), (fine, hull_ink, 0.0030), (bpy.data.collections.get("FX_INK"), fx_ink, 0.012)]
+    for colx, im, rel in groups:
+        if not colx: continue
+        for ob in colx.objects:
+            if ob.type != "MESH" or ob.modifiers.get("ink_hull"): continue
+            if ob.data.users > 1: ob.data = ob.data.copy()
+            ob.data.materials.append(im)
+            size = max(ob.dimensions[k] / max(abs(ob.scale[k]), 1e-6) for k in range(3))   # local size
+            sm = ob.modifiers.new("ink_hull", "SOLIDIFY")
+            sm.thickness = rel * size; sm.offset = 1.0; sm.use_flip_normals = True; sm.use_rim = False
+            sm.material_offset = len(ob.data.materials) - 1; sm.material_offset_rim = sm.material_offset
+            sm.use_quality_normals = False
+
 # render: EEVEE, Standard view (flat colours), no motion blur, keep the Glare compositor from step 4
 for eng in ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE"):
     try: sc.render.engine = eng; break

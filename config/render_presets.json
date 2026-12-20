@@ -8,6 +8,10 @@
     "engine": "BLENDER_EEVEE_NEXT", "eevee_samples": 8, "resolution_percentage": 50, "view_transform": "Standard",
     "motion_blur": false, "color_depth": "8"
   },
+  "cel_fast": {
+    "engine": "BLENDER_EEVEE_NEXT", "eevee_samples": 8, "resolution_percentage": 100, "view_transform": "Standard",
+    "motion_blur": false, "color_depth": "8", "persistent_data": true
+  },
   "cel_final": {
     "engine": "BLENDER_EEVEE_NEXT", "eevee_samples": 32, "resolution_percentage": 100, "view_transform": "Standard",
     "motion_blur": false, "color_depth": "8", "persistent_data": true
