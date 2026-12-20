@@ -62,7 +62,7 @@ EXR 連番、流体キャッシュ(.vdb)、実行結果(`runs/`)は大きいの�
 
 ### (1) 本編 艦隊戦完コピ 21回目
 - 場所: `D:\ai_tmp\sfcp-fleet`、ブランチ `feat/fleet`(最新コミット 654dea1)。
-- 現状: 8カットの通し版 `runs\fb1\edit\final_audio.mp4`(20.6 秒、1920x1080、17:13 作成)。縮小版は `docs/progress/fleet_main_run_fb1_480p.mp4`。主役艦が画面内で小さい、爆発が簡易版のまま、という状態。未コミットだった `step3_merge/merge.py` の変更(193 行追加)はこのブランチに入れてあります。
+- 現状: 8カットの通し版 `runs\fb1\edit\final_audio.mp4`(20.6 秒、1920x1080、17:13 作成)。縮小版は `docs/progress/fleet_main_run_fb1_360p.mp4`。主役艦が画面内で小さい、爆発が簡易版のまま、という状態。未コミットだった `step3_merge/merge.py` の変更(193 行追加)はこのブランチに入れてあります。
 - 次の一手: 8カットの構図を場面表に合わせる。艦モデルを (3) の新アセットに差し替える。5カット目に (4) の爆発 EXR を合成する。背景は (5) のレイヤーを下に敷く。
 - 素材: `examples/fleet_bench/scene_table.json`、`runs\fb1\scenes\Sx\shotlist.json` と `poses.json`、`runs\fb1\work\Sx\render\anime.blend`。
 

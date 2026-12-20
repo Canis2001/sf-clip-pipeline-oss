@@ -4,7 +4,7 @@
 
 | ファイル | 内容 |
 |---|---|
-| `fleet_main_run_fb1_480p.mp4` | 本編(艦隊戦ベンチ)の通し版。ハーネスの実行 `runs/fb1` |
+| `fleet_main_run_fb1_360p.mp4` | 本編(艦隊戦ベンチ)の通し版。ハーネスの実行 `runs/fb1` |
 | `fleet_fable_final_v02_480p.mp4` | 別ルートの通し版 v02 |
 | `turret_closeup_v3_480p.mp4` `turret_contact_final.jpg` | 砲塔アップ |
 | `ships_from_silhouette_contact5.jpg` | シルエットから作り直した艦(5回目) |

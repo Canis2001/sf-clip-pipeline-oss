@@ -2,7 +2,7 @@
 
 ## 含めたもの
 - ハーネスと各工程のコード: `main` に `feat/fleet`(654dea1)と PR15 のブランチ(cc0e8db)を統合したもの。pytest 132 件通過。
-- 本編の作業ツリーで未コミットだった `step3_merge/merge.py` の変更、`assets/ships/`(仕様と .blend 2 個)、実行状態の写し `examples/fleet_bench/runs_fleet1.snapshot.json`。
+- 本編の作業ツリーで未コミットだった `step3_merge/merge.py` の変更、`assets/ships/`(仕様。.blend は `wip/turret_closeup/asset/` の新しい版のみ)、実行状態の写し `examples/fleet_bench/runs_fleet1.snapshot.json`。
 - 場面表 `examples/fleet_bench/scene_table.json`、参考の書き起こし `examples/fleet_bench/reference/storyboard.json`(文字と数値のみ)。
 - 各担当の作業 `wip/`: 砲塔と艦アセット(仕様、.blend 4 個、スクリプト)、5カット目の爆発(README、スクリプト)、背景と護衛艦(README、スクリプト)、2本目の完コピ(台本、WASTE、スクリプト、Colab 用スクリプト)、別ルート fleet_fable(場面表、スクリプト)、ハーネス実走修正(未統合パッチ)。
 - 途中経過 `docs/progress/`: 自作レンダーの縮小版(動画 3 本、画像 9 枚、合計約 5 MB)。

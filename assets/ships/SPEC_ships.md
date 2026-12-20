@@ -5,3 +5,5 @@
 砲塔: TURRET_ASSET コレクションの実体(レイヤーから除外済み)を collection instance で置いている。艦ごとに別に回すなら Instance を実体化(Make Instances Real)すること。配置は hero_lib と同じ座標。
 含まないもの: トゥーン材(Cyclesの写実材で作成)、爆発・損傷。プレビュー用の光 key / rim とカメラ c は取り込み時に削除。
 質感: パネル線は3方向投影のブリック材(UV不要)。
+
+公開リポジトリには .blend を `wip/turret_closeup/asset/` に 1 組だけ置いています(同じ艦の新しい版)。
