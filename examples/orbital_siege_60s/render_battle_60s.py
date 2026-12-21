@@ -121,11 +121,12 @@ def setup_cycles_fast_gpu(scene, width, height, samples):
     scene.render.use_persistent_data = True
     scene.render.use_motion_blur = False
 
-    # Fast GPU denoising: prefer OPTIX on RTX/T4, fallback to GPU-accelerated OIDN
+    # Fast GPU denoising: use OPTIX ONLY when nvoptix.bin weights exist; else GPU OIDN
     denoiser_used = "NONE"
     gpu_denoise = False
     scene.cycles.use_denoising = True
-    if picked_type == "OPTIX":
+    has_optix_weights = os.path.isfile("/usr/share/nvidia/nvoptix.bin") or os.name == "nt"
+    if picked_type == "OPTIX" and has_optix_weights:
         try:
             scene.cycles.denoiser = "OPTIX"
             denoiser_used = "OPTIX"
@@ -144,7 +145,7 @@ def setup_cycles_fast_gpu(scene, width, height, samples):
             gpu_denoise = True
         except Exception:
             pass
-    print(f"CYCLES_DEVICE={picked_type} DENOISER={denoiser_used} GPU_DENOISE={gpu_denoise} SAMPLES={samples}", flush=True)
+    print(f"CYCLES_DEVICE={picked_type} DENOISER={denoiser_used} GPU_DENOISE={gpu_denoise} OPTIX_BIN={has_optix_weights} SAMPLES={samples}", flush=True)
 
     scene.render.resolution_x = width
     scene.render.resolution_y = height
