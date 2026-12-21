@@ -2,8 +2,8 @@
 
 - **Campaign ID**: `minstin_shorts_repro_v2`
 - **Branch**: `feat/minstin-shorts-repro`
-- **最終更新 (UTC)**: `2026-12-21T23:36:24.356519+00:00`
-- **進捗**: 完了 **15** / ブロック **0** / 処理中 **0** / 残り **37**（全 **52** 本）
+- **最終更新 (UTC)**: `2026-12-21T23:42:12.250526+00:00`
+- **進捗**: 完了 **20** / ブロック **0** / 処理中 **0** / 残り **32**（全 **52** 本）
 
 | # | Video ID | カテゴリ | タイトル | 状態 | 試行 | プリセット / 備考 | Commit |
 |---:|---|---|---|---|---:|---|---|
@@ -21,12 +21,12 @@
 | 12 | `p33yTzRjKU4` | シーン | Blender3dで札幌の「狸小路商店街」を作って見ました。 | **done** | 1 | procedural_arcade_street | `a4fc568` |
 | 13 | `oklJRV037Mg` | シーン | Blender 3Dでリアルなソウル鍾路をつくる | **done** | 1 | procedural_urban_alley | `5b0f31b` |
 | 14 | `7xZjvj5TWOk` | シーン | Blender3Dで森の中のキノコの木の家を作って見ました。 | **done** | 1 | fungus_tree_house_procedural | `7370152` |
-| 15 | `INxtNPfezXA` | シーン | Blender3dで千と千尋の神隠しのトンネルを再現 | **done** | 1 | arch_and_nature_scenography | `` |
-| 16 | `fof2s1svOyM` | シーン | Blender3dでスポンジボブのカニカーニを作ってみました。 | **pending** | 0 |  | `` |
-| 17 | `5jr4a3aeHYM` | シーン | Blender3dで90年代レトロフューチャーなテレタビーズを作って見ました。 | **pending** | 0 |  | `` |
-| 18 | `kbzof7tIRfU` | 追加発見 | 一人で東京・台東区を丸ごと3D化してみた -１ | **pending** | 0 |  | `` |
-| 19 | `WkjqsfQtZIk` | 追加発見 | AIで子どもの頃の家を完成させました。-２ | **pending** | 0 |  | `` |
-| 20 | `hLcTVY39M_I` | 追加発見 | AIで子どもの頃の家を完成させました。-1 | **pending** | 0 |  | `` |
+| 15 | `INxtNPfezXA` | シーン | Blender3dで千と千尋の神隠しのトンネルを再現 | **done** | 1 | arch_and_nature_scenography | `9bf5164` |
+| 16 | `fof2s1svOyM` | シーン | Blender3dでスポンジボブのカニカーニを作ってみました。 | **done** | 1 | nautical_restaurant_interior | `48b6a56` |
+| 17 | `5jr4a3aeHYM` | シーン | Blender3dで90年代レトロフューチャーなテレタビーズを作って見ました。 | **done** | 1 | retro_futuristic_interior | `7bdf56a` |
+| 18 | `kbzof7tIRfU` | 追加発見 | 一人で東京・台東区を丸ごと3D化してみた -１ | **done** | 2 | procedural_city_atlas_mapping | `bd87450` |
+| 19 | `WkjqsfQtZIk` | 追加発見 | AIで子どもの頃の家を完成させました。-２ | **done** | 1 | procedural_interior_asset_workflow | `4d2598f` |
+| 20 | `hLcTVY39M_I` | 追加発見 | AIで子どもの頃の家を完成させました。-1 | **done** | 3 | procedural_nostalgic_room_reconstruction | `` |
 | 21 | `tT1kRZLVvFM` | 追加発見 | ゲームの壁破壊はどう実現してる？ | **pending** | 0 |  | `` |
 | 22 | `oq7_Dc-bEeY` | 追加発見 | FPSで頭しか見えない敵に撃たれる本当の理由 | **pending** | 0 |  | `` |
 | 23 | `HMm94cpklmA` | 追加発見 | 話題のMAGI-2をSeedance 2.5と比較してみた | **pending** | 0 |  | `` |

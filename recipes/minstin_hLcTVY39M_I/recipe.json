@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "videoId": "hLcTVY39M_I",
+  "url": "https://www.youtube.com/shorts/hLcTVY39M_I",
+  "title": "AIで子供の頃の部屋を再現するプロシージャルワークフロー",
+  "category": "AIx3D",
+  "technique_slug": "procedural_nostalgic_room_reconstruction",
+  "techniques": [
+    "Procedural Room Layout",
+    "First-Person Scale Verification",
+    "AI Asset Generation Pipeline",
+    "Modular Interior Design"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "実在の特定の建物や特定の私物は一切使用せず、架空の1990年代テイストを持つ「オリジナルレトロアパートの一室」を構築する。壁や床、窓枠などの基本建築パーツはBlenderのプロシージャルノードとモディファイアで生成し、家具等の小物は独自デザインのローポリプロキシモデルで代用して配置レイアウトの構造を再現する。",
+  "ip_safety_note": "実在のマンションや特定の著作物、公式キャラクター、他者の私的空間のデザインは一切コピーせず、レトロな室内空間の構成手法、第一人称視点でのスケール検証ワークフロー、およびプロシージャルなアセット配置の技術のみを抽出して完全にオリジナルの被写体で再構築する。",
+  "preset_path": "scripts/blender_presets/procedural_nostalgic_room_reconstruction.py",
+  "reproduce_script": "pipelines/minstin_repro/hLcTVY39M_I/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/hLcTVY39M_I/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 3,
+    "elapsed_seconds": 11.39
+  },
+  "promoted_at_utc": "2026-12-21T23:42:12.248331+00:00"
+}
