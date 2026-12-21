@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "videoId": "76LMlmnKbVY",
+  "url": "https://www.youtube.com/shorts/76LMlmnKbVY",
+  "title": "ぎこちないゲームの動きを、AIはどこまで実写っぽくできる？",
+  "category": "AIx3D",
+  "technique_slug": "ai_gameplay_to_liveaction_vignette",
+  "techniques": [
+    "ゲームプレイプレビューの活用",
+    "POVカメラアングル構築",
+    "プロシージャル廊下・教室モデリング",
+    "ビネット・レンズディストーション合成",
+    "マルチキャラクター配置設計"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "著作権を完全に回避するため、実在の学校やキャラクター、既存のゲームアセットは一切使用しません。代わりに、無機質な木製マネキン人形（オリジナルプロシージャルモデル）を主人公およびモブとして配置し、幾何学的な近代建築風の廊下・教室セットを構築します。アニメーションの動きの硬さやぎこちなさをあえて残し、AI変換前のベース素材としての「ゲームプロトタイプ風3Dシーン」を完全に自社製アセットで再現します。",
+  "ip_safety_note": "特定の制服デザイン、学校名、ブランドロゴ、実在のタレントやキャラクターの容姿は一切排除し、完全に一般的な木製マネキンと抽象的な校舎風建築のジオメトリのみで構成することで著作権および商標権を完全に回避します。",
+  "preset_path": "scripts/blender_presets/ai_gameplay_to_liveaction_vignette.py",
+  "reproduce_script": "pipelines/minstin_repro/76LMlmnKbVY/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/76LMlmnKbVY/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 2,
+    "elapsed_seconds": 9.98
+  },
+  "promoted_at_utc": "2026-12-21T23:47:55.870716+00:00"
+}
