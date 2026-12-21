@@ -1,0 +1,80 @@
+{
+  "videoId": "IqQW64imw1M",
+  "title": "どうぶつの森の夜は、なぜ電源を切っても進むのか",
+  "technique_slug": "retro_game_diorama_lookdev",
+  "category": "technique",
+  "summary_ja": "本動画は、レトロゲームのハードウェア基板構造と、ローポリゴンで構築された牧歌的な村の風景を行き来しながら背景解説を行う演出が特徴です。BlenderのEeveeレンダーを活用し、低解像度なテクスチャとフラットな陰影を組み合わせることで、初代家庭用ゲーム機の質感を再現しています。さらに、時間経過によるライティングの切り替えとプロシージャルな草花の配置により、ゲームの内部機構とワールド表現を直感的に視覚化しています。",
+  "techniques": [
+    "Retro Game Aesthetic",
+    "Low-Poly Diorama",
+    "Hardware PCB Modeling",
+    "Day-Night Cycle Lighting",
+    "Geometry Nodes Grass Scattering"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Geometry Nodes (Grass Scattering)",
+      "Decimate (Low-Poly Look)",
+      "Solidify (Cartridge casing)"
+    ],
+    "shaders_nodes": [
+      "Diffuse BSDF with Nearest Filtering",
+      "Emission Shader for Moon and Lights",
+      "Principled BSDF for PCB and Metallic Pins"
+    ],
+    "simulation_or_rig": [
+      "Static scene with solar-system style sun/moon rotation",
+      "Camera dolly animation tracking the village and PCB"
+    ],
+    "lighting_and_world": "Eevee engine, World background color gradient for sky, directional sun light mixed with low-intensity ambient light for night scenes.",
+    "camera_motion": "Smooth dolly forward through low-poly terrain, cutting to a macro top-down shot of a stylized green circuit board with coin cell battery.",
+    "animation": "Sun and moon rotation along a circular path, time-lapse color transition from sunset/day to deep night."
+  },
+  "external_tools_detected": [
+    "Video Editing Software",
+    "Text-to-Speech / Voiceover Tool"
+  ],
+  "local_adapters_needed": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "著作権を完全に回避するため、任天堂やどうぶつの森のキャラクター・ロゴ・固有名詞は一切使用しません。代わりに、架空のレトロミニチュア世界として「緑豊かな丘陵地帯の自作ミニチュア村」と「汎用的な緑色のレトロカートリッジ型基板（コイン電池とICチップ配置）」をモデリングし、同様のカメラワークとライティング変化で技術解説シーンを構築します。",
+  "ip_safety_note": "商標権および著作権を遵守するため、既存のゲームタイトル、キャラクター、企業ロゴ、特定のハードウェア名称は排除し、一般的な「レトロな基板構造」と「ローポリゴンの村の情景」という抽象的な技術・美術スタイルのみを再構築します。",
+  "color_palette": {
+    "background_bottom": [
+      0.02,
+      0.03,
+      0.05
+    ],
+    "background_top": [
+      0.08,
+      0.14,
+      0.24
+    ],
+    "accent": [
+      0.25,
+      0.78,
+      1.0
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "1. Blenderでローポリゴンの地面、家、低解像度の木々を配置した牧歌的な村のシーンを作成する。",
+    "2. Geometry Nodesを使用して、地面に低ポリゴンの草を大量にインスタンス配置する。",
+    "3. シーン2として、緑色の基板ベースの上にコイン電池、黒いICチップ、金色の端子を配置した架空のカートリッジ内部モデルを作成する。",
+    "4. Eeveeレンダー設定でテクスチャの補間を「Closest」にし、太陽と月の回転アニメーションおよび時間帯によるスカイカラーの変化を設定してレンダリングする。"
+  ],
+  "url": "https://www.youtube.com/shorts/IqQW64imw1M",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-21T23:50:47.256945+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}

@@ -1,0 +1,59 @@
+{
+  "passed": true,
+  "verified_at_utc": "2026-12-21T23:51:08.384520+00:00",
+  "blender_exit_code": 0,
+  "has_traceback": false,
+  "probe": {
+    "ok": true,
+    "codec": "h264",
+    "width": 1080,
+    "height": 1920,
+    "duration": 2.0,
+    "nb_frames": 48,
+    "r_frame_rate": "24/1",
+    "bytes": 721252
+  },
+  "frame_metrics": [
+    {
+      "frame": "repro_01.jpg",
+      "mean_luma": 114.19,
+      "std_luma": 68.95,
+      "ok": true
+    },
+    {
+      "frame": "repro_02.jpg",
+      "mean_luma": 118.06,
+      "std_luma": 72.29,
+      "ok": true
+    },
+    {
+      "frame": "repro_03.jpg",
+      "mean_luma": 120.28,
+      "std_luma": 72.77,
+      "ok": true
+    },
+    {
+      "frame": "repro_04.jpg",
+      "mean_luma": 120.16,
+      "std_luma": 71.25,
+      "ok": true
+    }
+  ],
+  "checks": {
+    "blender_exit_zero": true,
+    "no_python_traceback": true,
+    "mp4_exists": true,
+    "ffprobe_ok": true,
+    "resolution_1080x1920": true,
+    "duration_positive": true,
+    "no_black_or_flat_frames": true,
+    "contact_sheet_ok": true
+  },
+  "mp4_path": "C:\\Users\\Z4-U9\\Shared\\minstin_shorts_campaign\\renders\\IqQW64imw1M\\repro_9x16.mp4",
+  "contact_sheet_path": "C:\\Users\\Z4-U9\\Shared\\minstin_shorts_campaign\\repo\\pipelines\\minstin_repro\\IqQW64imw1M\\02_reproduction\\contact_sheet.png",
+  "error_excerpt": "",
+  "attempt": 1,
+  "elapsed_seconds": 11.29,
+  "code_model": "gemini-2.5-flash",
+  "technique_slug": "retro_game_diorama_lookdev"
+}

@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "videoId": "IqQW64imw1M",
+  "url": "https://www.youtube.com/shorts/IqQW64imw1M",
+  "title": "どうぶつの森の夜は、なぜ電源を切っても進むのか",
+  "category": "technique",
+  "technique_slug": "retro_game_diorama_lookdev",
+  "techniques": [
+    "Retro Game Aesthetic",
+    "Low-Poly Diorama",
+    "Hardware PCB Modeling",
+    "Day-Night Cycle Lighting",
+    "Geometry Nodes Grass Scattering"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "著作権を完全に回避するため、任天堂やどうぶつの森のキャラクター・ロゴ・固有名詞は一切使用しません。代わりに、架空のレトロミニチュア世界として「緑豊かな丘陵地帯の自作ミニチュア村」と「汎用的な緑色のレトロカートリッジ型基板（コイン電池とICチップ配置）」をモデリングし、同様のカメラワークとライティング変化で技術解説シーンを構築します。",
+  "ip_safety_note": "商標権および著作権を遵守するため、既存のゲームタイトル、キャラクター、企業ロゴ、特定のハードウェア名称は排除し、一般的な「レトロな基板構造」と「ローポリゴンの村の情景」という抽象的な技術・美術スタイルのみを再構築します。",
+  "preset_path": "scripts/blender_presets/retro_game_diorama_lookdev.py",
+  "reproduce_script": "pipelines/minstin_repro/IqQW64imw1M/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/IqQW64imw1M/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 1,
+    "elapsed_seconds": 11.29
+  },
+  "promoted_at_utc": "2026-12-21T23:51:08.386405+00:00"
+}
