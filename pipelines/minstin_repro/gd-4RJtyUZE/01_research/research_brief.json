@@ -1,0 +1,77 @@
+{
+  "videoId": "gd-4RJtyUZE",
+  "title": "Blender3Dでトリムシートを使ってディテールを高めるコツ",
+  "technique_slug": "trim_sheet_hard_surface_workflow",
+  "category": "technique",
+  "summary_ja": "シンプルなローポリゴンメッシュに対して、あらかじめ作成した高精細な「トリムシート（テクスチャ）」をUV展開で割り当てることで、複雑なハードサーフェス表現を軽量に実現する手法。産業構造物のパターンを模したノーマルマップ、AO、アルファテクスチャを自作し、ボルトや溝などのディテールを効率的に配置します。ベイクの手間を省きつつ、一貫したウェザリング表現を可能にするプロフェッショナルなワークフローです。",
+  "techniques": [
+    "Trim Sheet",
+    "Hard Surface Modeling",
+    "UV Mapping Optimization",
+    "Normal Map Baking",
+    "Decal Workflow"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Bevel (Weighted Normal)",
+      "Array (for pattern creation)",
+      "Mirror"
+    ],
+    "shaders_nodes": [
+      "Principled BSDF",
+      "Normal Map Node",
+      "Ambient Occlusion Node",
+      "Mix RGB (for weathering)"
+    ],
+    "simulation_or_rig": [
+      "None"
+    ],
+    "lighting_and_world": "High-contrast HDRI for metallic reflections",
+    "camera_motion": "Slow orbital rotation to showcase surface detail and specular response",
+    "animation": "None (Static mesh showcase)"
+  },
+  "external_tools_detected": [
+    "None (Pure Blender workflow)"
+  ],
+  "local_adapters_needed": [
+    "local_procedural_mesh"
+  ],
+  "original_subject_plan": "架空の「深海探査ドローン」のオリジナルパーツ。既存の版権メカを避け、円筒形と立方体を組み合わせた抽象的な産業用機械をベースとする。トリムシートには、オリジナルの六角ボルト、放熱フィン、ケーブルダクト、ハッチの境界線などのパターンを配置し、これをベースメッシュの各エッジや面にマッピングする。",
+  "ip_safety_note": "特定の映画やゲームのメカデザインを模倣せず、汎用的な『産業用重機』の意匠（ボルト、溝、プレート）のみを技術的に再現する。ロゴや特定の配色を避け、機能美に特化したオリジナル形状を使用する。",
+  "color_palette": {
+    "background_bottom": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "background_top": [
+      0.1,
+      0.1,
+      0.12
+    ],
+    "accent": [
+      0.8,
+      0.4,
+      0.1
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "平面メッシュ上にボルトや溝などのハイポリ詳細パーツをモデリングし、正投影カメラでノーマル・AO・アルファをベイクしてトリムシートを作成する。",
+    "オリジナルの被写体（探査ドローン等）をシンプルなローポリゴンで作成する。",
+    "作成したトリムシートをマテリアルに割り当て、UVエディタ上でローポリの面をシート内の特定のディテール（溝やパネルライン）に重ねるように配置する。",
+    "Weighted Normalモディファイアを適用し、シェーディングの整合性を整え、AOマップを用いてエッジ部分にプロシージャルな汚れ（ウェザリング）を加える。"
+  ],
+  "url": "https://www.youtube.com/shorts/gd-4RJtyUZE",
+  "research_model": "gemini-3-flash-preview",
+  "research_timestamp_utc": "2026-12-21T23:16:49.965498+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}

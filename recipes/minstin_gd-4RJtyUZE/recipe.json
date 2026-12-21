@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "videoId": "gd-4RJtyUZE",
+  "url": "https://www.youtube.com/shorts/gd-4RJtyUZE",
+  "title": "Blender3Dでトリムシートを使ってディテールを高めるコツ",
+  "category": "technique",
+  "technique_slug": "trim_sheet_hard_surface_workflow",
+  "techniques": [
+    "Trim Sheet",
+    "Hard Surface Modeling",
+    "UV Mapping Optimization",
+    "Normal Map Baking",
+    "Decal Workflow"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh"
+  ],
+  "original_subject_plan": "架空の「深海探査ドローン」のオリジナルパーツ。既存の版権メカを避け、円筒形と立方体を組み合わせた抽象的な産業用機械をベースとする。トリムシートには、オリジナルの六角ボルト、放熱フィン、ケーブルダクト、ハッチの境界線などのパターンを配置し、これをベースメッシュの各エッジや面にマッピングする。",
+  "ip_safety_note": "特定の映画やゲームのメカデザインを模倣せず、汎用的な『産業用重機』の意匠（ボルト、溝、プレート）のみを技術的に再現する。ロゴや特定の配色を避け、機能美に特化したオリジナル形状を使用する。",
+  "preset_path": "scripts/blender_presets/trim_sheet_hard_surface_workflow.py",
+  "reproduce_script": "pipelines/minstin_repro/gd-4RJtyUZE/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/gd-4RJtyUZE/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 1,
+    "elapsed_seconds": 11.49
+  },
+  "promoted_at_utc": "2026-12-21T23:17:45.624997+00:00"
+}
