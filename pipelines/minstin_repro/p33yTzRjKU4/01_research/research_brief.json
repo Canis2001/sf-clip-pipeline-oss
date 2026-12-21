@@ -1,0 +1,79 @@
+{
+  "videoId": "p33yTzRjKU4",
+  "title": "Blender3dで札幌の「狸小路商店街」を作って見ました。",
+  "technique_slug": "procedural_arcade_street",
+  "category": "scene",
+  "summary_ja": "実在のアーケード街をモチーフに、画像投影マッピングやプロシージャルな床タイル、店舗アセットの配置を組み合わせて空間を構築したシーン制作手法。Google Maps等のキャプチャ素材を下敷きやテクスチャとして活用し効率的にローカライズモデリングを行っている。スタンド看板や街路灯などの細かな小物を並べることで、生活感と奥行きのあるロマンチックな景観を演出している。",
+  "techniques": [
+    "Image Projection Mapping",
+    "Procedural Tile Shader",
+    "Asset Scattering",
+    "Architectural Modeling",
+    "Arcade Roof Construction"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Array",
+      "Mirror",
+      "Solidify",
+      "Bevel"
+    ],
+    "shaders_nodes": [
+      "Principled BSDF",
+      "Image Texture",
+      "Bump Node",
+      "Voronoi Texture",
+      "Mapping"
+    ],
+    "simulation_or_rig": [
+      "None"
+    ],
+    "lighting_and_world": "Sun light + Ambient occlusion for soft shadowing under the arcade roof, complemented by emissive signboards.",
+    "camera_motion": "Smooth dolly-in or tracking shot along the center axis of the arcade street using a path constraint.",
+    "animation": "Static architectural layout with camera movement animation."
+  },
+  "external_tools_detected": [
+    "Google Maps / Street View (Reference capture)"
+  ],
+  "local_adapters_needed": [
+    "local_procedural_mesh"
+  ],
+  "original_subject_plan": "実在の地名や店舗看板、実際のストリートビュー画像を一切使用せず、架空の「ネオ・シティー・アーケード（Neo City Arcade）」として完全にスクラッチで再構築する。店舗の看板やポスターはすべてオリジナルの抽象グラフィックや架空のロゴに差し替え、床のタイルパターンやアーケードの骨組み構造のみを技術的参照元として同等のクオリティでプロシージャルに再現する。",
+  "ip_safety_note": "実在の店舗ロゴ、看板デザイン、固有名詞の完全排除。形状のトポロジー、プロシージャルタイルの組み方、アーケード照明のレイアウトなどの3DCG構築手法のみを抽出してオリジナルアセットで再実装する。",
+  "color_palette": {
+    "background_bottom": [
+      0.15,
+      0.15,
+      0.18
+    ],
+    "background_top": [
+      0.4,
+      0.5,
+      0.65
+    ],
+    "accent": [
+      0.9,
+      0.4,
+      0.2
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 35,
+    "orbit_radius": 6.0,
+    "orbit_height": 1.8
+  },
+  "reproduction_steps": [
+    "アーケードの基本断面プロファイルをBベジェ曲線またはメッシュでモデリングし、Arrayモディファイアで直線上に複製してトンネル状の屋根構造を構築する。",
+    "店舗の外壁ベースを配置し、UV展開または平面投影を使ってオリジナルテクスチャを貼り付けてファサードを作る。",
+    "VoronoiやMusgraveテクスチャを組み合わせたノードネットワークにより、凹凸感のあるリアルな路面タイルシェーダーを作成して床面に適用する。",
+    "街路灯やスタンド看板などの小物をパスに沿って散布（インスタンス配置）し、カメラを中央通路に沿ってアニメーションさせてレンダリングを行う。"
+  ],
+  "url": "https://www.youtube.com/shorts/p33yTzRjKU4",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-21T23:32:47.234734+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}
