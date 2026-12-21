@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "videoId": "H4K56d2ZBc0",
+  "url": "https://www.youtube.com/shorts/H4K56d2ZBc0",
+  "title": "Blender3Dで実際の街のタイルを再現する方法 -1",
+  "category": "technique",
+  "technique_slug": "ortho_tiling_texture_extraction",
+  "techniques": [
+    "Orthographic Projection Rendering",
+    "UV Perspective Correction",
+    "Texture Tiling Workflow",
+    "AI-Assisted PBR Map Generation"
+  ],
+  "local_adapters_used": [
+    "local_compositor_lookdev"
+  ],
+  "original_subject_plan": "著作権に抵触しない架空の『サイバーパンク風幾何学舗装』を設計。Google Earthの代わりに、Blenderのノイズテクスチャをベイクした自作の『汚れたコンクリート板』をソースとし、それをUV補正・再レンダリングして、独自のタイルパターン（六角形と長方形の組み合わせ）を生成する。",
+  "ip_safety_note": "実在の場所の特定が可能な航空写真や、Google EarthのUIロゴ、特定の企業のタイル製品デザインを一切使用せず、技術的な『パース補正→正投影レンダリング』の工程のみを再現する。AI生成部分はローカルのCompositor（Bumpノード等）で代替し、外部AIへの依存を回避する。",
+  "preset_path": "scripts/blender_presets/ortho_tiling_texture_extraction.py",
+  "reproduce_script": "pipelines/minstin_repro/H4K56d2ZBc0/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/H4K56d2ZBc0/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 1,
+    "fps": 24,
+    "lens_mm": 50,
+    "orbit_radius": 0.0,
+    "orbit_height": 5.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 2,
+    "elapsed_seconds": 10.34
+  },
+  "promoted_at_utc": "2026-12-21T16:33:16.879472+00:00"
+}

@@ -1,0 +1,76 @@
+{
+  "videoId": "H4K56d2ZBc0",
+  "title": "Blender3Dで実際の街のタイルを再現する方法 -1",
+  "technique_slug": "ortho_tiling_texture_extraction",
+  "category": "technique",
+  "summary_ja": "実世界の写真や衛星画像からシームレスなタイルテクスチャを抽出するワークフロー。パースのついた画像をBlenderのUVエディタで補正し、正投影カメラでレンダリングすることで再利用可能なテクスチャ素材を作成します。AIによるアップスケールとノーマルマップ生成を組み合わせることで、低解像度なソースから高品質なPBR素材を構築する手法です。",
+  "techniques": [
+    "Orthographic Projection Rendering",
+    "UV Perspective Correction",
+    "Texture Tiling Workflow",
+    "AI-Assisted PBR Map Generation"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Array (for tiling verification)",
+      "Displace (using generated normal/height)"
+    ],
+    "shaders_nodes": [
+      "Image Texture",
+      "Normal Map Node",
+      "Principled BSDF"
+    ],
+    "simulation_or_rig": [
+      "None"
+    ],
+    "lighting_and_world": "Flat emission or high-intensity Sun light for shadowless texture capture.",
+    "camera_motion": "Static Orthographic Camera aligned to Z-axis.",
+    "animation": "None (Static texture extraction)"
+  },
+  "external_tools_detected": [
+    "Google Earth / Maps",
+    "ChatGPT (DALL-E/Vision for Normal map generation)",
+    "AI Upscaler"
+  ],
+  "local_adapters_needed": [
+    "local_compositor_lookdev"
+  ],
+  "original_subject_plan": "著作権に抵触しない架空の『サイバーパンク風幾何学舗装』を設計。Google Earthの代わりに、Blenderのノイズテクスチャをベイクした自作の『汚れたコンクリート板』をソースとし、それをUV補正・再レンダリングして、独自のタイルパターン（六角形と長方形の組み合わせ）を生成する。",
+  "ip_safety_note": "実在の場所の特定が可能な航空写真や、Google EarthのUIロゴ、特定の企業のタイル製品デザインを一切使用せず、技術的な『パース補正→正投影レンダリング』の工程のみを再現する。AI生成部分はローカルのCompositor（Bumpノード等）で代替し、外部AIへの依存を回避する。",
+  "color_palette": {
+    "background_bottom": [
+      0.1,
+      0.1,
+      0.1
+    ],
+    "background_top": [
+      0.3,
+      0.3,
+      0.3
+    ],
+    "accent": [
+      0.8,
+      0.6,
+      0.4
+    ]
+  },
+  "scene_parameters": {
+    "frames": 1,
+    "fps": 24,
+    "lens_mm": 50,
+    "orbit_radius": 0.0,
+    "orbit_height": 5.0
+  },
+  "reproduction_steps": [
+    "ソース画像をPlaneにインポートし、Edit Modeでタイリングの最小単位が正方形になるようUVを調整する。",
+    "CameraをOrthographic（正投影）に設定し、解像度を2048x2048等の正方形に固定する。",
+    "Emissionシェーダーを使用してライティングの影響を排除し、テクスチャのみをレンダリング（Bakeの代用）する。",
+    "レンダリングした画像をlocal_compositor_lookdevに通し、RGB to Intensityから法線マップを擬似生成してマテリアルを完成させる。"
+  ],
+  "url": "https://www.youtube.com/shorts/H4K56d2ZBc0",
+  "research_model": "gemini-3-flash-preview",
+  "research_timestamp_utc": "2026-12-21T16:32:32.460885+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}

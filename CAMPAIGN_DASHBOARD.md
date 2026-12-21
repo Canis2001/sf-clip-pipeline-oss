@@ -2,16 +2,16 @@
 
 - **Campaign ID**: `minstin_shorts_repro_v2`
 - **Branch**: `feat/minstin-shorts-repro`
-- **最終更新 (UTC)**: `2026-12-21T16:24:31.392774+00:00`
-- **進捗**: 完了 **1** / ブロック **0** / 処理中 **0** / 残り **51**（全 **52** 本）
+- **最終更新 (UTC)**: `2026-12-21T16:33:16.882151+00:00`
+- **進捗**: 完了 **4** / ブロック **1** / 処理中 **0** / 残り **47**（全 **52** 本）
 
 | # | Video ID | カテゴリ | タイトル | 状態 | 試行 | プリセット / 備考 | Commit |
 |---:|---|---|---|---|---:|---|---|
 | 1 | `YDQCNDt8JKs` | AI×3D | AI生成3Dモデルを活用したBlender3Dワークフロー | **done** | 1 | ai_kitbash_procedural_behemoth | `` |
-| 2 | `rVRQ7tnpFYU` | AI×3D | 生成AIで作る 3Dモデル制作のコツ | **pending** | 0 |  | `` |
-| 3 | `3jpUuXzVb1s` | AI×3D | 生成AI 3Dモデリング最適化ワークフロー | **pending** | 0 |  | `` |
-| 4 | `SU6unEC7mSw` | AI×3D | BlenderとAIでアイデアを映像化する方法 (#tripo3D #comfyui) | **pending** | 0 |  | `` |
-| 5 | `H4K56d2ZBc0` | 技術 | Blender3Dで実際の街のタイルを再現する方法 -1 | **pending** | 0 |  | `` |
+| 2 | `rVRQ7tnpFYU` | AI×3D | 生成AIで作る 3Dモデル制作のコツ | **done** | 1 | rough_to_refined_ai_workflow | `24b079c` |
+| 3 | `3jpUuXzVb1s` | AI×3D | 生成AI 3Dモデリング最適化ワークフロー | **blocked** | 1 | Step A research failed: All Gemini calls failed: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is curr | `` |
+| 4 | `SU6unEC7mSw` | AI×3D | BlenderとAIでアイデアを映像化する方法 (#tripo3D #comfyui) | **done** | 1 | ai_assisted_proxy_workflow | `ae4007b` |
+| 5 | `H4K56d2ZBc0` | 技術 | Blender3Dで実際の街のタイルを再現する方法 -1 | **done** | 2 | ortho_tiling_texture_extraction | `` |
 | 6 | `gd-4RJtyUZE` | 技術 | Blender3Dでトリシート使ってディテールを高めるコツ | **pending** | 0 |  | `` |
 | 7 | `fcq6QKep_g4` | 技術 | Blender3D クロスシミュレーション活用 -2 | **pending** | 0 |  | `` |
 | 8 | `khG0mXiOUuE` | 技術 | Blender3Dのパーティクルシステムで表現する鳥の群れ | **pending** | 0 |  | `` |
