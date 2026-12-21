@@ -1,0 +1,81 @@
+{
+  "videoId": "oq7_Dc-bEeY",
+  "title": "FPSで頭しか見えない敵に撃たれる本当の理由",
+  "technique_slug": "fps_headshot_mechanics_breakdown",
+  "category": "breakdown",
+  "summary_ja": "FPSゲームにおける「カメラ位置起点の弾道計算（目線発射）」と、物理的な銃口位置のギャップに関する解説アニメーションをBlenderのノードとジオメトリで再現する。キャラクターの半透明化（Xray X-Rayシェーダー）、弾道のビーム描画、そして壁の向こうから目線を起点に弾が飛ぶ様子を視覚化する。プロシージャルなコンクリート壁や標的ターゲットを配置し、技術的な仕組みを分かりやすく分解表現する。",
+  "techniques": [
+    "Xray Wireframe Lookdev",
+    "Procedural Laser Beam",
+    "Camera-based Raycasting Visualization",
+    "Concrete Wall Modifiers",
+    "Annotation Callouts"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Array",
+      "Solidify",
+      "Bevel"
+    ],
+    "shaders_nodes": [
+      "Fresnel",
+      "Emission",
+      "Transparent BSDF",
+      "Layer Weight"
+    ],
+    "simulation_or_rig": [
+      "Armature basic constraints",
+      "Custom empty tracker for eye target"
+    ],
+    "lighting_and_world": "Soft sun light with overcast HDRI, neutral ambient occlusion for technical schematic feel",
+    "camera_motion": "Locked orbit shot slowly panning around the tactical cover barrier to reveal the skeleton/ghost mesh",
+    "animation": "Keyframed laser beam pulse emission and material alpha transition from opaque to ghost x-ray view"
+  },
+  "external_tools_detected": [
+    "Game Engine Capture",
+    "Video Editing Overlays"
+  ],
+  "local_adapters_needed": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "特定の版権キャラクターや実在の軍事部隊衣装を一切使わず、シンプルな幾何学マネキン（シリンダー・キューブベースのローカライズド・タクティカルフィギュア）とコンクリートブロック風のプロシージャル壁面モデルを使用して、メカニクス解説シーンを完全にクリーンに構築する。",
+  "ip_safety_note": "既存の特定のゲームタイトル（PUBG, Apex Legends, EFT等）のキャラクターモデル、アセット、固有UI、フォントを一切使用せず、純粋な3D技術解説用インフォグラフィックとしての構造のみをゼロから自社制作する。",
+  "color_palette": {
+    "background_bottom": [
+      0.02,
+      0.03,
+      0.05
+    ],
+    "background_top": [
+      0.08,
+      0.14,
+      0.24
+    ],
+    "accent": [
+      0.25,
+      0.78,
+      1.0
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "Blender 5.3をヘッドレス起動し、ベースグリッドとコンクリート壁（Array+Solidify）をプロシージャル生成する。",
+    "オリジナルマネキンキャラクターにFresnelとEmissionを組み合わせたホログラフィック・Xレイ風半透明マテリアルを適用する。",
+    "キャラクターの目の位置（Camera/Eye Empty）からターゲットの的へ向けて発光するレーザービーム（Emission Shader付きシリンダー）を配置する。",
+    "コンポジターでブルームとレンズエフェクトを適用し、カメラをオービットアニメーションさせて360度から仕組みがわかる映像としてレンダリング出力する。"
+  ],
+  "url": "https://www.youtube.com/shorts/oq7_Dc-bEeY",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-21T23:44:03.193040+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}
