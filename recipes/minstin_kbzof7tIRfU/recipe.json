@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "videoId": "kbzof7tIRfU",
+  "url": "https://www.youtube.com/shorts/kbzof7tIRfU",
+  "title": "一人で東京・台東区を丸ごと3D化してみた -１",
+  "category": "AIx3D",
+  "technique_slug": "procedural_city_atlas_mapping",
+  "techniques": [
+    "Procedural City Generation",
+    "Texture Atlas Mapping",
+    "Python Automation (bpy)",
+    "Instance Management",
+    "Smart Material Assignment"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh"
+  ],
+  "original_subject_plan": "実在の地名や商標、実在の建物を完全に排除し、架空の「ネオ・シトラスシティ」を舞台にした手続き型都市生成を行う。オープンデータの代わりに、グリッド状のプロシージャル配置アルゴリズムと、独自に生成した汎用店舗・アパート用のテクスチャアトラスを使用する。",
+  "ip_safety_note": "実在する区名、店舗ロゴ、建築物の形状データの直接利用を一切行わず、完全にオリジナルな幾何学的ボリュームと自作のアトラス画像を用いて都市景観の構築手法のみを再現する。",
+  "preset_path": "scripts/blender_presets/procedural_city_atlas_mapping.py",
+  "reproduce_script": "pipelines/minstin_repro/kbzof7tIRfU/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/kbzof7tIRfU/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 2,
+    "elapsed_seconds": 12.1
+  },
+  "promoted_at_utc": "2026-12-21T23:40:14.701737+00:00"
+}
