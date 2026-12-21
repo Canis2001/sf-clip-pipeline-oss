@@ -1,0 +1,80 @@
+{
+  "videoId": "5jr4a3aeHYM",
+  "title": "Blender3dで90年代レトロフューチャーなシーンの作成",
+  "technique_slug": "retro_futuristic_interior",
+  "category": "scene",
+  "summary_ja": "90年代レトロフューチャーな世界観を持つ架空の地下シェルター・コントロールルームの内部構造をBlenderでモデリングしました。円柱状のデバイス、レバーやメーター、点滅する黄色いライト、そして幾何学的なスリット窓を持つ壁面をプロシージャルに構築しています。レトロな金属質感とソフトな間接照明を組み合わせ、独特のノスタルジックな雰囲気を演出しています。",
+  "techniques": [
+    "Hard Surface Modeling",
+    "Procedural Patterning",
+    "Emission Shading",
+    "Node-based LookDev",
+    "Cinematic Lighting"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Solidify",
+      "Bevel",
+      "Array",
+      "Boolean"
+    ],
+    "shaders_nodes": [
+      "Principled BSDF",
+      "Emission Node",
+      "Color Ramp",
+      "Voronoi Texture"
+    ],
+    "simulation_or_rig": [
+      "None"
+    ],
+    "lighting_and_world": "Point lights with custom emission intensity for blinking effects, soft area lights simulating natural window light, and world background color adjustment.",
+    "camera_motion": "Smooth orbital movement around the central mechanical pillar.",
+    "animation": "Blinking lights via keyframed emission strength."
+  },
+  "external_tools_detected": [
+    "None"
+  ],
+  "local_adapters_needed": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "特定のキャラクターやIPを完全に排除し、完全にオリジナルの90年代レトロフューチャーな円柱型コントロール機器、スリット状の窓を持つ幾何学的な金属壁、およびメカニカルなレバー装置をプロシージャルにモデリングする。",
+  "ip_safety_note": "テレタビーズ等の既存IPキャラクターやロゴ等の要素は一切使用せず、純粋なレトロフューチャーのハードサーフェスモデリング、ライティング、およびシェーダー構築の技術的ワークフローのみを再現します。",
+  "color_palette": {
+    "background_bottom": [
+      0.02,
+      0.03,
+      0.05
+    ],
+    "background_top": [
+      0.08,
+      0.14,
+      0.24
+    ],
+    "accent": [
+      0.25,
+      0.78,
+      1.0
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "ステップ1: 円柱ベースのオブジェクトを配置し、ArrayモディファイアとBooleanを用いてレトロフューチャーなコントロールデバイスの外観を構築する。",
+    "ステップ2: メディアの形状に沿ったスリット状の抜きパターンを持つ壁パネルとドアをモデリングし、Bevelモディファイアでエッジを整える。",
+    "ステップ3: 各種メーターや発光ダイオード、点滅する黄色いライトのEmissionシェーダーを設定し、アニメーションキーを付与する。",
+    "ステップ4: 窓の外から差し込む柔らかい環境光と室内のメタル質感を調整し、カメラのオービタルアニメーションを設定してレンダリングを行う。"
+  ],
+  "url": "https://www.youtube.com/shorts/5jr4a3aeHYM",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-21T23:38:46.633683+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}

@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "videoId": "5jr4a3aeHYM",
+  "url": "https://www.youtube.com/shorts/5jr4a3aeHYM",
+  "title": "Blender3dで90年代レトロフューチャーなシーンの作成",
+  "category": "scene",
+  "technique_slug": "retro_futuristic_interior",
+  "techniques": [
+    "Hard Surface Modeling",
+    "Procedural Patterning",
+    "Emission Shading",
+    "Node-based LookDev",
+    "Cinematic Lighting"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "特定のキャラクターやIPを完全に排除し、完全にオリジナルの90年代レトロフューチャーな円柱型コントロール機器、スリット状の窓を持つ幾何学的な金属壁、およびメカニカルなレバー装置をプロシージャルにモデリングする。",
+  "ip_safety_note": "テレタビーズ等の既存IPキャラクターやロゴ等の要素は一切使用せず、純粋なレトロフューチャーのハードサーフェスモデリング、ライティング、およびシェーダー構築の技術的ワークフローのみを再現します。",
+  "preset_path": "scripts/blender_presets/retro_futuristic_interior.py",
+  "reproduce_script": "pipelines/minstin_repro/5jr4a3aeHYM/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/5jr4a3aeHYM/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 1,
+    "elapsed_seconds": 9.95
+  },
+  "promoted_at_utc": "2026-12-21T23:39:03.884609+00:00"
+}
