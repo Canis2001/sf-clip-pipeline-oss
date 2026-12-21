@@ -1,41 +1,40 @@
 {
   "videoId": "3jpUuXzVb1s",
   "title": "生成AI 3Dモデリング最適化ワークフロー",
-  "technique_slug": "ai_to_lowpoly_bake_workflow",
-  "category": "AIx3D",
-  "summary_ja": "AI生成されたハイポリゴンモデルをBlenderで最適化し、実用的なアセットへ変換するワークフロー。リメッシュによるローポリ化と、ハイポリからのテクスチャ・ノーマルマップのベイクが核心。これにより軽量なアニメーション可能なモデルを構築する。",
+  "technique_slug": "ai_mesh_optimization_bake",
+  "category": "AIx3D | technique",
+  "summary_ja": "AI生成されたハイポリメッシュをBlenderで最適化するワークフロー。リメッシュによるローポリ化と、ハイポリからのテクスチャ・法線ベイクを組み合わせ、軽量なアニメーション用モデルを構築する手法を解説している。",
   "techniques": [
     "AI-to-3D",
     "Retopology",
     "Texture Baking",
-    "Normal Map Extraction"
+    "Normal Map Generation"
   ],
   "blender_features": {
     "modifiers": [
-      "Decimate",
       "Multiresolution",
-      "Displace"
+      "Decimate"
     ],
     "shaders_nodes": [
-      "Attribute Node",
-      "Image Texture (Bake Target)",
-      "Normal Map Node"
+      "Image Texture",
+      "Normal Map",
+      "Principled BSDF"
     ],
     "simulation_or_rig": [
-      "Basic Armature for keyframe animation"
+      "Rigify (Basic)"
     ],
-    "lighting_and_world": "High-contrast studio lighting with dark background to emphasize model silhouette.",
-    "camera_motion": "Slow 360-degree orbit to showcase model detail and optimization.",
-    "animation": "Simple idle sway using keyframes on a basic rig."
+    "lighting_and_world": "HDRI Environment with Area Lights for baking",
+    "camera_motion": "Turntable orbit",
+    "animation": "Simple keyframe rotation"
   },
   "external_tools_detected": [
-    "Hitem3D (AI Model Gen)"
+    "Hitem3D (AI Modeling Service)"
   ],
   "local_adapters_needed": [
     "local_procedural_mesh"
   ],
-  "original_subject_plan": "ボヘミアンスタイルを避け、架空の『スチームパンク風の探検家』をオリジナルで設計。歯車や革の質感を強調した独自メッシュを生成し、水辺の桟橋（タイヤや木材）のシーンに配置する。",
-  "ip_safety_note": "特定のAIサービス画面や既存のボヘミアン衣装デザインを模倣せず、リメッシュとベイクという『最適化工程』の技術再現に集中する。",
+  "original_subject_plan": "特定の民族衣装を避け、幾何学的なパーツを組み合わせた『スチームパンク風の架空の探検家ロボット』を被写体とする。ボヘミアンな布の質感をプロシージャルなノイズテクスチャで再現し、著作権に抵触しない独自デザインを構築する。",
+  "ip_safety_note": "実在のAIサービス画面や特定の人物画像は使用せず、local_procedural_meshで生成した高密度メッシュを「AI出力物」と見立てて最適化工程のみを技術再現する。",
   "color_palette": {
     "background_bottom": [
       0.05,
@@ -48,9 +47,9 @@
       0.15
     ],
     "accent": [
-      0.8,
-      0.5,
-      0.2
+      0.0,
+      1.0,
+      0.5
     ]
   },
   "scene_parameters": {
@@ -61,14 +60,14 @@
     "orbit_height": 2.0
   },
   "reproduction_steps": [
-    "local_procedural_meshでベースとなるハイポリゴン探検家モデルを生成",
-    "モデルを複製し、Voxel RemeshまたはDecimateでローポリゴン版を作成",
-    "UV展開後、ハイポリからローポリへSelected to Activeでベイク（Diffuse/Normal）",
-    "ベイク済みモデルに簡易リグを設定し、水辺のプロップシーンでレンダリング"
+    "local_procedural_meshで複雑なハイポリモデルを生成",
+    "モデルを複製し、Voxel Remeshでトポロジーを均一化",
+    "ハイポリからローポリへSelected to Activeでベイクを実行",
+    "ベイクしたマップを適用し、軽量なターンテーブル動画をレンダリング"
   ],
   "url": "https://www.youtube.com/shorts/3jpUuXzVb1s",
   "research_model": "gemini-3-flash-preview",
-  "research_timestamp_utc": "2026-12-21T16:27:23.652294+00:00",
+  "research_timestamp_utc": "2026-12-21T23:15:04.695014+00:00",
   "reference_frame_count": 4,
   "source_video_downloaded": true,
   "has_subtitles": true

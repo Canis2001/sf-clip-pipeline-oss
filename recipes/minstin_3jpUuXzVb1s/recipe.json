@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "videoId": "3jpUuXzVb1s",
+  "url": "https://www.youtube.com/shorts/3jpUuXzVb1s",
+  "title": "生成AI 3Dモデリング最適化ワークフロー",
+  "category": "AIx3D | technique",
+  "technique_slug": "ai_mesh_optimization_bake",
+  "techniques": [
+    "AI-to-3D",
+    "Retopology",
+    "Texture Baking",
+    "Normal Map Generation"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh"
+  ],
+  "original_subject_plan": "特定の民族衣装を避け、幾何学的なパーツを組み合わせた『スチームパンク風の架空の探検家ロボット』を被写体とする。ボヘミアンな布の質感をプロシージャルなノイズテクスチャで再現し、著作権に抵触しない独自デザインを構築する。",
+  "ip_safety_note": "実在のAIサービス画面や特定の人物画像は使用せず、local_procedural_meshで生成した高密度メッシュを「AI出力物」と見立てて最適化工程のみを技術再現する。",
+  "preset_path": "scripts/blender_presets/ai_mesh_optimization_bake.py",
+  "reproduce_script": "pipelines/minstin_repro/3jpUuXzVb1s/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/3jpUuXzVb1s/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 1,
+    "elapsed_seconds": 9.67
+  },
+  "promoted_at_utc": "2026-12-21T23:15:42.271144+00:00"
+}
