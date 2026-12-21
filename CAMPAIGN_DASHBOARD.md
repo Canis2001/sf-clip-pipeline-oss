@@ -1,0 +1,62 @@
+# ミンスティン Shorts 自律再現キャンペーン ダッシュボード
+
+- **Campaign ID**: `minstin_shorts_repro_v2`
+- **Branch**: `feat/minstin-shorts-repro`
+- **最終更新 (UTC)**: `2026-12-21T16:24:31.392774+00:00`
+- **進捗**: 完了 **1** / ブロック **0** / 処理中 **0** / 残り **51**（全 **52** 本）
+
+| # | Video ID | カテゴリ | タイトル | 状態 | 試行 | プリセット / 備考 | Commit |
+|---:|---|---|---|---|---:|---|---|
+| 1 | `YDQCNDt8JKs` | AI×3D | AI生成3Dモデルを活用したBlender3Dワークフロー | **done** | 1 | ai_kitbash_procedural_behemoth | `` |
+| 2 | `rVRQ7tnpFYU` | AI×3D | 生成AIで作る 3Dモデル制作のコツ | **pending** | 0 |  | `` |
+| 3 | `3jpUuXzVb1s` | AI×3D | 生成AI 3Dモデリング最適化ワークフロー | **pending** | 0 |  | `` |
+| 4 | `SU6unEC7mSw` | AI×3D | BlenderとAIでアイデアを映像化する方法 (#tripo3D #comfyui) | **pending** | 0 |  | `` |
+| 5 | `H4K56d2ZBc0` | 技術 | Blender3Dで実際の街のタイルを再現する方法 -1 | **pending** | 0 |  | `` |
+| 6 | `gd-4RJtyUZE` | 技術 | Blender3Dでトリシート使ってディテールを高めるコツ | **pending** | 0 |  | `` |
+| 7 | `fcq6QKep_g4` | 技術 | Blender3D クロスシミュレーション活用 -2 | **pending** | 0 |  | `` |
+| 8 | `khG0mXiOUuE` | 技術 | Blender3Dのパーティクルシステムで表現する鳥の群れ | **pending** | 0 |  | `` |
+| 9 | `JoJH_Y2kHSw` | 技術 | Blender3D リギングテクニック：ドライバー活用 | **pending** | 0 |  | `` |
+| 10 | `s73bUXjtLOY` | 技術 | Blender3Dラティスで曲げるコツ | **pending** | 0 |  | `` |
+| 11 | `PTb6kZVbrCs` | 技術 | Blender3dでスライム質感の表現〜ショトリアル-1 | **pending** | 0 |  | `` |
+| 12 | `p33yTzRjKU4` | シーン | Blender3dで札幌の「狸小路商店街」を作って見ました。 | **pending** | 0 |  | `` |
+| 13 | `oklJRV037Mg` | シーン | Blender 3Dでリアルなソウル鍾路をつくる | **pending** | 0 |  | `` |
+| 14 | `7xZjvj5TWOk` | シーン | Blender3Dで森の中のキノコの木の家を作って見ました。 | **pending** | 0 |  | `` |
+| 15 | `INxtNPfezXA` | シーン | Blender3dで千と千尋の神隠しのトンネルを再現 | **pending** | 0 |  | `` |
+| 16 | `fof2s1svOyM` | シーン | Blender3dでスポンジボブのカニカーニを作ってみました。 | **pending** | 0 |  | `` |
+| 17 | `5jr4a3aeHYM` | シーン | Blender3dで90年代レトロフューチャーなテレタビーズを作って見ました。 | **pending** | 0 |  | `` |
+| 18 | `kbzof7tIRfU` | 追加発見 | 一人で東京・台東区を丸ごと3D化してみた -１ | **pending** | 0 |  | `` |
+| 19 | `WkjqsfQtZIk` | 追加発見 | AIで子どもの頃の家を完成させました。-２ | **pending** | 0 |  | `` |
+| 20 | `hLcTVY39M_I` | 追加発見 | AIで子どもの頃の家を完成させました。-1 | **pending** | 0 |  | `` |
+| 21 | `tT1kRZLVvFM` | 追加発見 | ゲームの壁破壊はどう実現してる？ | **pending** | 0 |  | `` |
+| 22 | `oq7_Dc-bEeY` | 追加発見 | FPSで頭しか見えない敵に撃たれる本当の理由 | **pending** | 0 |  | `` |
+| 23 | `HMm94cpklmA` | 追加発見 | 話題のMAGI-2をSeedance 2.5と比較してみた | **pending** | 0 |  | `` |
+| 24 | `76LMlmnKbVY` | 追加発見 | ぎこちないゲームの動きを、AIはどこまで実写っぽくできる？ | **pending** | 0 |  | `` |
+| 25 | `nfqz2lseckk` | 追加発見 | 低い縁石に触れた車が、空まで跳ねる理由 | **pending** | 0 |  | `` |
+| 26 | `VFP_luQsYSk` | 追加発見 | 壁際で倒れた兵士が、空まで飛んでいく理由 | **pending** | 0 |  | `` |
+| 27 | `IqQW64imw1M` | 追加発見 | どうぶつの森の夜は、なぜ電源を切っても進むのか | **pending** | 0 |  | `` |
+| 28 | `slIbB9kTme0` | 追加発見 | どうぶつの森の地面は、なぜ丸いのか | **pending** | 0 |  | `` |
+| 29 | `D4HXCtVoO18` | 追加発見 | GTAで振り返ると、前の車が消える理由 | **pending** | 0 |  | `` |
+| 30 | `K3gzwm-rBPo` | 追加発見 | 昔のゲームの学校、明るい廊下がなぜか不安になる理由 #リミナルスペース #解説 | **pending** | 0 |  | `` |
+| 31 | `mRgLfTJDco8` | 追加発見 | 昔のゲームが昼でも怖かった理由 | **pending** | 0 |  | `` |
+| 32 | `XIITGyrlf04` | 追加発見 | 昔のゲームの鏡の正体 #ゲーム実況 #3danimation | **pending** | 0 |  | `` |
+| 33 | `AUgjIr5G6do` | 追加発見 | 昔のゲームの遠くが「霧」だった理由　#ゲーム実況 #3danimation #解説 | **pending** | 0 |  | `` |
+| 34 | `zMKyu6ZedhU` | 追加発見 | 昔のゲームの木が「板」だった理由　#3danimation #ビルボード | **pending** | 0 |  | `` |
+| 35 | `AyY6OwSjsfY` | 追加発見 | 昔のトンネルがオレンジ色だった理由 #3danimation #トンネル #ナトリウムランプ | **pending** | 0 |  | `` |
+| 36 | `mTNrJbfkaug` | 追加発見 | 部屋を作らず、窓に奥行きを出すゲームの技 | **pending** | 0 |  | `` |
+| 37 | `FzxjY6NE9pI` | 追加発見 | 昔の日本映画が緑に見える理由 | **pending** | 0 |  | `` |
+| 38 | `uaLss177zDk` | 追加発見 | ゲームの雨が、世界じゅうに降って見える理由です。 | **pending** | 0 |  | `` |
+| 39 | `WjR3_Ht1TWM` | 追加発見 | GTA3で道路を曲げた、意外な理由 | **pending** | 0 |  | `` |
+| 40 | `kXKKIjKo68s` | 追加発見 | GTA3で、同じ車ばかり来る仕組み | **pending** | 0 |  | `` |
+| 41 | `vkgHi-zRetg` | 追加発見 | 壁の中でも、なぜ銃は消えない？ | **pending** | 0 |  | `` |
+| 42 | `FXK-MRMYFIo` | 追加発見 | 韓国の有名な廃校をゲームにしています | **pending** | 0 |  | `` |
+| 43 | `8MpU5kq0wKY` | 追加発見 | Blender 3D クロスシミュレーション活用テクニック | **pending** | 0 |  | `` |
+| 44 | `xERqYySul9w` | 追加発見 | Blender3Dで生成型3D AIを使って見ました。 | **pending** | 0 |  | `` |
+| 45 | `xnghRBriDfQ` | 追加発見 | AIでBlender3Dの作業のディテールを高めるコツ | **pending** | 0 |  | `` |
+| 46 | `Xa7gLPx-00w` | 追加発見 | Blender3Dのヘアパーティクルで植生を配置するコツ | **pending** | 0 |  | `` |
+| 47 | `-TrVmSHPZYg` | 追加発見 | Marvelous DesignerからBlender3Dへ 衣装シミュレーションチュートリアル | **pending** | 0 |  | `` |
+| 48 | `5EeqcQV2mLA` | 追加発見 | Blender3dで巨大な魔法図書館を作って見ました。🪄 | **pending** | 0 |  | `` |
+| 49 | `4MeV2wunIo4` | 追加発見 | Like Jennieのダンスを3Dで作って見ました。 | **pending** | 0 |  | `` |
+| 50 | `_I8wnqqmNLE` | 追加発見 | Blender3dでイタリアのアマルフィ海岸を作って見ました。🇮🇹 | **pending** | 0 |  | `` |
+| 51 | `_nYjUQOCRWw` | 追加発見 | Blender3dで80年代シティポップ風の3Dシーンを作って見ました。 | **pending** | 0 |  | `` |
+| 52 | `0Sd-gb5YZeM` | 追加発見 | Newjeans ハニのダンスを3Dで作り | **pending** | 0 |  | `` |
+

@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "videoId": "YDQCNDt8JKs",
+  "url": "https://www.youtube.com/shorts/YDQCNDt8JKs",
+  "title": "AI生成3Dモデルを活用したBlender3Dワークフロー",
+  "category": "AIx3D | breakdown",
+  "technique_slug": "ai_kitbash_procedural_behemoth",
+  "techniques": [
+    "AI Kitbashing",
+    "Cable Simulation",
+    "Boids Particle System",
+    "Procedural Texturing",
+    "Audio-Visual Sync"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_blender_cloth",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "古代の廃棄物と植物が融合した『バイオ・ジャンク・ゴーレム』の制作。AI生成パーツの代わりに、local_procedural_meshで生成した抽象的なメカニカル形状を複数配置し、それらを親和性のあるツタ（Curve/Geometry Nodes）で連結。カラスの代わりに幾何学的なドローン群を配置し、旗の代わりにボロボロの遮光ネットを物理演算でシミュレートする。",
+  "ip_safety_note": "既存の特定のロボットデザインや動物キャラクターを避け、独自の『廃材と植物の融合体』というコンセプトに置換。AIツール部分はローカルのプロシージャル生成スクリプトで代替し、ワークフローの『統合と演出』の技術面のみを再現する。",
+  "preset_path": "scripts/blender_presets/ai_kitbash_procedural_behemoth.py",
+  "reproduce_script": "pipelines/minstin_repro/YDQCNDt8JKs/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/YDQCNDt8JKs/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 120,
+    "fps": 24,
+    "lens_mm": 24,
+    "orbit_radius": 15.0,
+    "orbit_height": 1.5
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 1,
+    "elapsed_seconds": 10.84
+  },
+  "promoted_at_utc": "2026-12-21T16:24:31.390662+00:00"
+}

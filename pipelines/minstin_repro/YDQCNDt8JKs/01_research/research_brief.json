@@ -1,0 +1,84 @@
+{
+  "videoId": "YDQCNDt8JKs",
+  "title": "AI生成3Dモデルを活用したBlender3Dワークフロー",
+  "technique_slug": "ai_kitbash_procedural_behemoth",
+  "category": "AIx3D | breakdown",
+  "summary_ja": "AI生成された複数の3Dパーツをレゴのように組み合わせ、巨大なメカニカルクリーチャーを構築するワークフロー。背景アセットの制作をAIで効率化し、その分をケーブルの物理シミュレーションや群集アニメーション、布の質感といった高度な演出に注力する手法を解説している。最終的に映像からステム分けされたサウンドを生成し、音響と視覚を同期させる仕上げが特徴。",
+  "techniques": [
+    "AI Kitbashing",
+    "Cable Simulation",
+    "Boids Particle System",
+    "Procedural Texturing",
+    "Audio-Visual Sync"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Displace",
+      "Wireframe",
+      "Cloth (for flags/cables)",
+      "Array"
+    ],
+    "shaders_nodes": [
+      "Principled BSDF",
+      "Mix Shader (Dust/Rust overlay)",
+      "Attribute Node (for vertex color variation)"
+    ],
+    "simulation_or_rig": [
+      "Rigid Body for cables",
+      "Boids for bird swarms",
+      "Armature with IK for giant robot"
+    ],
+    "lighting_and_world": "Volumetric fog with a low-angle sun to emphasize scale and atmospheric perspective.",
+    "camera_motion": "Slow low-angle tracking shot to enhance the sense of 'gigantism'.",
+    "animation": "Keyframed slow-motion gait for the behemoth to convey massive weight."
+  },
+  "external_tools_detected": [
+    "Tripo3D (implied)",
+    "Varco Sound",
+    "Video Editing Software"
+  ],
+  "local_adapters_needed": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_blender_cloth",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "古代の廃棄物と植物が融合した『バイオ・ジャンク・ゴーレム』の制作。AI生成パーツの代わりに、local_procedural_meshで生成した抽象的なメカニカル形状を複数配置し、それらを親和性のあるツタ（Curve/Geometry Nodes）で連結。カラスの代わりに幾何学的なドローン群を配置し、旗の代わりにボロボロの遮光ネットを物理演算でシミュレートする。",
+  "ip_safety_note": "既存の特定のロボットデザインや動物キャラクターを避け、独自の『廃材と植物の融合体』というコンセプトに置換。AIツール部分はローカルのプロシージャル生成スクリプトで代替し、ワークフローの『統合と演出』の技術面のみを再現する。",
+  "color_palette": {
+    "background_bottom": [
+      0.05,
+      0.05,
+      0.07
+    ],
+    "background_top": [
+      0.15,
+      0.2,
+      0.25
+    ],
+    "accent": [
+      0.8,
+      0.4,
+      0.1
+    ]
+  },
+  "scene_parameters": {
+    "frames": 120,
+    "fps": 24,
+    "lens_mm": 24,
+    "orbit_radius": 15.0,
+    "orbit_height": 1.5
+  },
+  "reproduction_steps": [
+    "local_procedural_meshを用いて、ランダムなメカニカルパーツ（ボルト、プレート、パイプ）を30種生成する。",
+    "生成したパーツを『巨大な人型』のシルエットに沿って配置（キットバッシュ）し、Geometry Nodesでパーツ間にケーブルを自動生成する。",
+    "メインの巨体にIKリグを設定し、巨大物特有の『遅れ』を意識した歩行アニメーションを作成する。",
+    "Boidsパーティクルを使用して巨体の周囲を舞う破片やドローンを追加し、Volumetric Fogと被写界深度を設定してレンダリングする。"
+  ],
+  "url": "https://www.youtube.com/shorts/YDQCNDt8JKs",
+  "research_model": "gemini-3-flash-preview",
+  "research_timestamp_utc": "2026-12-21T16:24:08.110537+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}
