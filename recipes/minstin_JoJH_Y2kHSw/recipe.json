@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "videoId": "JoJH_Y2kHSw",
+  "url": "https://www.youtube.com/shorts/JoJH_Y2kHSw",
+  "title": "Blender3D Rigging Technique: Driver Utilization",
+  "category": "technique",
+  "technique_slug": "mechanical_bone_drivers",
+  "techniques": [
+    "Bone Drivers",
+    "Mechanical Rigging",
+    "Constraint Integration",
+    "Transform Channels",
+    "Procedural Linkage"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh"
+  ],
+  "original_subject_plan": "著作権フリーの独自デザインによる「多関節シリンダー機構を持つ工業用ローボティック・ピストンタワー」をプロシージャルに生成し、中央のマスターコントロールボーンの上下動に追従して周囲の4つの独立したジョイントが連動回転する仕組みを再現する。",
+  "ip_safety_note": "既存の特定のロボットやIP（ガンダムや映画メカ等）の形状を一切模倣せず、純粋な機械的リギング・ドライバー構築の数学的ロジックとワークフローのみをオリジナル形状で再現する。",
+  "preset_path": "scripts/blender_presets/mechanical_bone_drivers.py",
+  "reproduce_script": "pipelines/minstin_repro/JoJH_Y2kHSw/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/JoJH_Y2kHSw/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 1,
+    "elapsed_seconds": 9.52
+  },
+  "promoted_at_utc": "2026-12-21T23:28:44.510679+00:00"
+}

@@ -1,0 +1,73 @@
+{
+  "videoId": "JoJH_Y2kHSw",
+  "title": "Blender3D Rigging Technique: Driver Utilization",
+  "technique_slug": "mechanical_bone_drivers",
+  "category": "technique",
+  "summary_ja": "単一のコントロールボーンの移動量に対して複数のメカニカルパーツが連動して回転する複雑な動きを、Blenderのドライバー機能を用いて効率的に構築するテクニックです。ワールドZ軸の変位をターゲットとして、ドライバーの数値係数（マイナス値やウェイト）やリミットロテーションを調整することで、精巧な機械的リンケージアニメーションを実現します。",
+  "techniques": [
+    "Bone Drivers",
+    "Mechanical Rigging",
+    "Constraint Integration",
+    "Transform Channels",
+    "Procedural Linkage"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Armature"
+    ],
+    "shaders_nodes": [
+      "Principled BSDF",
+      "Metallic Roughness Setup"
+    ],
+    "simulation_or_rig": [
+      "Custom Bone Drivers",
+      "Limit Rotation Constraint",
+      "Parent-Child Hierarchy"
+    ],
+    "lighting_and_world": "3-point studio lighting with a neutral gray background to highlight mechanical forms.",
+    "camera_motion": "Static framing with slight orbit to inspect mechanical interlocking parts.",
+    "animation": "Linear vertical motion of control bone mapped via expression drivers to multi-axis rotational output."
+  },
+  "external_tools_detected": [],
+  "local_adapters_needed": [
+    "local_procedural_mesh"
+  ],
+  "original_subject_plan": "著作権フリーの独自デザインによる「多関節シリンダー機構を持つ工業用ローボティック・ピストンタワー」をプロシージャルに生成し、中央のマスターコントロールボーンの上下動に追従して周囲の4つの独立したジョイントが連動回転する仕組みを再現する。",
+  "ip_safety_note": "既存の特定のロボットやIP（ガンダムや映画メカ等）の形状を一切模倣せず、純粋な機械的リギング・ドライバー構築の数学的ロジックとワークフローのみをオリジナル形状で再現する。",
+  "color_palette": {
+    "background_bottom": [
+      0.02,
+      0.03,
+      0.05
+    ],
+    "background_top": [
+      0.08,
+      0.14,
+      0.24
+    ],
+    "accent": [
+      0.25,
+      0.78,
+      1.0
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "コントロール用ボーンと4つの連動用メカニカルボーンを含むアーマチュア構造を構築する。",
+    "連動用ボーンのローカルX軸回転に対してPython式ドライバーを追加し、ターゲットをコントロールボーンのワールドZ軸位置に設定する。",
+    "ドライバーの係数をマイナス値に設定し、ウェイトや変数を調整して回転方向と速度を同期させる。",
+    "リミットロテーションコンストレイントを追加して機械的な可動範囲を制限し、アニメーションをベイクして完走させる。"
+  ],
+  "url": "https://www.youtube.com/shorts/JoJH_Y2kHSw",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-21T23:28:22.799233+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}
