@@ -1,0 +1,75 @@
+{
+  "videoId": "khG0mXiOUuE",
+  "title": "Blender3Dのパーティクルシステムで表現する鳥の群れ",
+  "technique_slug": "flock_of_birds_boids_particles",
+  "category": "technique",
+  "summary_ja": "BlenderのパーティクルシステムとBoids物理演算を活用し、有機的な鳥の群れを効率的に表現するテクニック。ポーズブラシとシェイプキーを用いて羽ばたきアニメーションを作成した個体を複数用意し、コレクションとしてパーティクルに割り当てる。さらにタービュレンスフォースを加えることで、自然でダイナミックな群れの動きを構築する。",
+  "techniques": [
+    "Particle System",
+    "Boids Physics",
+    "Shape Keys",
+    "Pose Brush",
+    "Collection Instancing",
+    "Force Fields (Turbulence)"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Shape Key Animation"
+    ],
+    "shaders_nodes": [
+      "Principled BSDF"
+    ],
+    "simulation_or_rig": [
+      "Boids Particle Simulation",
+      "Turbulence Force Field"
+    ],
+    "lighting_and_world": "シンプルな3点ライティングとダークグラデーションのワールド背景",
+    "camera_motion": "被写体を捉える固定カメラまたは緩やかなオービット",
+    "animation": "シェイプキーによる羽の上下動ループアニメーションと、パーティクルによる群れの群行動"
+  },
+  "external_tools_detected": [
+    "AI Mesh Generator"
+  ],
+  "local_adapters_needed": [
+    "local_procedural_mesh",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "著作権フリーのロープロファイルなオリジナル幾何学バードメッシュ（あるいはシンプルなローポリ鳥型プロキシ）を使用し、ポーズブラシとシェイプキーで羽ばたきアニメーションを自作する。商標や特定の実在鳥類の外観依存を避け、純粋なBoids挙動の美しさを検証するシーンに昇華させる。",
+  "ip_safety_note": "特定のアニメーション作品や実在のAI生成キャラクター、商標権のあるキャラクターの形状は一切使用せず、Blender標準機能を用いたプロシージャル・オリジナル形状の群れ表現に完全に置き換える。",
+  "color_palette": {
+    "background_bottom": [
+      0.02,
+      0.03,
+      0.05
+    ],
+    "background_top": [
+      0.08,
+      0.14,
+      0.24
+    ],
+    "accent": [
+      0.25,
+      0.78,
+      1.0
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "ローポリゴンのオリジナル鳥モデルを生成・配置し、ポーズブラシとシェイプキーで翼の上下アニメーション（キーフレーム）を設定する",
+    "アニメーションの開始タイミングが異なる複数の鳥モデルを1つのコレクションにまとめる",
+    "エミューターとなるスフィアメッシュを追加し、パーティクルシステムのレンダー設定で作成したコレクションを指定する",
+    "パーティクルのフィジックスを「Boids」に設定し、タービュレンスフォースを追加して自然な群れのうねりと動きを演出する"
+  ],
+  "url": "https://www.youtube.com/shorts/khG0mXiOUuE",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-21T23:25:43.828290+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}
