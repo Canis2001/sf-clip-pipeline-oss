@@ -3,30 +3,30 @@
   "title": "生成AIで作る 3Dモデル制作のコツ",
   "technique_slug": "rough_to_refined_ai_workflow",
   "category": "AIx3D | technique",
-  "summary_ja": "Blenderで作成したラフな形状をAI画像生成のガイドにし、その画像を元に再度3D化するハイブリッドワークフロー。意図したシルエットを維持しつつ、AIで複雑なディテールを補完する。最終的にリメッシュで構造を最適化する手法。",
+  "summary_ja": "Blenderで作成したラフな形状をAI画像生成のガイドとし、その画像を元に再度3Dモデル化するハイブリッドワークフロー。手動でのモデリング時間を短縮しつつ、意図したシルエットを維持したまま高精細なディテールを得る手法を解説している。",
   "techniques": [
+    "Rough-to-Refined",
     "Image-to-3D",
-    "Rough Sketching",
-    "AI Guided Modeling",
-    "Remeshing"
+    "Remeshing",
+    "AI-Assisted Modeling"
   ],
   "blender_features": {
     "modifiers": [
-      "Remesh (Voxel/Sharp)",
+      "Remesh (Voxel)",
       "Decimate",
-      "Weighted Normal"
+      "Bevel"
     ],
     "shaders_nodes": [
       "Principled BSDF",
-      "Texture Coordinate (Generated)",
-      "Bump Node"
+      "Texture Coordinate",
+      "Mapping"
     ],
     "simulation_or_rig": [
-      "None (Static Mesh focus)"
+      "None"
     ],
-    "lighting_and_world": "Three-point lighting with high-contrast HDRI for detail emphasis.",
-    "camera_motion": "Turntable rotation (360 degrees)",
-    "animation": "Constant interpolation rotation on Z-axis"
+    "lighting_and_world": "Three-point lighting with neutral grey background",
+    "camera_motion": "Turntable orbit around the object",
+    "animation": "360-degree rotation on Z-axis"
   },
   "external_tools_detected": [
     "Nanobana (AI Image Gen)",
@@ -36,18 +36,18 @@
     "local_procedural_mesh",
     "local_compositor_lookdev"
   ],
-  "original_subject_plan": "架空の産業用ドローンパーツ、またはスチームパンク風の機械心臓。既存の版権メカを避け、独自のパイプ配置とボルト穴を持つ抽象的なハードサーフェスモデル。",
-  "ip_safety_note": "特定の作品（ガンダム、スターウォーズ等）のパーツ形状を模倣せず、汎用的な工業部品の集合体として設計。AI生成プロセスをBlender内のコンポジターとプロシージャルテクスチャで代替再現する。",
+  "original_subject_plan": "架空の「レトロフューチャーな小型探査ドローン」。球体とシリンダーを組み合わせたラフ形状から、錆びた金属と配線が露出した高密度なメカニカルモデルへ昇華させる。",
+  "ip_safety_note": "特定の既存アニメやゲームのメカデザインを避け、汎用的なインダストリアル・サイバーパンク様式のパーツ構成で技術再現を行う。",
   "color_palette": {
     "background_bottom": [
-      0.05,
-      0.05,
-      0.05
+      0.1,
+      0.1,
+      0.1
     ],
     "background_top": [
-      0.15,
-      0.15,
-      0.15
+      0.2,
+      0.2,
+      0.2
     ],
     "accent": [
       1.0,
@@ -63,14 +63,14 @@
     "orbit_height": 2.0
   },
   "reproduction_steps": [
-    "Blenderでプリミティブ結合によるラフなメカ形状を作成",
-    "local_compositor_lookdevでエッジ抽出と陰影を強調し画像出力",
-    "local_procedural_meshを用いて出力画像を深度マップとしてディテール投影",
-    "Remeshモディファイアでメッシュを統合し、ベイクして完成"
+    "Blenderで基本図形を使い、探査ドローンの大まかなシルエットを構築する",
+    "ビューポート表示をキャプチャし、local_compositor_lookdevで質感を仮当てする",
+    "local_procedural_meshを用いて、AI生成画像から得られるような微細な凹凸をディスプレイスメントで再現する",
+    "Voxel Remeshを適用してメッシュを統合し、最終的なトポロジを整える"
   ],
   "url": "https://www.youtube.com/shorts/rVRQ7tnpFYU",
   "research_model": "gemini-3-flash-preview",
-  "research_timestamp_utc": "2026-12-21T16:26:04.220323+00:00",
+  "research_timestamp_utc": "2026-12-21T16:28:33.788939+00:00",
   "reference_frame_count": 4,
   "source_video_downloaded": true,
   "has_subtitles": true

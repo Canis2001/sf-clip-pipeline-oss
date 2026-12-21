@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "videoId": "rVRQ7tnpFYU",
+  "url": "https://www.youtube.com/shorts/rVRQ7tnpFYU",
+  "title": "生成AIで作る 3Dモデル制作のコツ",
+  "category": "AIx3D | technique",
+  "technique_slug": "rough_to_refined_ai_workflow",
+  "techniques": [
+    "Rough-to-Refined",
+    "Image-to-3D",
+    "Remeshing",
+    "AI-Assisted Modeling"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev"
+  ],
+  "original_subject_plan": "架空の「レトロフューチャーな小型探査ドローン」。球体とシリンダーを組み合わせたラフ形状から、錆びた金属と配線が露出した高密度なメカニカルモデルへ昇華させる。",
+  "ip_safety_note": "特定の既存アニメやゲームのメカデザインを避け、汎用的なインダストリアル・サイバーパンク様式のパーツ構成で技術再現を行う。",
+  "preset_path": "scripts/blender_presets/rough_to_refined_ai_workflow.py",
+  "reproduce_script": "pipelines/minstin_repro/rVRQ7tnpFYU/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/rVRQ7tnpFYU/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 1,
+    "elapsed_seconds": 11.92
+  },
+  "promoted_at_utc": "2026-12-21T16:29:06.882916+00:00"
+}

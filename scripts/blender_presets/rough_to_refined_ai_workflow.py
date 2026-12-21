@@ -1,102 +1,101 @@
 import bpy
 import math
+import sys
+import os
+
+# Ensure common scripts are accessible if needed
+sys.path.insert(0, r'C:\Users\Z4-U9\Shared\minstin_shorts_campaign\repo\scripts\blender_presets')
 import _common_render as cu
 import _external_adapters as ea
 
 def build_preset(scene=None, **params):
+    """
+    Generates a 'Retro-Future Exploration Drone' using a Rough-to-Refined workflow.
+    Combines primitive blocking with procedural detailing and Voxel Remeshing.
+    """
     if scene is None:
         scene = bpy.context.scene
 
-    adapters = ea.get_default_adapters()
-    col = cu.get_or_create_collection("RoughToRefined")
+    # 1. Root Object
+    root = bpy.data.objects.new("Drone_Root", None)
+    cu.link_obj(root)
 
-    # 1. Create Rough Base Mesh (Industrial Drone Part Concept)
-    # Using procedural mesh adapter to simulate the 'rough' AI input
-    rough_mesh = adapters["mesh"].generate_mesh(
-        prompt="industrial mechanical core with pipes and bolts",
-        location=(0, 0, 1),
-        voxel_size=0.15,
-        decimate_ratio=0.5,
-        seed_scale=1.2
-    )
-    cu.link_obj(rough_mesh, col)
-    rough_mesh.name = "Rough_Base"
-    rough_mesh.location = (0, 0, 1)
-
-    # 2. Create Refined Mesh (Simulating AI refinement via Remesh and Decimate)
-    refined_mesh = adapters["mesh"].generate_mesh(
-        prompt="highly detailed steampunk mechanical heart engine",
-        location=(0, 0, 1),
-        voxel_size=0.05,
-        decimate_ratio=0.8,
-        seed_scale=2.5
-    )
-    cu.link_obj(refined_mesh, col)
-    refined_mesh.name = "Refined_AI_Output"
-    
-    # Apply Modifiers for 'Refinement' look
-    bpy.context.view_layer.objects.active = refined_mesh
-    
-    # Remesh to unify structure
-    remesh = refined_mesh.modifiers.new(name="Remesh", type='REMESH')
-    remesh.mode = 'VOXEL'
-    remesh.voxel_size = 0.04
-    
-    # Decimate for sharp edges
-    decimate = refined_mesh.modifiers.new(name="Decimate", type='DECIMATE')
-    decimate.ratio = 0.4
-    
-    # Weighted Normal for clean shading
-    wn = refined_mesh.modifiers.new(name="WeightedNormal", type='WEIGHTED_NORMAL')
-    wn.keep_sharp = True
-    
-    cu.set_smooth_shading(refined_mesh)
-
-    # 3. Materials
-    accent_color = (1.0, 0.4, 0.0, 1.0)
-    base_mat = cu.make_triplanar_noise_mat(
-        "IndustrialMetal",
-        color_a=(0.1, 0.1, 0.1, 1.0),
-        color_b=(0.3, 0.3, 0.3, 1.0),
+    # 2. Materials
+    # Rusty Metal with Triplanar Noise
+    metal_mat = cu.make_triplanar_noise_mat(
+        "Drone_Chassis_Mat",
+        color_a=(0.15, 0.12, 0.1, 1.0),
+        color_b=(0.4, 0.35, 0.3, 1.0),
         scale=12.0,
         metallic=0.9,
-        rough_min=0.1,
-        rough_max=0.4
+        rough_min=0.3,
+        rough_max=0.7,
+        bump_strength=0.25
     )
-    refined_mesh.data.materials.append(base_mat)
+    
+    # Glowing Accent
+    accent_color = (1.0, 0.4, 0.0, 1.0)
+    glow_mat = cu.make_pbr_mat(
+        "Drone_Glow_Mat",
+        base_color=accent_color,
+        emission=accent_color,
+        emission_strength=8.0
+    )
 
-    # 4. Animation: Turntable and Visibility Toggle
-    # Frame 1-24: Rough mesh visible, Frame 25-48: Refined mesh visible
-    rough_mesh.hide_render = False
-    rough_mesh.hide_viewport = False
-    rough_mesh.keyframe_insert(data_path="hide_render", frame=24)
-    rough_mesh.keyframe_insert(data_path="hide_viewport", frame=24)
-    rough_mesh.hide_render = True
-    rough_mesh.hide_viewport = True
-    rough_mesh.keyframe_insert(data_path="hide_render", frame=25)
-    rough_mesh.hide_viewport = True
-    rough_mesh.keyframe_insert(data_path="hide_viewport", frame=25)
+    # 3. Rough Geometry (The 'AI Guide' Silhouette)
+    # Main Body Sphere
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0, location=(0, 0, 1.5))
+    body = bpy.context.active_object
+    body.name = "Drone_Body"
+    body.parent = root
+    
+    # Side Cylinders (Thrusters)
+    for side in [-1, 1]:
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.3, depth=0.8, location=(side * 1.2, 0, 1.5))
+        thruster = bpy.context.active_object
+        thruster.rotation_euler[1] = math.radians(90)
+        thruster.parent = root
+        thruster.data.materials.append(metal_mat)
 
-    refined_mesh.hide_render = True
-    refined_mesh.hide_viewport = True
-    refined_mesh.keyframe_insert(data_path="hide_render", frame=24)
-    refined_mesh.keyframe_insert(data_path="hide_viewport", frame=24)
-    refined_mesh.hide_render = False
-    refined_mesh.hide_viewport = False
-    refined_mesh.keyframe_insert(data_path="hide_render", frame=25)
-    refined_mesh.keyframe_insert(data_path="hide_viewport", frame=25)
+    # 4. Refinement: Procedural Detailing via Adapters
+    adapters = ea.get_default_adapters()
+    # Generate high-detail mechanical greebles using procedural mesh adapter
+    greeble_obj = adapters["mesh"].generate_mesh(
+        prompt="mechanical wires and panels",
+        location=(0, 0, 1.5),
+        voxel_size=0.05,
+        decimate_ratio=0.4,
+        seed_scale=2.5
+    )
+    greeble_obj.name = "Drone_Detailing"
+    greeble_obj.parent = root
+    greeble_obj.scale = (1.1, 1.1, 1.1)
 
-    # Constant rotation
-    refined_mesh.rotation_mode = 'XYZ'
-    rough_mesh.rotation_mode = 'XYZ'
-    for obj in [refined_mesh, rough_mesh]:
-        obj.rotation_euler[2] = 0
-        obj.keyframe_insert(data_path="rotation_euler", index=2, frame=1)
-        obj.rotation_euler[2] = math.radians(360)
-        obj.keyframe_insert(data_path="rotation_euler", index=2, frame=48)
-        # Set linear interpolation for rotation
-        for fcurve in obj.animation_data.action.fcurves:
-            for kp in fcurve.keyframe_points:
-                kp.interpolation = 'LINEAR'
+    # 5. Voxel Remesh to unify the 'Rough' and 'Refined' parts
+    bpy.context.view_layer.objects.active = body
+    mod_remesh = body.modifiers.new("UnifyRemesh", 'REMESH')
+    mod_remesh.mode = 'VOXEL'
+    mod_remesh.voxel_size = 0.04
+    mod_remesh.use_smooth_shade = True
 
-    return refined_mesh
+    # Add Bevel for edge highlights
+    mod_bevel = body.modifiers.new("EdgeBevel", 'BEVEL')
+    mod_bevel.width = 0.01
+    mod_bevel.segments = 2
+
+    body.data.materials.append(metal_mat)
+
+    # 6. Eye/Lens (The Focal Point)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.25, location=(0, -0.9, 1.6))
+    lens = bpy.context.active_object
+    lens.name = "Drone_Eye"
+    lens.parent = root
+    lens.data.materials.append(glow_mat)
+
+    # 7. Animation: Z-Axis Rotation
+    root.rotation_euler[2] = 0
+    root.keyframe_insert(data_path="rotation_euler", frame=1, index=2)
+    root.rotation_euler[2] = math.radians(360)
+    root.keyframe_insert(data_path="rotation_euler", frame=48, index=2)
+
+    return root

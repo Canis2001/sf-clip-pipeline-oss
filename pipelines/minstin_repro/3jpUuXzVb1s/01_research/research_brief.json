@@ -1,0 +1,75 @@
+{
+  "videoId": "3jpUuXzVb1s",
+  "title": "生成AI 3Dモデリング最適化ワークフロー",
+  "technique_slug": "ai_to_lowpoly_bake_workflow",
+  "category": "AIx3D",
+  "summary_ja": "AI生成されたハイポリゴンモデルをBlenderで最適化し、実用的なアセットへ変換するワークフロー。リメッシュによるローポリ化と、ハイポリからのテクスチャ・ノーマルマップのベイクが核心。これにより軽量なアニメーション可能なモデルを構築する。",
+  "techniques": [
+    "AI-to-3D",
+    "Retopology",
+    "Texture Baking",
+    "Normal Map Extraction"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Decimate",
+      "Multiresolution",
+      "Displace"
+    ],
+    "shaders_nodes": [
+      "Attribute Node",
+      "Image Texture (Bake Target)",
+      "Normal Map Node"
+    ],
+    "simulation_or_rig": [
+      "Basic Armature for keyframe animation"
+    ],
+    "lighting_and_world": "High-contrast studio lighting with dark background to emphasize model silhouette.",
+    "camera_motion": "Slow 360-degree orbit to showcase model detail and optimization.",
+    "animation": "Simple idle sway using keyframes on a basic rig."
+  },
+  "external_tools_detected": [
+    "Hitem3D (AI Model Gen)"
+  ],
+  "local_adapters_needed": [
+    "local_procedural_mesh"
+  ],
+  "original_subject_plan": "ボヘミアンスタイルを避け、架空の『スチームパンク風の探検家』をオリジナルで設計。歯車や革の質感を強調した独自メッシュを生成し、水辺の桟橋（タイヤや木材）のシーンに配置する。",
+  "ip_safety_note": "特定のAIサービス画面や既存のボヘミアン衣装デザインを模倣せず、リメッシュとベイクという『最適化工程』の技術再現に集中する。",
+  "color_palette": {
+    "background_bottom": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "background_top": [
+      0.1,
+      0.1,
+      0.15
+    ],
+    "accent": [
+      0.8,
+      0.5,
+      0.2
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "local_procedural_meshでベースとなるハイポリゴン探検家モデルを生成",
+    "モデルを複製し、Voxel RemeshまたはDecimateでローポリゴン版を作成",
+    "UV展開後、ハイポリからローポリへSelected to Activeでベイク（Diffuse/Normal）",
+    "ベイク済みモデルに簡易リグを設定し、水辺のプロップシーンでレンダリング"
+  ],
+  "url": "https://www.youtube.com/shorts/3jpUuXzVb1s",
+  "research_model": "gemini-3-flash-preview",
+  "research_timestamp_utc": "2026-12-21T16:27:23.652294+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}

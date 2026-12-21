@@ -7,33 +7,33 @@
 - **元動画取得**: `True` / **参照フレーム**: `4` 枚 / **字幕**: `True`
 
 ## 要約
-Blenderで作成したラフな形状をAI画像生成のガイドにし、その画像を元に再度3D化するハイブリッドワークフロー。意図したシルエットを維持しつつ、AIで複雑なディテールを補完する。最終的にリメッシュで構造を最適化する手法。
+Blenderで作成したラフな形状をAI画像生成のガイドとし、その画像を元に再度3Dモデル化するハイブリッドワークフロー。手動でのモデリング時間を短縮しつつ、意図したシルエットを維持したまま高精細なディテールを得る手法を解説している。
 
 ## 抽出技術
+- Rough-to-Refined
 - Image-to-3D
-- Rough Sketching
-- AI Guided Modeling
 - Remeshing
+- AI-Assisted Modeling
 
 ## Blender 構成要素
-- **Modifiers**: Remesh (Voxel/Sharp), Decimate, Weighted Normal
-- **Shaders/Nodes**: Principled BSDF, Texture Coordinate (Generated), Bump Node
-- **Sim/Rig**: None (Static Mesh focus)
-- **Lighting/World**: Three-point lighting with high-contrast HDRI for detail emphasis.
-- **Camera**: Turntable rotation (360 degrees)
-- **Animation**: Constant interpolation rotation on Z-axis
+- **Modifiers**: Remesh (Voxel), Decimate, Bevel
+- **Shaders/Nodes**: Principled BSDF, Texture Coordinate, Mapping
+- **Sim/Rig**: None
+- **Lighting/World**: Three-point lighting with neutral grey background
+- **Camera**: Turntable orbit around the object
+- **Animation**: 360-degree rotation on Z-axis
 
 ## 著作権回避・オリジナル被写体計画
-架空の産業用ドローンパーツ、またはスチームパンク風の機械心臓。既存の版権メカを避け、独自のパイプ配置とボルト穴を持つ抽象的なハードサーフェスモデル。
+架空の「レトロフューチャーな小型探査ドローン」。球体とシリンダーを組み合わせたラフ形状から、錆びた金属と配線が露出した高密度なメカニカルモデルへ昇華させる。
 
-> 特定の作品（ガンダム、スターウォーズ等）のパーツ形状を模倣せず、汎用的な工業部品の集合体として設計。AI生成プロセスをBlender内のコンポジターとプロシージャルテクスチャで代替再現する。
+> 特定の既存アニメやゲームのメカデザインを避け、汎用的なインダストリアル・サイバーパンク様式のパーツ構成で技術再現を行う。
 
 ## 外部ツール・ローカル代替アダプタ
 - 検出外部ツール: Nanobana (AI Image Gen), Varco 3D (Image-to-3D)
 - 使用アダプタ: local_procedural_mesh, local_compositor_lookdev
 
 ## 再現手順
-1. Blenderでプリミティブ結合によるラフなメカ形状を作成
-2. local_compositor_lookdevでエッジ抽出と陰影を強調し画像出力
-3. local_procedural_meshを用いて出力画像を深度マップとしてディテール投影
-4. Remeshモディファイアでメッシュを統合し、ベイクして完成
+1. Blenderで基本図形を使い、探査ドローンの大まかなシルエットを構築する
+2. ビューポート表示をキャプチャし、local_compositor_lookdevで質感を仮当てする
+3. local_procedural_meshを用いて、AI生成画像から得られるような微細な凹凸をディスプレイスメントで再現する
+4. Voxel Remeshを適用してメッシュを統合し、最終的なトポロジを整える
