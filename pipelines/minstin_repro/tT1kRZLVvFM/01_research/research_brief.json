@@ -1,0 +1,78 @@
+{
+  "videoId": "tT1kRZLVvFM",
+  "title": "ゲームの壁破壊はどう実現してる？",
+  "technique_slug": "pre_fractured_mesh_swap_voronoi",
+  "category": "breakdown",
+  "summary_ja": "ゲームにおけるリアルタイムな壁の破壊処理を解説する技術動画である。衝突瞬間の重い演算を避けるため、事前にボロノイ分割で破片化しておいたメッシュを隠しておき、衝撃の瞬間にメッシュを差し替える手法（プリフラクチャーとメッシュスワップ）を取り上げている。散らばる挙動のみ物理エンジンで動かすことで、効率性とリアルさを両立している。BlenderのジオメトリノードとPythonスクリプトで同等の演出を完全再現する。",
+  "techniques": [
+    "Pre-fractured Wall",
+    "Mesh Swap Technique",
+    "Voronoi Fracture",
+    "Rigid Body Simulation",
+    "Real-time Optimization"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Cell Fracture (Python Add-on)",
+      "Geometry Nodes (Mesh Switching)",
+      "Rigid Body"
+    ],
+    "shaders_nodes": [
+      "Emission Wireframe Shader",
+      "Object Info Random Color Shader"
+    ],
+    "simulation_or_rig": [
+      "Rigid Body Dynamics for Debris Dispersion"
+    ],
+    "lighting_and_world": "HDRI Sky Environment with Directional Sun Light",
+    "camera_motion": "Fixed Medium Shot with Slight Handheld Noise",
+    "animation": "Visibility Keyframing for Mesh Swap at Impact Frame"
+  },
+  "external_tools_detected": [
+    "Game Engine Physics",
+    "Cell Fracture Tool"
+  ],
+  "local_adapters_needed": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "実在のゲームIPやキャラクター、店舗ロゴを完全に排除し、無機質なサイバーパンク調のオリジナルプラットフォーム上に配置された、手続き型プロシージャル・モノリス（長方体の幾何学ウォール）と、簡素なロボットアーム型のプロジェクターモデルによる壁破壊・分割プロセスの視覚的解説シーンを構築する。",
+  "ip_safety_note": "既存のゲームタイトル、キャラクターモデル、アセット等の商標・著作物は一切使用せず、純粋なアルゴリズムの解説表現（ボロノイ分割・メッシュスワップ）のみをオリジナルの幾何学形状とマテリアルで再設計して再現する。",
+  "color_palette": {
+    "background_bottom": [
+      0.02,
+      0.03,
+      0.05
+    ],
+    "background_top": [
+      0.08,
+      0.14,
+      0.24
+    ],
+    "accent": [
+      0.25,
+      0.78,
+      1.0
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "bpyを用いて基準となるオリジナル壁オブジェクト（モノリス）を生成し、Cell Fractureアドオンによりボロノイ分割を適用した破片群をあらかじめ作成する。",
+    "完全な一体型の壁メッシュと、分割された破片群メッシュの2つを用意し、衝突フレームの前後で非表示・表示（メッシュスワップ）を切り替えるアニメーションを設定する。",
+    "破片群に対してリジッドボディ（Rigid Body）シミュレーションをベイクし、衝撃ベクトルに応じた自然な飛び散り挙動を付与する。",
+    "エミッション付きのワイヤーフレームシェーダーおよびランダムカラーマテリアルを適用し、技術解説図のようなルックデヴを構築してレンダリングする。"
+  ],
+  "url": "https://www.youtube.com/shorts/tT1kRZLVvFM",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-21T23:42:51.844765+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}

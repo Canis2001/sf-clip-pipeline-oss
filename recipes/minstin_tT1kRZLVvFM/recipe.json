@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "videoId": "tT1kRZLVvFM",
+  "url": "https://www.youtube.com/shorts/tT1kRZLVvFM",
+  "title": "ゲームの壁破壊はどう実現してる？",
+  "category": "breakdown",
+  "technique_slug": "pre_fractured_mesh_swap_voronoi",
+  "techniques": [
+    "Pre-fractured Wall",
+    "Mesh Swap Technique",
+    "Voronoi Fracture",
+    "Rigid Body Simulation",
+    "Real-time Optimization"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "実在のゲームIPやキャラクター、店舗ロゴを完全に排除し、無機質なサイバーパンク調のオリジナルプラットフォーム上に配置された、手続き型プロシージャル・モノリス（長方体の幾何学ウォール）と、簡素なロボットアーム型のプロジェクターモデルによる壁破壊・分割プロセスの視覚的解説シーンを構築する。",
+  "ip_safety_note": "既存のゲームタイトル、キャラクターモデル、アセット等の商標・著作物は一切使用せず、純粋なアルゴリズムの解説表現（ボロノイ分割・メッシュスワップ）のみをオリジナルの幾何学形状とマテリアルで再設計して再現する。",
+  "preset_path": "scripts/blender_presets/pre_fractured_mesh_swap_voronoi.py",
+  "reproduce_script": "pipelines/minstin_repro/tT1kRZLVvFM/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/tT1kRZLVvFM/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 2,
+    "elapsed_seconds": 10.05
+  },
+  "promoted_at_utc": "2026-12-21T23:43:18.480966+00:00"
+}
