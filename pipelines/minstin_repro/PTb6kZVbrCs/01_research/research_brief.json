@@ -1,0 +1,74 @@
+{
+  "videoId": "PTb6kZVbrCs",
+  "title": "Blender3dでスライム質感の表現〜ショトリアル-1",
+  "technique_slug": "slime_soft_body_simulation",
+  "category": "technique",
+  "summary_ja": "Blenderのソフトボディシミュレーションを活用し、ぷにぷとしたスライムの質感を表現するチュートリアル動画です。UVスフィアをベースに表情のテクスチャを貼り付け、エッジのプル・プッシュパラメータを調整することで柔らかい動きを再現しています。床面や追加オブジェクトにコリジョンを設定し、落下時のリアルな変形とインタラクションを実現しています。",
+  "techniques": [
+    "Soft Body Simulation",
+    "Collision Physics",
+    "UV Mapping Texture",
+    "Shader Nodes Lookdev"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Collision",
+      "Soft Body"
+    ],
+    "shaders_nodes": [
+      "Principled BSDF",
+      "Image Texture",
+      "Value Node"
+    ],
+    "simulation_or_rig": [
+      "Soft Body Edges (Pull/Push)",
+      "Collision Physics"
+    ],
+    "lighting_and_world": "3点ライティングによる柔らかい透過表現と反射のセットアップ",
+    "camera_motion": "被写体を捉える固定アングル、または緩やかなオービット視点",
+    "animation": "オブジェクトの落下とソフトボディによる形状変化のベイク"
+  },
+  "external_tools_detected": [],
+  "local_adapters_needed": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev"
+  ],
+  "original_subject_plan": "特定のキャラクターやIPを完全に排除し、完全にオリジナルの幾何学的なカプセル形状（またはシンプルマスコット）を被写体に採用します。表面には手続き型で生成した抽象的な表情と水玉模様を配置し、ソフトボディの変形とコリジョン判定の挙動のみを純粋に再現します。",
+  "ip_safety_note": "既存のゲームやアニメに登場するスライムの形状・色彩・顔デザインは一切使用せず、完全にオリジナルのメッシュ形状とテクスチャを用いた技術検証として構築します。",
+  "color_palette": {
+    "background_bottom": [
+      0.02,
+      0.03,
+      0.05
+    ],
+    "background_top": [
+      0.08,
+      0.14,
+      0.24
+    ],
+    "accent": [
+      0.25,
+      0.78,
+      1.0
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "UVスフィアを生成し、適切な分割数を持たせたベースメッシュを用意する。",
+    "ベースメッシュに表情用の画像テクスチャを割り当て、マテリアルを設定する。",
+    "床面オブジェクトと障害物オブジェクトを作成し、それぞれにコリジョン物理演算を設定する。",
+    "スライムオブジェクトにソフトボディを追加し、エッジのPull・Pushパラメータを調整して落下・衝突シミュレーションをベイクする。"
+  ],
+  "url": "https://www.youtube.com/shorts/PTb6kZVbrCs",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-21T23:30:44.811131+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}

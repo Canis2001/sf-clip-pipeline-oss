@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "videoId": "PTb6kZVbrCs",
+  "url": "https://www.youtube.com/shorts/PTb6kZVbrCs",
+  "title": "Blender3dでスライム質感の表現〜ショトリアル-1",
+  "category": "technique",
+  "technique_slug": "slime_soft_body_simulation",
+  "techniques": [
+    "Soft Body Simulation",
+    "Collision Physics",
+    "UV Mapping Texture",
+    "Shader Nodes Lookdev"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev"
+  ],
+  "original_subject_plan": "特定のキャラクターやIPを完全に排除し、完全にオリジナルの幾何学的なカプセル形状（またはシンプルマスコット）を被写体に採用します。表面には手続き型で生成した抽象的な表情と水玉模様を配置し、ソフトボディの変形とコリジョン判定の挙動のみを純粋に再現します。",
+  "ip_safety_note": "既存のゲームやアニメに登場するスライムの形状・色彩・顔デザインは一切使用せず、完全にオリジナルのメッシュ形状とテクスチャを用いた技術検証として構築します。",
+  "preset_path": "scripts/blender_presets/slime_soft_body_simulation.py",
+  "reproduce_script": "pipelines/minstin_repro/PTb6kZVbrCs/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/PTb6kZVbrCs/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 3,
+    "elapsed_seconds": 18.86
+  },
+  "promoted_at_utc": "2026-12-21T23:31:40.093162+00:00"
+}
