@@ -23,6 +23,8 @@ def deliver(
     grade: bool = True,
     audio: bool = True,
     name: str = "hollywood",
+    audio_preset: str = "orbital_battle",
+    extract_cuts: int = 0,
 ) -> dict:
     raw_p = Path(raw_dir)
     out_p = Path(out_dir)
@@ -56,7 +58,7 @@ def deliver(
     if audio:
         from harness import audio_synth
 
-        audio_stats = audio_synth.generate_mix(str(wav_path), duration=dur)
+        audio_stats = audio_synth.generate_mix(str(wav_path), duration=dur, preset=audio_preset)
 
     mp4_full = out_p / f"{name}.mp4"
     mp4_muted = out_p / f"{name}_muted.mp4"
@@ -97,6 +99,19 @@ def deliver(
         check=True, capture_output=True, text=True, creationflags=_nowin(),
     )
 
+    cut_frames = []
+    if extract_cuts > 0:
+        cut_dur = dur / float(extract_cuts)
+        for ci in range(extract_cuts):
+            ts = max(0.0, min(dur - 0.1, (ci + 0.55) * cut_dur))
+            cpath = out_p / f"final_C{ci + 1:02d}.png"
+            subprocess.run(
+                ["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{ts:.2f}", "-i", str(mp4_full),
+                 "-frames:v", "1", str(cpath)],
+                check=True, capture_output=True, text=True, creationflags=_nowin(),
+            )
+            cut_frames.append(str(cpath))
+
     manifest = {
         "schema": "sfcp.hollywood_deliver.v1",
         "name": name,
@@ -104,11 +119,13 @@ def deliver(
         "fps": fps,
         "duration_s": round(dur, 3),
         "graded": grade,
+        "audio_preset": audio_preset if audio else None,
         "audio": audio_stats,
         "outputs": {
             "master_mp4": str(mp4_full),
             "muted_mp4": str(mp4_muted),
             "timeline_16": str(sheet),
+            "cut_frames": cut_frames,
             "wav": str(wav_path) if audio and wav_path.is_file() else None,
         },
         "ffprobe": probes,
@@ -127,6 +144,8 @@ def main() -> int:
     ap.add_argument("--no-grade", action="store_true")
     ap.add_argument("--no-audio", action="store_true")
     ap.add_argument("--name", default="hollywood")
+    ap.add_argument("--preset", default="orbital_battle")
+    ap.add_argument("--extract-cuts", type=int, default=0)
     args = ap.parse_args()
     mf = deliver(
         raw_dir=args.raw_dir,
@@ -136,6 +155,8 @@ def main() -> int:
         grade=not args.no_grade,
         audio=not args.no_audio,
         name=args.name,
+        audio_preset=args.preset,
+        extract_cuts=args.extract_cuts,
     )
     print(json.dumps(mf, ensure_ascii=False, indent=2))
     return 0

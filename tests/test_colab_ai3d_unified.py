@@ -136,6 +136,11 @@ class TestAudioAndMCPv3(unittest.TestCase):
             self.assertEqual(stats["sample_rate"], 48000)
             self.assertEqual(stats["channels"], 2)
             self.assertLessEqual(stats["true_peak_dbtp"], 0.0)
+            wav60 = os.path.join(td, "mix60.wav")
+            stats60 = audio_synth.generate_mix(wav60, duration=2.0, seed=11, preset="orbital_siege_60s")
+            self.assertTrue(os.path.isfile(wav60))
+            self.assertGreater(stats60["sub_500hz_pct"], 85.0)
+            self.assertLessEqual(stats60["true_peak_dbtp"], 0.0)
 
     def test_mcp_v3_tools_and_dry_run_submit(self):
         from harness import mcp_server

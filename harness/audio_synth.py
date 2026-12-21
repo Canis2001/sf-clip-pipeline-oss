@@ -163,6 +163,124 @@ def _build_orbital_battle(duration: float, rng: np.random.Generator, sr: int = S
     return mix
 
 
+def _build_orbital_siege_60s(duration: float, rng: np.random.Generator, sr: int = SR) -> np.ndarray:
+    """10-cut 60.0s low-end orbital siege sound design (>95% energy below 500 Hz)."""
+    n_total = max(1, int(round(duration * sr)))
+    mix = np.zeros((n_total, 2), dtype=np.float64)
+    sc = duration / 60.0
+
+    # Continuous deep orbital engine bed (30-68 Hz)
+    t = np.arange(n_total, dtype=np.float64) / sr
+    f1 = 38.0 + 4.5 * np.sin(2.0 * np.pi * 0.14 * t)
+    f2 = 48.0 + 5.5 * np.sin(2.0 * np.pi * 0.09 * t + 0.9)
+    ph1 = 2.0 * np.pi * np.cumsum(f1) / sr
+    ph2 = 2.0 * np.pi * np.cumsum(f2) / sr
+    bed_l = fft_bandpass(colored_noise(rng, n_total, 2.0, sr), 28.0, 68.0, 3, sr)
+    bed_r = fft_bandpass(colored_noise(rng, n_total, 2.0, sr), 28.0, 68.0, 3, sr)
+    bed_env = env_smooth(n_total, min(1.0, duration * 0.15), min(1.2, duration * 0.15), sr)
+    mix += np.column_stack([
+        (0.50 * np.sin(ph1) + 0.30 * np.sin(ph2 + 0.4) + 0.45 * bed_l) * bed_env * 0.28,
+        (0.50 * np.sin(ph1 + 0.35) + 0.30 * np.sin(ph2 - 0.25) + 0.45 * bed_r) * bed_env * 0.28,
+    ])
+
+    def _add_chord(start_s: float, dur_s: float, freqs, gain: float, cutoff: float = 240.0):
+        ts = start_s * sc
+        if ts >= duration:
+            return
+        nc = max(1, int(round(min(dur_s * sc, duration - ts) * sr)))
+        tc = np.arange(nc, dtype=np.float64) / sr
+        ch = np.zeros((nc, 2), dtype=np.float64)
+        for f0, w in freqs:
+            for cents, p in ((-10.0, -0.45), (0.0, 0.0), (10.0, 0.45)):
+                freq = f0 * (2.0 ** (cents / 1200.0))
+                ph = 2.0 * np.pi * np.cumsum(freq * (1.0 + 0.002 * np.sin(2.0 * np.pi * 0.38 * tc))) / sr
+                ch += pan_stereo(_saw(ph) * w / 3.0, p)
+        ch[:, 0] = fft_lowpass(ch[:, 0], cutoff, 4, sr)
+        ch[:, 1] = fft_lowpass(ch[:, 1], cutoff, 4, sr)
+        _place(mix, ch * env_smooth(nc, min(0.8, nc / sr * 0.3), min(1.1, nc / sr * 0.35), sr)[:, None] * gain, ts, sr)
+
+    def _add_thud(start_s: float, f_hi: float, f_lo: float, dur_s: float, pan: float, gain: float, cutoff: float = 260.0):
+        ts = start_s * sc
+        if ts >= duration:
+            return
+        nb = max(1, int(round(min(dur_s, duration - ts) * sr)))
+        tb = np.arange(nb, dtype=np.float64) / sr
+        fd = f_lo + (f_hi - f_lo) * np.exp(-tb / max(0.02, dur_s * 0.08))
+        sub = np.sin(2.0 * np.pi * np.cumsum(fd) / sr) * np.exp(-tb / max(0.05, dur_s * 0.32))
+        punch = fft_bandpass(colored_noise(rng, nb, 2.0, sr), 32.0, min(280.0, cutoff), 3, sr) * np.exp(-tb / max(0.03, dur_s * 0.16))
+        body = fft_lowpass(_soft_sat(sub * 0.85 + punch * 0.60, 1.8), cutoff, 4, sr)
+        _place(mix, pan_stereo(body * env_smooth(nb, 0.004, min(0.18, dur_s * 0.25), sr) * gain, pan), ts, sr)
+
+    def _add_whoosh(start_s: float, dur_s: float, p0: float, p1: float, f_top: float, f_bot: float, gain: float):
+        ts = start_s * sc
+        if ts >= duration:
+            return
+        nf = max(1, int(round(min(dur_s * sc, duration - ts) * sr)))
+        tf = np.arange(nf, dtype=np.float64) / sr
+        tr = tf - (nf / sr) * 0.5
+        dop = 0.5 - 0.5 * np.tanh(tr / max(0.12, (nf / sr) * 0.18))
+        freq = f_bot + (f_top - f_bot) * dop
+        ph = 2.0 * np.pi * np.cumsum(freq) / sr
+        tone = fft_lowpass(0.55 * np.sin(ph) + 0.30 * np.sin(ph * 1.018) + 0.20 * np.sin(2.0 * ph), 320.0, 4, sr)
+        air = fft_bandpass(colored_noise(rng, nf, 1.5, sr), 70.0, 380.0, 3, sr)
+        env = np.exp(-0.5 * (tr / max(0.18, (nf / sr) * 0.26)) ** 2) * env_smooth(nf, min(0.18, nf / sr * 0.2), min(0.22, nf / sr * 0.25), sr)
+        _place(mix, pan_stereo((tone * 0.60 + air * 0.42) * env * gain, np.linspace(p0, p1, nf)), ts, sr)
+
+    def _add_beam(start_s: float, dur_s: float, base_hz: float, p0: float, p1: float, gain: float):
+        ts = start_s * sc
+        if ts >= duration:
+            return
+        nb = max(1, int(round(min(dur_s * sc, duration - ts) * sr)))
+        tb = np.arange(nb, dtype=np.float64) / sr
+        fb = base_hz + 14.0 * np.sin(2.0 * np.pi * 0.48 * tb) + 5.0 * np.sin(2.0 * np.pi * 3.1 * tb)
+        ph = 2.0 * np.pi * np.cumsum(fb) / sr
+        beam = fft_bandpass(0.60 * np.sin(ph) + 0.42 * np.sin(1.5 * ph + 0.3) + 0.24 * _saw(ph), 75.0, 290.0, 3, sr)
+        beam *= env_smooth(nb, min(0.18, nb / sr * 0.15), min(0.28, nb / sr * 0.2), sr)
+        _place(mix, pan_stereo(beam * gain, np.linspace(p0, p1, nb)), ts, sr)
+
+    # C01 (0-6s): Orbital arrival low brass swell
+    _add_chord(0.2, 6.2, ((36.71, 0.48), (55.0, 0.40), (73.42, 0.28)), 0.48, 240.0)
+    # C02 (6-12s): Viper raider scramble whooshes
+    for st, p0, p1 in ((6.4, -0.85, 0.78), (7.6, 0.85, -0.72), (8.9, -0.75, 0.85), (10.1, 0.72, -0.82)):
+        _add_whoosh(st, 1.9, p0, p1, 165.0, 72.0, 0.56)
+    # C03 (12-18s): Point-defense flak bursts
+    for i, st in enumerate((12.3, 12.9, 13.5, 14.1, 14.7, 15.3, 16.0, 16.7, 17.3)):
+        _add_thud(st, 135.0, 40.0, 0.45, -0.45 + 0.11 * i, 0.56, 290.0)
+    # C04 (18-24s): Heavy siege broadside & localized hex shield impacts
+    for st, pan in ((18.5, -0.25), (19.6, 0.22), (20.7, -0.10), (21.6, 0.16)):
+        _add_thud(st, 142.0, 34.0, 0.62, pan, 0.82, 260.0)
+        _add_thud(st + 0.28, 196.0, 64.0, 0.72, -pan * 0.8, 0.46, 360.0)
+    _add_beam(21.4, 2.5, 58.0, -0.25, 0.25, 0.52)
+    # C05 (24-30s): Trench dive & escort flank rumble
+    _add_whoosh(24.2, 3.2, -0.82, 0.85, 150.0, 66.0, 0.64)
+    _add_whoosh(26.6, 3.0, 0.80, -0.82, 142.0, 62.0, 0.60)
+    # C06 (30-36s): Over-the-saucer counter-fire beam + triple torpedoes
+    _add_beam(30.3, 4.4, 110.0, -0.68, 0.68, 0.70)
+    for st, pan in ((32.1, -0.22), (33.0, 0.0), (33.9, 0.24)):
+        _add_thud(st, 118.0, 36.0, 0.58, pan, 0.78, 300.0)
+    # C07 (36-42s): Sequential turret detonation booms
+    for st, pan, g in ((36.5, -0.30, 0.74), (37.7, 0.24, 0.82), (39.0, -0.12, 0.90), (40.4, 0.16, 0.96)):
+        _add_thud(st, 96.0, 30.0, 0.82, pan, g, 250.0)
+    # C08 (42-48s): Final converging dual-beam reactor overload swell
+    _add_beam(42.2, 5.4, 96.0, -0.50, 0.50, 0.62)
+    _add_beam(42.6, 5.0, 144.0, 0.50, -0.50, 0.42)
+    _add_chord(43.0, 5.0, ((41.20, 0.40), (61.74, 0.34), (92.50, 0.24)), 0.46, 260.0)
+    # C09 (48-54s): Catastrophic hull breach detonation + rolling fireball + flyby
+    _add_thud(48.1, 88.0, 26.0, 1.9, 0.0, 1.15, 220.0)
+    t_roar = 48.2 * sc
+    if t_roar < duration:
+        nr = max(1, int(round(min(5.6 * sc, duration - t_roar) * sr)))
+        tr = np.arange(nr, dtype=np.float64) / sr
+        rl = fft_bandpass(colored_noise(rng, nr, 2.0, sr), 28.0, 215.0, 3, sr)
+        rr = fft_bandpass(colored_noise(rng, nr, 2.0, sr), 28.0, 215.0, 3, sr)
+        er = env_smooth(nr, min(0.10, nr / sr * 0.15), min(1.4, nr / sr * 0.35), sr) * np.exp(-tr / max(0.8, 3.2 * sc))
+        _place(mix, np.column_stack([rl * er, rr * er]) * 0.72, t_roar, sr)
+    _add_whoosh(49.8, 3.6, 0.88, -0.88, 154.0, 74.0, 0.66)
+    # C10 (54-60s): Victory pull-back over planet dawn (warm low resolve)
+    _add_chord(53.6, 6.4, ((36.71, 0.46), (55.0, 0.38), (73.42, 0.30)), 0.42, 230.0)
+    return mix
+
+
 def measure_true_peak_4x(stereo: np.ndarray) -> float:
     n = len(stereo)
     n4 = n * 4
@@ -203,10 +321,13 @@ def generate_mix(
     sr: int = SR,
 ) -> dict:
     """Synthesize a stereo 16-bit PCM WAV mix and return measured loudness/FFT metrics."""
-    if preset != "orbital_battle":
-        raise ValueError(f"Unsupported audio preset: {preset}")
     rng = np.random.default_rng(seed)
-    mix = _build_orbital_battle(float(duration), rng, sr=sr)
+    if preset == "orbital_battle":
+        mix = _build_orbital_battle(float(duration), rng, sr=sr)
+    elif preset == "orbital_siege_60s":
+        mix = _build_orbital_siege_60s(float(duration), rng, sr=sr)
+    else:
+        raise ValueError(f"Unsupported audio preset: {preset}")
 
     fade_n = min(len(mix), max(1, int(round(min(0.3, duration * 0.15) * sr))))
     mix[-fade_n:] *= (0.5 * (1.0 + np.cos(np.pi * np.linspace(0.0, 1.0, fade_n))))[:, None]

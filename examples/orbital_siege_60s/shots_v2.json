@@ -1,0 +1,1174 @@
+{
+  "version": 2,
+  "schema_id": "sfcp.shots/2",
+  "source_format": "unified",
+  "title": "Aegis Fleet: Orbital Siege 60s",
+  "fps": 24,
+  "res": [
+    1280,
+    536
+  ],
+  "duration_s": 60,
+  "total_frames": 1440,
+  "profiles": {
+    "hollywood": {
+      "engine": "CYCLES",
+      "samples": 24,
+      "noise_threshold": 0.035,
+      "denoise": true,
+      "denoiser": "OIDN",
+      "denoiser_passes": "RGB_ALBEDO_NORMAL",
+      "persistent_data": true,
+      "motion_blur": true,
+      "shutter": 0.5,
+      "view_transform": "AgX",
+      "look": "AgX - Punchy"
+    }
+  },
+  "shots": [
+    {
+      "id": "C01",
+      "cut_number": 1,
+      "t0": 0,
+      "t1": 6,
+      "frame_start": 1,
+      "frame_end": 144,
+      "label": "Orbital Arrival",
+      "beat": "Sunlit swirling-cloud Earth-like planet with thin cyan atmospheric limb; AEGIS-IX and 2 VALKYRIE escorts enter lower-left toward looming OBSIDIAN in upper-right shadow.",
+      "shot_size": "establishing",
+      "angle": "low",
+      "lens_mm": 35,
+      "subject": "AEGIS-IX",
+      "render_profile": "hollywood",
+      "camera_moves": [
+        {
+          "move": "dolly",
+          "t": [
+            0,
+            6
+          ],
+          "ease": "in_out",
+          "target": "AEGIS-IX",
+          "lens_mm": 35
+        }
+      ],
+      "planet": {
+        "id": "planet_terra",
+        "centre": [
+          0.35,
+          0.72
+        ],
+        "diameter_w": 1.35
+      },
+      "ships": [
+        {
+          "name": "AEGIS-IX",
+          "asset": "aegis_ix",
+          "role": "hero",
+          "keys": [
+            [
+              0,
+              0.22,
+              0.78,
+              0.16,
+              0.7,
+              0.6,
+              0.15,
+              -8
+            ],
+            [
+              6,
+              0.38,
+              0.62,
+              0.26,
+              0.7,
+              0.6,
+              0.15,
+              -4
+            ]
+          ]
+        },
+        {
+          "name": "VALKYRIE-1",
+          "asset": "valkyrie",
+          "role": "support",
+          "keys": [
+            [
+              0,
+              0.14,
+              0.72,
+              0.07,
+              0.7,
+              0.6,
+              0.15,
+              -10
+            ],
+            [
+              6,
+              0.28,
+              0.56,
+              0.11,
+              0.7,
+              0.6,
+              0.15,
+              -6
+            ]
+          ]
+        },
+        {
+          "name": "VALKYRIE-2",
+          "asset": "valkyrie",
+          "role": "support",
+          "keys": [
+            [
+              0,
+              0.26,
+              0.85,
+              0.07,
+              0.7,
+              0.6,
+              0.15,
+              -5
+            ],
+            [
+              6,
+              0.44,
+              0.7,
+              0.11,
+              0.7,
+              0.6,
+              0.15,
+              -2
+            ]
+          ]
+        },
+        {
+          "name": "OBSIDIAN",
+          "asset": "obsidian",
+          "role": "hero",
+          "keys": [
+            [
+              0,
+              0.76,
+              0.24,
+              0.32,
+              -0.7,
+              -0.6,
+              -0.15,
+              5
+            ],
+            [
+              6,
+              0.72,
+              0.28,
+              0.38,
+              -0.7,
+              -0.6,
+              -0.15,
+              3
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C02",
+      "cut_number": 2,
+      "t0": 6,
+      "t1": 12,
+      "frame_start": 145,
+      "frame_end": 288,
+      "label": "Raider Scramble",
+      "beat": "6 VIPER delta interceptors launch past OBSIDIAN's split prow and dive toward the camera.",
+      "shot_size": "medium",
+      "angle": "low",
+      "lens_mm": 28,
+      "subject": "VIPER-1",
+      "render_profile": "hollywood",
+      "camera_moves": [
+        {
+          "move": "track_follow",
+          "t": [
+            0,
+            6
+          ],
+          "ease": "ease_out",
+          "target": "VIPER-1",
+          "lens_mm": 28
+        }
+      ],
+      "ships": [
+        {
+          "name": "OBSIDIAN",
+          "asset": "obsidian",
+          "role": "hero",
+          "keys": [
+            [
+              6,
+              0.52,
+              0.26,
+              0.68,
+              -0.2,
+              -0.95,
+              -0.2,
+              4
+            ],
+            [
+              12,
+              0.5,
+              0.22,
+              0.54,
+              -0.2,
+              -0.95,
+              -0.2,
+              2
+            ]
+          ]
+        },
+        {
+          "name": "VIPER-1",
+          "asset": "viper",
+          "role": "hero",
+          "keys": [
+            [
+              6,
+              0.48,
+              0.34,
+              0.04,
+              0.1,
+              -0.9,
+              -0.35,
+              12
+            ],
+            [
+              12,
+              0.36,
+              0.68,
+              0.16,
+              0.15,
+              -0.85,
+              -0.45,
+              24
+            ]
+          ]
+        },
+        {
+          "name": "VIPER-2",
+          "asset": "viper",
+          "role": "support",
+          "keys": [
+            [
+              6,
+              0.54,
+              0.34,
+              0.04,
+              -0.1,
+              -0.9,
+              -0.35,
+              -14
+            ],
+            [
+              12,
+              0.64,
+              0.64,
+              0.15,
+              -0.15,
+              -0.85,
+              -0.45,
+              -22
+            ]
+          ]
+        },
+        {
+          "name": "VIPER-3",
+          "asset": "viper",
+          "role": "support",
+          "keys": [
+            [
+              6,
+              0.45,
+              0.3,
+              0.03,
+              0.2,
+              -0.9,
+              -0.3,
+              18
+            ],
+            [
+              12,
+              0.24,
+              0.56,
+              0.12,
+              0.25,
+              -0.85,
+              -0.4,
+              28
+            ]
+          ]
+        },
+        {
+          "name": "VIPER-4",
+          "asset": "viper",
+          "role": "support",
+          "keys": [
+            [
+              6,
+              0.57,
+              0.3,
+              0.03,
+              -0.2,
+              -0.9,
+              -0.3,
+              -16
+            ],
+            [
+              12,
+              0.76,
+              0.54,
+              0.12,
+              -0.25,
+              -0.85,
+              -0.4,
+              -26
+            ]
+          ]
+        },
+        {
+          "name": "VIPER-5",
+          "asset": "viper",
+          "role": "support",
+          "keys": [
+            [
+              6,
+              0.5,
+              0.28,
+              0.03,
+              0,
+              -0.92,
+              -0.35,
+              8
+            ],
+            [
+              12,
+              0.46,
+              0.76,
+              0.14,
+              0.05,
+              -0.88,
+              -0.45,
+              14
+            ]
+          ]
+        },
+        {
+          "name": "VIPER-6",
+          "asset": "viper",
+          "role": "support",
+          "keys": [
+            [
+              6,
+              0.52,
+              0.26,
+              0.03,
+              0.05,
+              -0.92,
+              -0.35,
+              -8
+            ],
+            [
+              12,
+              0.56,
+              0.74,
+              0.13,
+              -0.05,
+              -0.88,
+              -0.45,
+              -14
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C03",
+      "cut_number": 3,
+      "t0": 12,
+      "t1": 18,
+      "frame_start": 289,
+      "frame_end": 432,
+      "label": "Point-Defense Barrage",
+      "beat": "AEGIS-IX & VALKYRIE fire bright amber/cyan flak tracers across orbital space with glowing bursts against incoming VIPERs.",
+      "shot_size": "long",
+      "angle": "eye",
+      "lens_mm": 40,
+      "subject": "AEGIS-IX",
+      "render_profile": "hollywood",
+      "camera_moves": [
+        {
+          "move": "pan",
+          "t": [
+            0,
+            6
+          ],
+          "ease": "in_out",
+          "target": "AEGIS-IX",
+          "lens_mm": 40
+        }
+      ],
+      "ships": [
+        {
+          "name": "AEGIS-IX",
+          "asset": "aegis_ix",
+          "role": "hero",
+          "keys": [
+            [
+              12,
+              0.28,
+              0.58,
+              0.34,
+              0.85,
+              0.45,
+              0.1,
+              -10
+            ],
+            [
+              18,
+              0.32,
+              0.54,
+              0.36,
+              0.85,
+              0.45,
+              0.1,
+              -6
+            ]
+          ]
+        },
+        {
+          "name": "VALKYRIE-1",
+          "asset": "valkyrie",
+          "role": "support",
+          "keys": [
+            [
+              12,
+              0.2,
+              0.42,
+              0.13,
+              0.85,
+              0.45,
+              0.1,
+              -12
+            ],
+            [
+              18,
+              0.26,
+              0.38,
+              0.14,
+              0.85,
+              0.45,
+              0.1,
+              -8
+            ]
+          ]
+        },
+        {
+          "name": "VALKYRIE-2",
+          "asset": "valkyrie",
+          "role": "support",
+          "keys": [
+            [
+              12,
+              0.34,
+              0.74,
+              0.13,
+              0.85,
+              0.45,
+              0.1,
+              -8
+            ],
+            [
+              18,
+              0.38,
+              0.7,
+              0.14,
+              0.85,
+              0.45,
+              0.1,
+              -4
+            ]
+          ]
+        },
+        {
+          "name": "VIPER-1",
+          "asset": "viper",
+          "role": "support",
+          "keys": [
+            [
+              12,
+              0.76,
+              0.36,
+              0.07,
+              -0.85,
+              -0.45,
+              -0.1,
+              20
+            ],
+            [
+              18,
+              0.62,
+              0.44,
+              0.09,
+              -0.85,
+              -0.45,
+              -0.1,
+              28
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C04",
+      "cut_number": 4,
+      "t0": 18,
+      "t1": 24,
+      "frame_start": 433,
+      "frame_end": 576,
+      "label": "Heavy Siege Broadside",
+      "beat": "Close hero angle on AEGIS-IX bow catching crimson beams/torpedoes on a translucent, impact-localized Fresnel cyan hexagonal shield (ship hull and windows clearly visible inside).",
+      "shot_size": "close_up",
+      "angle": "low",
+      "lens_mm": 45,
+      "subject": "AEGIS-IX",
+      "render_profile": "hollywood",
+      "camera_moves": [
+        {
+          "move": "dolly",
+          "t": [
+            0,
+            6
+          ],
+          "ease": "in_out",
+          "target": "AEGIS-IX",
+          "lens_mm": 45
+        }
+      ],
+      "ships": [
+        {
+          "name": "AEGIS-IX",
+          "asset": "aegis_ix",
+          "role": "hero",
+          "keys": [
+            [
+              18,
+              0.42,
+              0.54,
+              0.58,
+              0.8,
+              0.5,
+              0.15,
+              -14
+            ],
+            [
+              24,
+              0.46,
+              0.52,
+              0.62,
+              0.8,
+              0.5,
+              0.15,
+              -18
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C05",
+      "cut_number": 5,
+      "t0": 24,
+      "t1": 30,
+      "frame_start": 577,
+      "frame_end": 720,
+      "label": "Trench Dive & Escort Flank",
+      "beat": "Dynamic chase behind banking AEGIS-IX nacelle while VALKYRIE escorts flank alongside and fire converging bolts.",
+      "shot_size": "medium",
+      "angle": "high",
+      "lens_mm": 32,
+      "subject": "AEGIS-IX",
+      "render_profile": "hollywood",
+      "camera_moves": [
+        {
+          "move": "track_follow",
+          "t": [
+            0,
+            6
+          ],
+          "ease": "in_out",
+          "target": "AEGIS-IX",
+          "lens_mm": 32
+        }
+      ],
+      "ships": [
+        {
+          "name": "AEGIS-IX",
+          "asset": "aegis_ix",
+          "role": "hero",
+          "keys": [
+            [
+              24,
+              0.46,
+              0.58,
+              0.42,
+              0.2,
+              0.9,
+              -0.25,
+              -28
+            ],
+            [
+              30,
+              0.5,
+              0.52,
+              0.36,
+              0.25,
+              0.92,
+              -0.2,
+              -18
+            ]
+          ]
+        },
+        {
+          "name": "VALKYRIE-1",
+          "asset": "valkyrie",
+          "role": "support",
+          "keys": [
+            [
+              24,
+              0.24,
+              0.48,
+              0.14,
+              0.25,
+              0.9,
+              -0.25,
+              -24
+            ],
+            [
+              30,
+              0.3,
+              0.44,
+              0.12,
+              0.3,
+              0.92,
+              -0.2,
+              -14
+            ]
+          ]
+        },
+        {
+          "name": "VALKYRIE-2",
+          "asset": "valkyrie",
+          "role": "support",
+          "keys": [
+            [
+              24,
+              0.72,
+              0.5,
+              0.14,
+              0.15,
+              0.9,
+              -0.25,
+              -20
+            ],
+            [
+              30,
+              0.68,
+              0.44,
+              0.12,
+              0.2,
+              0.92,
+              -0.2,
+              -12
+            ]
+          ]
+        },
+        {
+          "name": "OBSIDIAN",
+          "asset": "obsidian",
+          "role": "hero",
+          "keys": [
+            [
+              24,
+              0.52,
+              0.24,
+              0.48,
+              -0.1,
+              -0.95,
+              0.1,
+              0
+            ],
+            [
+              30,
+              0.5,
+              0.26,
+              0.62,
+              -0.1,
+              -0.95,
+              0.1,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C06",
+      "cut_number": 6,
+      "t0": 30,
+      "t1": 36,
+      "frame_start": 721,
+      "frame_end": 864,
+      "label": "Counter-Fire Over the Saucer",
+      "beat": "Iconic reverse over-the-saucer shot sweeping a continuous glowing amber energy beam + 3 fiery spherical photonic torpedoes into OBSIDIAN's hull.",
+      "shot_size": "medium",
+      "angle": "high",
+      "lens_mm": 38,
+      "subject": "OBSIDIAN",
+      "render_profile": "hollywood",
+      "camera_moves": [
+        {
+          "move": "crane",
+          "t": [
+            0,
+            6
+          ],
+          "ease": "in_out",
+          "target": "OBSIDIAN",
+          "lens_mm": 38
+        }
+      ],
+      "ships": [
+        {
+          "name": "AEGIS-IX",
+          "asset": "aegis_ix",
+          "role": "hero",
+          "keys": [
+            [
+              30,
+              0.32,
+              0.74,
+              0.52,
+              0.6,
+              0.75,
+              0.1,
+              -10
+            ],
+            [
+              36,
+              0.3,
+              0.76,
+              0.5,
+              0.6,
+              0.75,
+              0.1,
+              -8
+            ]
+          ]
+        },
+        {
+          "name": "OBSIDIAN",
+          "asset": "obsidian",
+          "role": "hero",
+          "keys": [
+            [
+              30,
+              0.68,
+              0.3,
+              0.46,
+              -0.6,
+              -0.75,
+              -0.1,
+              4
+            ],
+            [
+              36,
+              0.66,
+              0.32,
+              0.48,
+              -0.6,
+              -0.75,
+              -0.1,
+              6
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C07",
+      "cut_number": 7,
+      "t0": 36,
+      "t1": 42,
+      "frame_start": 865,
+      "frame_end": 1008,
+      "label": "Turret Detonation Close-Up",
+      "beat": "Low sweeping pass over OBSIDIAN's dorsal deck as beveled turrets erupt in orange Principled Volume fireballs and debris.",
+      "shot_size": "close_up",
+      "angle": "low",
+      "lens_mm": 35,
+      "subject": "OBSIDIAN",
+      "render_profile": "hollywood",
+      "camera_moves": [
+        {
+          "move": "dolly",
+          "t": [
+            0,
+            6
+          ],
+          "ease": "linear",
+          "target": "OBSIDIAN",
+          "lens_mm": 35
+        }
+      ],
+      "ships": [
+        {
+          "name": "OBSIDIAN",
+          "asset": "obsidian",
+          "role": "hero",
+          "keys": [
+            [
+              36,
+              0.5,
+              0.56,
+              0.92,
+              0.95,
+              0.25,
+              -0.1,
+              6
+            ],
+            [
+              42,
+              0.48,
+              0.58,
+              0.95,
+              0.95,
+              0.25,
+              -0.1,
+              8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C08",
+      "cut_number": 8,
+      "t0": 42,
+      "t1": 48,
+      "frame_start": 1009,
+      "frame_end": 1152,
+      "label": "Final Precision Strike",
+      "beat": "Twin converging beams from AEGIS-IX and VALKYRIE bore into OBSIDIAN's glowing core canyon.",
+      "shot_size": "medium",
+      "angle": "eye",
+      "lens_mm": 42,
+      "subject": "OBSIDIAN",
+      "render_profile": "hollywood",
+      "camera_moves": [
+        {
+          "move": "orbit",
+          "t": [
+            0,
+            6
+          ],
+          "ease": "in_out",
+          "target": "OBSIDIAN",
+          "lens_mm": 42
+        }
+      ],
+      "ships": [
+        {
+          "name": "AEGIS-IX",
+          "asset": "aegis_ix",
+          "role": "hero",
+          "keys": [
+            [
+              42,
+              0.22,
+              0.42,
+              0.24,
+              0.85,
+              0.45,
+              -0.15,
+              -12
+            ],
+            [
+              48,
+              0.26,
+              0.46,
+              0.26,
+              0.85,
+              0.45,
+              -0.15,
+              -8
+            ]
+          ]
+        },
+        {
+          "name": "VALKYRIE-1",
+          "asset": "valkyrie",
+          "role": "support",
+          "keys": [
+            [
+              42,
+              0.2,
+              0.64,
+              0.11,
+              0.85,
+              0.45,
+              0.1,
+              -10
+            ],
+            [
+              48,
+              0.24,
+              0.6,
+              0.12,
+              0.85,
+              0.45,
+              0.1,
+              -6
+            ]
+          ]
+        },
+        {
+          "name": "OBSIDIAN",
+          "asset": "obsidian",
+          "role": "hero",
+          "keys": [
+            [
+              42,
+              0.68,
+              0.5,
+              0.52,
+              -0.8,
+              -0.5,
+              0.05,
+              4
+            ],
+            [
+              48,
+              0.66,
+              0.5,
+              0.54,
+              -0.8,
+              -0.5,
+              0.05,
+              8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C09",
+      "cut_number": 9,
+      "t0": 48,
+      "t1": 54,
+      "frame_start": 1153,
+      "frame_end": 1296,
+      "label": "Catastrophic Hull Breach",
+      "beat": "Massive orange-white Principled Volume fireball + feathered translucent radial shockwave ring + tumbling molten hull debris as AEGIS-IX banks sharply into foreground.",
+      "shot_size": "long",
+      "angle": "low",
+      "lens_mm": 28,
+      "subject": "OBSIDIAN",
+      "render_profile": "hollywood",
+      "camera_moves": [
+        {
+          "move": "dolly",
+          "t": [
+            0,
+            6
+          ],
+          "ease": "ease_out",
+          "target": "OBSIDIAN",
+          "lens_mm": 28
+        }
+      ],
+      "ships": [
+        {
+          "name": "OBSIDIAN",
+          "asset": "obsidian",
+          "role": "hero",
+          "state": "wreck",
+          "keys": [
+            [
+              48,
+              0.56,
+              0.42,
+              0.44,
+              -0.6,
+              -0.7,
+              0.1,
+              12
+            ],
+            [
+              54,
+              0.58,
+              0.44,
+              0.42,
+              -0.6,
+              -0.7,
+              0.1,
+              22
+            ]
+          ]
+        },
+        {
+          "name": "AEGIS-IX",
+          "asset": "aegis_ix",
+          "role": "hero",
+          "keys": [
+            [
+              48,
+              0.36,
+              0.66,
+              0.32,
+              0.7,
+              -0.6,
+              0.25,
+              -32
+            ],
+            [
+              54,
+              0.22,
+              0.76,
+              0.46,
+              0.75,
+              -0.55,
+              0.3,
+              -38
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C10",
+      "cut_number": 10,
+      "t0": 54,
+      "t1": 60,
+      "frame_start": 1297,
+      "frame_end": 1440,
+      "label": "Victory Pull-Back",
+      "beat": "Wide heroic glide over the glowing planet horizon dawn as AEGIS-IX and surviving VALKYRIE escorts sail past drifting glowing wreckage.",
+      "shot_size": "extreme_long",
+      "angle": "high",
+      "lens_mm": 32,
+      "subject": "AEGIS-IX",
+      "render_profile": "hollywood",
+      "camera_moves": [
+        {
+          "move": "crane",
+          "t": [
+            0,
+            6
+          ],
+          "ease": "in_out",
+          "target": "AEGIS-IX",
+          "lens_mm": 32
+        }
+      ],
+      "planet": {
+        "id": "planet_terra",
+        "centre": [
+          0.5,
+          0.88
+        ],
+        "diameter_w": 1.65
+      },
+      "ships": [
+        {
+          "name": "AEGIS-IX",
+          "asset": "aegis_ix",
+          "role": "hero",
+          "keys": [
+            [
+              54,
+              0.48,
+              0.48,
+              0.26,
+              0.7,
+              0.6,
+              0.2,
+              -12
+            ],
+            [
+              60,
+              0.38,
+              0.42,
+              0.18,
+              0.7,
+              0.6,
+              0.2,
+              -6
+            ]
+          ]
+        },
+        {
+          "name": "VALKYRIE-1",
+          "asset": "valkyrie",
+          "role": "support",
+          "keys": [
+            [
+              54,
+              0.36,
+              0.42,
+              0.1,
+              0.7,
+              0.6,
+              0.2,
+              -14
+            ],
+            [
+              60,
+              0.28,
+              0.38,
+              0.07,
+              0.7,
+              0.6,
+              0.2,
+              -8
+            ]
+          ]
+        },
+        {
+          "name": "VALKYRIE-2",
+          "asset": "valkyrie",
+          "role": "support",
+          "keys": [
+            [
+              54,
+              0.58,
+              0.54,
+              0.1,
+              0.7,
+              0.6,
+              0.2,
+              -10
+            ],
+            [
+              60,
+              0.48,
+              0.48,
+              0.07,
+              0.7,
+              0.6,
+              0.2,
+              -4
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}
