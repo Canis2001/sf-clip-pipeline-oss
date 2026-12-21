@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "videoId": "fof2s1svOyM",
+  "url": "https://www.youtube.com/shorts/fof2s1svOyM",
+  "title": "海中レストランのインテリア3Dモデリングとプロシージャル配置",
+  "category": "scene",
+  "technique_slug": "nautical_restaurant_interior",
+  "techniques": [
+    "Hard Surface Modeling",
+    "Toon Shading / Freestyle Outline",
+    "Modular Prop Placement",
+    "Interior Architectural Layout"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev"
+  ],
+  "original_subject_plan": "特定の海洋アニメキャラクターの店舗の意匠を完全に排除し、一般的な「海底をテーマにしたレトロな漁船風カフェテリア」のオリジナル3Dモデルと家具レイアウトをプロシージャルに生成する。",
+  "ip_safety_note": "既存のキャラクターアニメーションや商標ロゴ、特定の固有名詞を持つ看板のデザインは一切使用せず、船体構造や木造インテリアのテクニック、セルルック調のシェーディング構造のみを技術的要素として抽出・再構築する。",
+  "preset_path": "scripts/blender_presets/nautical_restaurant_interior.py",
+  "reproduce_script": "pipelines/minstin_repro/fof2s1svOyM/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/fof2s1svOyM/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 1,
+    "elapsed_seconds": 12.53
+  },
+  "promoted_at_utc": "2026-12-21T23:37:19.757675+00:00"
+}

@@ -1,0 +1,77 @@
+{
+  "videoId": "fof2s1svOyM",
+  "title": "海中レストランのインテリア3Dモデリングとプロシージャル配置",
+  "technique_slug": "nautical_restaurant_interior",
+  "category": "scene",
+  "summary_ja": "海底の船型レストランを模したインテリアシーンの3Dモデリング工程を再現する。船体カウンター、円形の窓や鉄板補強が施された壁、吊り下げられたメニューボードなどを効率的に配置する。トゥーン調のシェーディングと手書き風アウトラインを組み合わせたルックデヴを行う。ロープや木箱などのプロップスを追加して全体の雰囲気を高める。",
+  "techniques": [
+    "Hard Surface Modeling",
+    "Toon Shading / Freestyle Outline",
+    "Modular Prop Placement",
+    "Interior Architectural Layout"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Solidify",
+      "Bevel",
+      "Mirror"
+    ],
+    "shaders_nodes": [
+      "Principled BSDF",
+      "Emission",
+      "Shader to RGB",
+      "Color Ramp"
+    ],
+    "simulation_or_rig": [
+      "Static Mesh Propping"
+    ],
+    "lighting_and_world": "全体を均一に照らすフラットなアンビエントライティングと、海中をイメージさせる青緑色のワールド背景",
+    "camera_motion": "固定されたパースペクティブからのゆったりとしたオービット回転",
+    "animation": "オブジェクトのビルドアップ表示とカメラの微小な回転"
+  },
+  "external_tools_detected": [
+    "None"
+  ],
+  "local_adapters_needed": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev"
+  ],
+  "original_subject_plan": "特定の海洋アニメキャラクターの店舗の意匠を完全に排除し、一般的な「海底をテーマにしたレトロな漁船風カフェテリア」のオリジナル3Dモデルと家具レイアウトをプロシージャルに生成する。",
+  "ip_safety_note": "既存のキャラクターアニメーションや商標ロゴ、特定の固有名詞を持つ看板のデザインは一切使用せず、船体構造や木造インテリアのテクニック、セルルック調のシェーディング構造のみを技術的要素として抽出・再構築する。",
+  "color_palette": {
+    "background_bottom": [
+      0.02,
+      0.03,
+      0.05
+    ],
+    "background_top": [
+      0.08,
+      0.14,
+      0.24
+    ],
+    "accent": [
+      0.25,
+      0.78,
+      1.0
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "船体を模したメインカウンターのモデリングと、Bevel・Solidifyモディファイアによるハードサーフェス構築",
+    "円形窓、鉄板調パネル、および壁面構造の配置とブーリアンによる開口部の作成",
+    "天井からの吊り下げロープや木箱、メニューボード等のプロップスのインスタンス配置",
+    "Shader to RGBを用いたセルルック調のマテリアル設定と、Freestyleまたはラインアートによるアウトラインの適用"
+  ],
+  "url": "https://www.youtube.com/shorts/fof2s1svOyM",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-21T23:36:57.812402+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}
