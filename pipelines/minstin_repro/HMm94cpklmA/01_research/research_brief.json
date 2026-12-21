@@ -1,0 +1,80 @@
+{
+  "videoId": "HMm94cpklmA",
+  "title": "話題のMAGI-2をSeedance 2.5と比較してみた",
+  "technique_slug": "ai_video_generation_comparison",
+  "category": "AIx3D",
+  "summary_ja": "AI動画生成モデルの品質や挙動を比較する検証動画の構成を、BlenderのヘッドレスPythonスクリプトで再現する。ローカルのプロシージャルメッシュおよびコンポジターアダプタを使用し、架空のマネキンキャラクターを用いて廊下や教室でのシュールな動きとカメラワークを構築する。著作権や商標を完全に回避したオリジナルアセットのみで、映像のレイアウトや比較演出を構造化してレンダリングする。",
+  "techniques": [
+    "AI video comparison workflow",
+    "Procedural corridor generation",
+    "Fisheye camera projection",
+    "Multi-angle split layout"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Array",
+      "Solidify",
+      "Bevel"
+    ],
+    "shaders_nodes": [
+      "Principled BSDF",
+      "Lens Distortion",
+      "Color Ramp"
+    ],
+    "simulation_or_rig": [
+      "Inverse Kinematics",
+      "Armature Rigging"
+    ],
+    "lighting_and_world": "暗めの廊下を模したエリアライトと、窓からの青みがかった環境光によるローキーライティング",
+    "camera_motion": "広角レンズ（フィッシュアイ効果付き）によるローアングルからの追従移動",
+    "animation": "マネキンキャラクターによる不規則かつユーモラスな歩行・走行サイクル"
+  },
+  "external_tools_detected": [
+    "Seedance 2.5",
+    "MAGI-2"
+  ],
+  "local_adapters_needed": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_blender_cloth",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "特定の制服や実在の学校空間を一切使用せず、幾何学的な木製・プラスチック製マネキンキャラクターと、グレーボックスで構築した無機質な廊下・教室セットを使用する。キャラクターの配置とコミカルな動作パターンのみを抽出し、著作権フリーの安全な構成で再現する。",
+  "ip_safety_note": "実在の人物、制服、校舎デザイン、およびAIモデルの商標や固有のUI要素を一切排除し、純粋な構図・モーション・レイアウトの技術的検証のみに限定する。",
+  "color_palette": {
+    "background_bottom": [
+      0.02,
+      0.03,
+      0.05
+    ],
+    "background_top": [
+      0.08,
+      0.14,
+      0.24
+    ],
+    "accent": [
+      0.25,
+      0.78,
+      1.0
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "1. ヘッドレスBlender（bpy）を初期化し、廊下と教室のプロシージャル・ジオメトリを構築する。",
+    "2. 独自のリグを持つマネキンキャラクターを複数配置し、アニメーションとポーズを設定する。",
+    "3. 広角レンズを設定したカメラを配置し、レンズ歪み効果（Fisheye）をコンポジターノードで適用する。",
+    "4. 画面分割レイアウトを模したマルチビューポート環境を構築し、レンダリングを実行する。"
+  ],
+  "url": "https://www.youtube.com/shorts/HMm94cpklmA",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-21T23:46:28.261333+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}

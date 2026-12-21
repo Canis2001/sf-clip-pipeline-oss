@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "videoId": "HMm94cpklmA",
+  "url": "https://www.youtube.com/shorts/HMm94cpklmA",
+  "title": "話題のMAGI-2をSeedance 2.5と比較してみた",
+  "category": "AIx3D",
+  "technique_slug": "ai_video_generation_comparison",
+  "techniques": [
+    "AI video comparison workflow",
+    "Procedural corridor generation",
+    "Fisheye camera projection",
+    "Multi-angle split layout"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_blender_cloth",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "特定の制服や実在の学校空間を一切使用せず、幾何学的な木製・プラスチック製マネキンキャラクターと、グレーボックスで構築した無機質な廊下・教室セットを使用する。キャラクターの配置とコミカルな動作パターンのみを抽出し、著作権フリーの安全な構成で再現する。",
+  "ip_safety_note": "実在の人物、制服、校舎デザイン、およびAIモデルの商標や固有のUI要素を一切排除し、純粋な構図・モーション・レイアウトの技術的検証のみに限定する。",
+  "preset_path": "scripts/blender_presets/ai_video_generation_comparison.py",
+  "reproduce_script": "pipelines/minstin_repro/HMm94cpklmA/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/HMm94cpklmA/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 1,
+    "elapsed_seconds": 10.33
+  },
+  "promoted_at_utc": "2026-12-21T23:46:45.947379+00:00"
+}
