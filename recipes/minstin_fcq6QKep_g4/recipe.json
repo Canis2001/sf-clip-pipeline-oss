@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "videoId": "fcq6QKep_g4",
+  "url": "https://www.youtube.com/shorts/fcq6QKep_g4",
+  "title": "Blender3D クロスシミュレーション活用 -2",
+  "category": "technique",
+  "technique_slug": "cloth_sim_cable_physics",
+  "techniques": [
+    "クロスシミュレーション",
+    "ピン留めグループ",
+    "フックモディファイア",
+    "ジオメトリノード（ケーブル束複製）",
+    "頂点ウェイト制御"
+  ],
+  "local_adapters_used": [
+    "local_blender_cloth",
+    "local_procedural_mesh"
+  ],
+  "original_subject_plan": "既存の著作物や商用製品のケーブル・配線を一切模倣せず、完全にオリジナルの抽象的な幾何学的メッシュ構造（サイバーパンク風のフローティングパイプや、自作のエネルギーラインの束）を用いて物理挙動とモデリング手法を再現する。",
+  "ip_safety_note": "特定の既存工業製品やキャラクターの配線デザインのコピーを避け、純粋なBlenderのクロスシミュレーションおよびジオメトリノードによる物理演出のテクニックのみを抽出して実装する。",
+  "preset_path": "scripts/blender_presets/cloth_sim_cable_physics.py",
+  "reproduce_script": "pipelines/minstin_repro/fcq6QKep_g4/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/fcq6QKep_g4/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 2,
+    "elapsed_seconds": 11.79
+  },
+  "promoted_at_utc": "2026-12-21T23:21:13.973340+00:00"
+}

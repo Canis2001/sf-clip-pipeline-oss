@@ -1,0 +1,75 @@
+{
+  "videoId": "fcq6QKep_g4",
+  "title": "Blender3D クロスシミュレーション活用 -2",
+  "technique_slug": "cloth_sim_cable_physics",
+  "category": "technique",
+  "summary_ja": "クロスシミュレーションとフックモディファイアを組み合わせ、リアルなワイヤーやケーブルの垂れ下がり・切断表現を作成するテクニック。両端をピン留めしたメッシュに対してクロス演算を行い、フックにアニメーションを加えることで自然な揺れや動きを再現する。さらに一部のループを削除することで切断された状態をシミュレートし、複製によってディテール豊かな束を効率よく構築する。",
+  "techniques": [
+    "クロスシミュレーション",
+    "ピン留めグループ",
+    "フックモディファイア",
+    "ジオメトリノード（ケーブル束複製）",
+    "頂点ウェイト制御"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Cloth",
+      "Hook",
+      "Geometry Nodes"
+    ],
+    "shaders_nodes": [
+      "Float Curve",
+      "Math (Multiply)"
+    ],
+    "simulation_or_rig": [
+      "Cloth Simulation",
+      "Vertex Group Pinning"
+    ],
+    "lighting_and_world": "フラットなダークグレーのビューポート環境",
+    "camera_motion": "静止したオーソグラフィック（正投影）ビューポートからの解説視点",
+    "animation": "フックオブジェクトの位置キーフレームアニメーション"
+  },
+  "external_tools_detected": [],
+  "local_adapters_needed": [
+    "local_blender_cloth",
+    "local_procedural_mesh"
+  ],
+  "original_subject_plan": "既存の著作物や商用製品のケーブル・配線を一切模倣せず、完全にオリジナルの抽象的な幾何学的メッシュ構造（サイバーパンク風のフローティングパイプや、自作のエネルギーラインの束）を用いて物理挙動とモデリング手法を再現する。",
+  "ip_safety_note": "特定の既存工業製品やキャラクターの配線デザインのコピーを避け、純粋なBlenderのクロスシミュレーションおよびジオメトリノードによる物理演出のテクニックのみを抽出して実装する。",
+  "color_palette": {
+    "background_bottom": [
+      0.02,
+      0.03,
+      0.05
+    ],
+    "background_top": [
+      0.08,
+      0.14,
+      0.24
+    ],
+    "accent": [
+      0.25,
+      0.78,
+      1.0
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "ベースとなるグリッドまたはラインメッシュを作成し、両端の頂点をピン留め用の頂点グループ（pin）に割り当てる。",
+    "メッシュにClothモディファイアを適用し、Shape設定のPin Groupに先ほどの頂点グループを指定してシミュレーションを行う。",
+    "両端の頂点にフック（Hook）モディファイアを適用し、空のエンプティオブジェクトに紐づけて位置アニメーション（キーフレーム）を加える。",
+    "ジオメトリノードまたはメッシュの複製を用いてワイヤーの束を複数生成し、途中のループを削除することで切断されたバリエーションを演出する。"
+  ],
+  "url": "https://www.youtube.com/shorts/fcq6QKep_g4",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-21T23:19:17.761653+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}
