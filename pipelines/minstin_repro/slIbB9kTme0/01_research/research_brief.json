@@ -1,0 +1,80 @@
+{
+  "videoId": "slIbB9kTme0",
+  "title": "どうぶつの森の地面は、なぜ丸いのか",
+  "technique_slug": "curved_horizon_procedural_world",
+  "category": "technique",
+  "summary_ja": "俯瞰しやすい平らなグリッド状の地形を維持しつつ、画面上部に空を確保するために、遠くの地面を下方へ湾曲させる視覚トリックをBlenderのモディファイアとシェーダーで再現する。カメラアングルを維持しながら水平線を沈めることで、限られた画面内でも広大な空と地上の両方を違和感なく共存させる技術を構築する。",
+  "techniques": [
+    "Curve Modifier",
+    "Vertex Weight Proximity",
+    "Procedural Horizon Shading",
+    "Orthographic to Perspective Blend",
+    "Node-based Geometry Bend"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Simple Deform (Bend)",
+      "Geometry Nodes (Grid Curvature)",
+      "Array",
+      "Subdivision Surface"
+    ],
+    "shaders_nodes": [
+      "Gradient Texture",
+      "Vector Math (Distance)",
+      "Color Ramp",
+      "Mapping"
+    ],
+    "simulation_or_rig": [
+      "None"
+    ],
+    "lighting_and_world": "サンライトによる均一なフラットライティングと、青空を表現するワールド背景カラーの組み合わせ。",
+    "camera_motion": "見下ろしアングルから水平方向へパンし、地平線が丸まって沈む様子を捉えるアニメーション。",
+    "animation": "Simple Deformモディファイアの曲げ角度（Angle）とカメラの回転角を連動させたプロパティアニメーション。"
+  },
+  "external_tools_detected": [
+    "None"
+  ],
+  "local_adapters_needed": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "著作権を完全に回避するため、「どうぶつの森」の意匠（家やキャラクター、家具等）を一切排除する。代わりに、完全にオリジナルの幾何学的な四角いグリッドタイルの上に、シンプルな低ポリゴンのキューブの家と円錐の木を配置したプロシージャルな村のジオメトリを使用する。",
+  "ip_safety_note": "任天堂および「どうぶつの森」のキャラクター、ロゴ、テクスチャ、固有の建造物デザイン、名称は一切使用しない。完全に抽象化された低ポリゴン・ミニチュア風のオリジナルジオメトリとシェーダーのみで、地面が丸まる視覚的トリックの技術的仕組み（シェーダー/モディファイアによる湾曲）のみを再現する。",
+  "color_palette": {
+    "background_bottom": [
+      0.08,
+      0.12,
+      0.18
+    ],
+    "background_top": [
+      0.25,
+      0.55,
+      0.85
+    ],
+    "accent": [
+      0.9,
+      0.3,
+      0.2
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "1. 平らな四角形のグリッドメッシュ（村の地形）を生成し、道路・家・木に見立てたプロシージャルオブジェクトを配置する。",
+    "2. 地形メッシュに対して 'Simple Deform' モディファイア（Bendモード）またはカスタムGeometry Nodesを追加し、Y軸方向に沿って地面の端が下方に丸まるように変形を設定する。",
+    "3. カメラを上空からの見下ろしアングルから、地平線の湾曲と空の広がりが確認できるアングルへ滑らかに移動させるアニメーションを構築する。",
+    "4. ワールズ背景とコンポジターを設定し、レトロゲーム風のトーンマップと鮮やかな青空を適用してレンダリングを行う。"
+  ],
+  "url": "https://www.youtube.com/shorts/slIbB9kTme0",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-21T23:51:49.349825+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}

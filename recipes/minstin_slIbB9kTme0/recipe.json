@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "videoId": "slIbB9kTme0",
+  "url": "https://www.youtube.com/shorts/slIbB9kTme0",
+  "title": "どうぶつの森の地面は、なぜ丸いのか",
+  "category": "technique",
+  "technique_slug": "curved_horizon_procedural_world",
+  "techniques": [
+    "Curve Modifier",
+    "Vertex Weight Proximity",
+    "Procedural Horizon Shading",
+    "Orthographic to Perspective Blend",
+    "Node-based Geometry Bend"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "著作権を完全に回避するため、「どうぶつの森」の意匠（家やキャラクター、家具等）を一切排除する。代わりに、完全にオリジナルの幾何学的な四角いグリッドタイルの上に、シンプルな低ポリゴンのキューブの家と円錐の木を配置したプロシージャルな村のジオメトリを使用する。",
+  "ip_safety_note": "任天堂および「どうぶつの森」のキャラクター、ロゴ、テクスチャ、固有の建造物デザイン、名称は一切使用しない。完全に抽象化された低ポリゴン・ミニチュア風のオリジナルジオメトリとシェーダーのみで、地面が丸まる視覚的トリックの技術的仕組み（シェーダー/モディファイアによる湾曲）のみを再現する。",
+  "preset_path": "scripts/blender_presets/curved_horizon_procedural_world.py",
+  "reproduce_script": "pipelines/minstin_repro/slIbB9kTme0/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/slIbB9kTme0/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 3,
+    "elapsed_seconds": 11.54
+  },
+  "promoted_at_utc": "2026-12-21T23:52:24.379514+00:00"
+}
