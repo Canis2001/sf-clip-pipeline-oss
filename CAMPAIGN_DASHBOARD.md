@@ -2,8 +2,8 @@
 
 - **Campaign ID**: `minstin_shorts_repro_v2`
 - **Branch**: `feat/minstin-shorts-repro`
-- **最終更新 (UTC)**: `2026-12-21T23:49:14.340380+00:00`
-- **進捗**: 完了 **25** / ブロック **0** / 処理中 **0** / 残り **27**（全 **52** 本）
+- **最終更新 (UTC)**: `2026-12-21T23:54:33.928000+00:00`
+- **進捗**: 完了 **30** / ブロック **0** / 処理中 **0** / 残り **22**（全 **52** 本）
 
 | # | Video ID | カテゴリ | タイトル | 状態 | 試行 | プリセット / 備考 | Commit |
 |---:|---|---|---|---|---:|---|---|
@@ -31,12 +31,12 @@
 | 22 | `oq7_Dc-bEeY` | 追加発見 | FPSで頭しか見えない敵に撃たれる本当の理由 | **done** | 2 | fps_headshot_mechanics_breakdown | `649d663` |
 | 23 | `HMm94cpklmA` | 追加発見 | 話題のMAGI-2をSeedance 2.5と比較してみた | **done** | 1 | ai_video_generation_comparison | `974f452` |
 | 24 | `76LMlmnKbVY` | 追加発見 | ぎこちないゲームの動きを、AIはどこまで実写っぽくできる？ | **done** | 2 | ai_gameplay_to_liveaction_vignette | `0498dae` |
-| 25 | `nfqz2lseckk` | 追加発見 | 低い縁石に触れた車が、空まで跳ねる理由 | **done** | 2 | raycast_suspension_glitch_physics | `` |
-| 26 | `VFP_luQsYSk` | 追加発見 | 壁際で倒れた兵士が、空まで飛んでいく理由 | **pending** | 0 |  | `` |
-| 27 | `IqQW64imw1M` | 追加発見 | どうぶつの森の夜は、なぜ電源を切っても進むのか | **pending** | 0 |  | `` |
-| 28 | `slIbB9kTme0` | 追加発見 | どうぶつの森の地面は、なぜ丸いのか | **pending** | 0 |  | `` |
-| 29 | `D4HXCtVoO18` | 追加発見 | GTAで振り返ると、前の車が消える理由 | **pending** | 0 |  | `` |
-| 30 | `K3gzwm-rBPo` | 追加発見 | 昔のゲームの学校、明るい廊下がなぜか不安になる理由 #リミナルスペース #解説 | **pending** | 0 |  | `` |
+| 25 | `nfqz2lseckk` | 追加発見 | 低い縁石に触れた車が、空まで跳ねる理由 | **done** | 2 | raycast_suspension_glitch_physics | `3356c69` |
+| 26 | `VFP_luQsYSk` | 追加発見 | 壁際で倒れた兵士が、空まで飛んでいく理由 | **done** | 1 | ragdoll_penetration_glitch_physics | `bea8565` |
+| 27 | `IqQW64imw1M` | 追加発見 | どうぶつの森の夜は、なぜ電源を切っても進むのか | **done** | 1 | retro_game_diorama_lookdev | `6c61852` |
+| 28 | `slIbB9kTme0` | 追加発見 | どうぶつの森の地面は、なぜ丸いのか | **done** | 3 | curved_horizon_procedural_world | `23c042d` |
+| 29 | `D4HXCtVoO18` | 追加発見 | GTAで振り返ると、前の車が消える理由 | **done** | 2 | procedural_lod_occlusion_culling | `9dfc2fb` |
+| 30 | `K3gzwm-rBPo` | 追加発見 | 昔のゲームの学校、明るい廊下がなぜか不安になる理由 #リミナルスペース #解説 | **done** | 1 | liminal_space_corridor_lookdev | `` |
 | 31 | `mRgLfTJDco8` | 追加発見 | 昔のゲームが昼でも怖かった理由 | **pending** | 0 |  | `` |
 | 32 | `XIITGyrlf04` | 追加発見 | 昔のゲームの鏡の正体 #ゲーム実況 #3danimation | **pending** | 0 |  | `` |
 | 33 | `AUgjIr5G6do` | 追加発見 | 昔のゲームの遠くが「霧」だった理由　#ゲーム実況 #3danimation #解説 | **pending** | 0 |  | `` |
