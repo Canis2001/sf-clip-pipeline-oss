@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "videoId": "INxtNPfezXA",
+  "url": "https://www.youtube.com/shorts/INxtNPfezXA",
+  "title": "Blender3Dで建築物と自然環境をモデリング・シーン構築するチュートリアル",
+  "category": "scene",
+  "technique_slug": "arch_and_nature_scenography",
+  "techniques": [
+    "Modular Modeling",
+    "PBR Texture Application",
+    "Geometry Scatter",
+    "Atmospheric Lighting",
+    "Environment Sculpting"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev"
+  ],
+  "original_subject_plan": "著作権を完全に回避するため、特定の映画やアニメの建物ではなく、架空の「古代アジア風の石造りトンネルと見張り台」および周辺の鬱蒼とした「ファンタジー森の環境」をオリジナルデザインで構築する。",
+  "ip_safety_note": "既存のIP（千と千尋の神隠し等）の固有名詞、建築意匠、キャラクター、商標は一切使用せず、一般的なアジア風伝統建築と自然景観の3D制作手法のみを抽出して再現する。",
+  "preset_path": "scripts/blender_presets/arch_and_nature_scenography.py",
+  "reproduce_script": "pipelines/minstin_repro/INxtNPfezXA/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/INxtNPfezXA/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 1,
+    "elapsed_seconds": 13.75
+  },
+  "promoted_at_utc": "2026-12-21T23:36:24.353935+00:00"
+}

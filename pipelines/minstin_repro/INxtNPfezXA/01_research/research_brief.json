@@ -1,0 +1,78 @@
+{
+  "videoId": "INxtNPfezXA",
+  "title": "Blender3Dで建築物と自然環境をモデリング・シーン構築するチュートリアル",
+  "technique_slug": "arch_and_nature_scenography",
+  "category": "scene",
+  "summary_ja": "Blenderのモデリングツールを駆使して独自の伝統的建築パーツを組み立て、テクスチャリングを施すプロセスを紹介しています。さらに、周囲の地面に草木などの自然要素をジオメトリーやペイントツールで密集配置しています。神秘的な空気感を演出するためのライティングとコンポジットのワークフローも含まれています。",
+  "techniques": [
+    "Modular Modeling",
+    "PBR Texture Application",
+    "Geometry Scatter",
+    "Atmospheric Lighting",
+    "Environment Sculpting"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Solidify",
+      "Array",
+      "Mirror"
+    ],
+    "shaders_nodes": [
+      "Principled BSDF",
+      "Noise Texture",
+      "Color Ramp",
+      "Bump"
+    ],
+    "simulation_or_rig": [
+      "Particle Scatter"
+    ],
+    "lighting_and_world": "Ambient occlusion and volumetric fog setup with soft area lights mimicking overcast or forest canopy light.",
+    "camera_motion": "Smooth orbit and dolly shot to reveal architectural details and environment depth.",
+    "animation": "Turntable camera animation around the central structure."
+  },
+  "external_tools_detected": [
+    "None"
+  ],
+  "local_adapters_needed": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev"
+  ],
+  "original_subject_plan": "著作権を完全に回避するため、特定の映画やアニメの建物ではなく、架空の「古代アジア風の石造りトンネルと見張り台」および周辺の鬱蒼とした「ファンタジー森の環境」をオリジナルデザインで構築する。",
+  "ip_safety_note": "既存のIP（千と千尋の神隠し等）の固有名詞、建築意匠、キャラクター、商標は一切使用せず、一般的なアジア風伝統建築と自然景観の3D制作手法のみを抽出して再現する。",
+  "color_palette": {
+    "background_bottom": [
+      0.05,
+      0.08,
+      0.06
+    ],
+    "background_top": [
+      0.15,
+      0.25,
+      0.35
+    ],
+    "accent": [
+      0.8,
+      0.6,
+      0.3
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "1. キューブやプレーンをベースに、アーチ状のトンネルと上部構造を持つオリジナル建築の各パーツをモデリングする。",
+    "2. 瓦屋根や壁面に、ノイズテクスチャとバンプマップを組み合わせたPBRマテリアルを設定し、経年変化や質感を表現する。",
+    "3. 地面プレーンに対してプロシージャルな草木や岩のオブジェクトを密集配置し、豊かな自然環境を構築する。",
+    "4. ボリュメトリックライトと環境フォグを配置して神秘的な空気感を演出し、カメラアニメーションをつけてレンダリングする。"
+  ],
+  "url": "https://www.youtube.com/shorts/INxtNPfezXA",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-21T23:36:01.836762+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": false
+}

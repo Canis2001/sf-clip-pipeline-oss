@@ -2,8 +2,8 @@
 
 - **Campaign ID**: `minstin_shorts_repro_v2`
 - **Branch**: `feat/minstin-shorts-repro`
-- **最終更新 (UTC)**: `2026-12-21T23:29:59.427416+00:00`
-- **進捗**: 完了 **10** / ブロック **0** / 処理中 **0** / 残り **42**（全 **52** 本）
+- **最終更新 (UTC)**: `2026-12-21T23:36:24.356519+00:00`
+- **進捗**: 完了 **15** / ブロック **0** / 処理中 **0** / 残り **37**（全 **52** 本）
 
 | # | Video ID | カテゴリ | タイトル | 状態 | 試行 | プリセット / 備考 | Commit |
 |---:|---|---|---|---|---:|---|---|
@@ -16,12 +16,12 @@
 | 7 | `fcq6QKep_g4` | 技術 | Blender3D クロスシミュレーション活用 -2 | **done** | 2 | cloth_sim_cable_physics | `976a25b` |
 | 8 | `khG0mXiOUuE` | 技術 | Blender3Dのパーティクルシステムで表現する鳥の群れ | **done** | 2 | flock_of_birds_boids_particles | `8a5ff30` |
 | 9 | `JoJH_Y2kHSw` | 技術 | Blender3D リギングテクニック：ドライバー活用 | **done** | 1 | mechanical_bone_drivers | `a6082a5` |
-| 10 | `s73bUXjtLOY` | 技術 | Blender3Dラティスで曲げるコツ | **done** | 1 | lattice_deformation_workflow | `` |
-| 11 | `PTb6kZVbrCs` | 技術 | Blender3dでスライム質感の表現〜ショトリアル-1 | **pending** | 0 |  | `` |
-| 12 | `p33yTzRjKU4` | シーン | Blender3dで札幌の「狸小路商店街」を作って見ました。 | **pending** | 0 |  | `` |
-| 13 | `oklJRV037Mg` | シーン | Blender 3Dでリアルなソウル鍾路をつくる | **pending** | 0 |  | `` |
-| 14 | `7xZjvj5TWOk` | シーン | Blender3Dで森の中のキノコの木の家を作って見ました。 | **pending** | 0 |  | `` |
-| 15 | `INxtNPfezXA` | シーン | Blender3dで千と千尋の神隠しのトンネルを再現 | **pending** | 0 |  | `` |
+| 10 | `s73bUXjtLOY` | 技術 | Blender3Dラティスで曲げるコツ | **done** | 1 | lattice_deformation_workflow | `30a1896` |
+| 11 | `PTb6kZVbrCs` | 技術 | Blender3dでスライム質感の表現〜ショトリアル-1 | **done** | 3 | slime_soft_body_simulation | `b252975` |
+| 12 | `p33yTzRjKU4` | シーン | Blender3dで札幌の「狸小路商店街」を作って見ました。 | **done** | 1 | procedural_arcade_street | `a4fc568` |
+| 13 | `oklJRV037Mg` | シーン | Blender 3Dでリアルなソウル鍾路をつくる | **done** | 1 | procedural_urban_alley | `5b0f31b` |
+| 14 | `7xZjvj5TWOk` | シーン | Blender3Dで森の中のキノコの木の家を作って見ました。 | **done** | 1 | fungus_tree_house_procedural | `7370152` |
+| 15 | `INxtNPfezXA` | シーン | Blender3dで千と千尋の神隠しのトンネルを再現 | **done** | 1 | arch_and_nature_scenography | `` |
 | 16 | `fof2s1svOyM` | シーン | Blender3dでスポンジボブのカニカーニを作ってみました。 | **pending** | 0 |  | `` |
 | 17 | `5jr4a3aeHYM` | シーン | Blender3dで90年代レトロフューチャーなテレタビーズを作って見ました。 | **pending** | 0 |  | `` |
 | 18 | `kbzof7tIRfU` | 追加発見 | 一人で東京・台東区を丸ごと3D化してみた -１ | **pending** | 0 |  | `` |
