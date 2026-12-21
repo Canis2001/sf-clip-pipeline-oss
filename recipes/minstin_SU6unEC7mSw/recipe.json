@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "videoId": "SU6unEC7mSw",
+  "url": "https://www.youtube.com/shorts/SU6unEC7mSw",
+  "title": "BlenderとAIでアイデアを映像化する方法 #tripo3D #comfyui",
+  "category": "AIx3D",
+  "technique_slug": "ai_assisted_proxy_workflow",
+  "techniques": [
+    "Proxy Animation",
+    "Color Masking",
+    "AI Video Synthesis",
+    "Workbench Rendering"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev"
+  ],
+  "original_subject_plan": "砂漠を走るオリジナルのスチームパンク風ロボットと、その背に乗る探検家。特定の版権を避け、汎用的な歯車や革の質感を強調したデザイン。背景は3色のカラーマスク（空、地面、遠景）で構成。",
+  "ip_safety_note": "カウボーイやサメといった既存の組み合わせを避け、独自のスチームパンク・メカと汎用キャラクターに変更。AI生成時のプロンプトから特定作品名を排除し、技術的な『カラーマスクによる領域指定』のみを再現。",
+  "preset_path": "scripts/blender_presets/ai_assisted_proxy_workflow.py",
+  "reproduce_script": "pipelines/minstin_repro/SU6unEC7mSw/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/SU6unEC7mSw/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 1,
+    "elapsed_seconds": 10.01
+  },
+  "promoted_at_utc": "2026-12-21T16:32:02.582909+00:00"
+}

@@ -1,0 +1,76 @@
+{
+  "videoId": "SU6unEC7mSw",
+  "title": "BlenderとAIでアイデアを映像化する方法 #tripo3D #comfyui",
+  "technique_slug": "ai_assisted_proxy_workflow",
+  "category": "AIx3D",
+  "summary_ja": "3Dモデルをプロキシとして使用し、AIでディテールを補完するハイブリッドワークフロー。Blenderで低負荷なアニメーションとカラーマスクを作成し、AIで一貫性のある高品質な映像へ変換します。レンダリング時間を大幅に短縮しつつ、構図と動きを完全に制御する手法です。",
+  "techniques": [
+    "Proxy Animation",
+    "Color Masking",
+    "AI Video Synthesis",
+    "Workbench Rendering"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Decimate (for proxy optimization)",
+      "Armature"
+    ],
+    "shaders_nodes": [
+      "Emission (for RGB masking)",
+      "Vertex Color"
+    ],
+    "simulation_or_rig": [
+      "Rigify for character movement",
+      "Parenting constraints"
+    ],
+    "lighting_and_world": "Flat lighting with Workbench for fast export",
+    "camera_motion": "Static or simple tracking to maintain AI consistency",
+    "animation": "Keyframed character and vehicle interaction"
+  },
+  "external_tools_detected": [
+    "Tripo3D",
+    "ComfyUI"
+  ],
+  "local_adapters_needed": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev"
+  ],
+  "original_subject_plan": "砂漠を走るオリジナルのスチームパンク風ロボットと、その背に乗る探検家。特定の版権を避け、汎用的な歯車や革の質感を強調したデザイン。背景は3色のカラーマスク（空、地面、遠景）で構成。",
+  "ip_safety_note": "カウボーイやサメといった既存の組み合わせを避け、独自のスチームパンク・メカと汎用キャラクターに変更。AI生成時のプロンプトから特定作品名を排除し、技術的な『カラーマスクによる領域指定』のみを再現。",
+  "color_palette": {
+    "background_bottom": [
+      0.45,
+      0.35,
+      0.2
+    ],
+    "background_top": [
+      0.1,
+      0.5,
+      0.8
+    ],
+    "accent": [
+      1.0,
+      0.0,
+      0.0
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "local_procedural_meshでロボットと人物の簡易モデルを生成しリグを適用",
+    "Blender上でアニメーションを作成し、背景をRGBの3色で塗り分ける",
+    "Workbenchエンジンでカラーマスク付きの連番画像を高速書き出し",
+    "local_compositor_lookdevでAIフィルタをシミュレートし、ディテールを合成"
+  ],
+  "url": "https://www.youtube.com/shorts/SU6unEC7mSw",
+  "research_model": "gemini-3-flash-preview",
+  "research_timestamp_utc": "2026-12-21T16:31:43.395031+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}
