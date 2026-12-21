@@ -1,0 +1,28 @@
+{
+  "passed": false,
+  "verified_at_utc": "2026-12-21T16:26:52.515129+00:00",
+  "blender_exit_code": 1,
+  "has_traceback": true,
+  "probe": {
+    "ok": false,
+    "error": "mp4 missing"
+  },
+  "frame_metrics": [],
+  "checks": {
+    "blender_exit_zero": false,
+    "no_python_traceback": false,
+    "mp4_exists": false,
+    "ffprobe_ok": false,
+    "resolution_1080x1920": false,
+    "duration_positive": false,
+    "no_black_or_flat_frames": false,
+    "contact_sheet_ok": true
+  },
+  "mp4_path": "C:\\Users\\Z4-U9\\Shared\\minstin_shorts_campaign\\renders\\rVRQ7tnpFYU\\repro_9x16.mp4",
+  "contact_sheet_path": "C:\\Users\\Z4-U9\\Shared\\minstin_shorts_campaign\\repo\\pipelines\\minstin_repro\\rVRQ7tnpFYU\\02_reproduction\\contact_sheet.png",
+  "error_excerpt": "Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 02:50:58)\n\nBlender quit\n\nTraceback (most recent call last):\n  File \"C:\\Users\\Z4-U9\\Shared\\minstin_shorts_campaign\\repo\\pipelines\\minstin_repro\\rVRQ7tnpFYU\\02_reproduction\\reproduce.py\", line 67, in <module>\n    main()\n    ~~~~^^\n  File \"C:\\Users\\Z4-U9\\Shared\\minstin_shorts_campaign\\repo\\pipelines\\minstin_repro\\rVRQ7tnpFYU\\02_reproduction\\reproduce.py\", line 39, in main\n    preset.build_preset(scene)\n    ~~~~~~~~~~~~~~~~~~~^^^^^^^\n  File \"C:\\Users\\Z4-U9\\Shared\\minstin_shorts_campaign\\repo\\scripts\\blender_presets\\rough_to_refined_ai_workflow.py\", line 98, in build_preset\n    for fcurve in obj.animation_data.action.fcurves:\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAttributeError: 'Action' object has no attribute 'fcurves'\n\nError: script failed, file: 'C:\\Users\\Z4-U9\\Shared\\minstin_shorts_campaign\\repo\\pipelines\\minstin_repro\\rVRQ7tnpFYU\\02_reproduction\\reproduce.py', exiting.\n",
+  "attempt": 3,
+  "elapsed_seconds": 1.8,
+  "code_model": "gemini-3-flash-preview",
+  "technique_slug": "rough_to_refined_ai_workflow"
+}

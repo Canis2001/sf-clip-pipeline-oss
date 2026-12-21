@@ -1,0 +1,77 @@
+{
+  "videoId": "rVRQ7tnpFYU",
+  "title": "生成AIで作る 3Dモデル制作のコツ",
+  "technique_slug": "rough_to_refined_ai_workflow",
+  "category": "AIx3D | technique",
+  "summary_ja": "Blenderで作成したラフな形状をAI画像生成のガイドにし、その画像を元に再度3D化するハイブリッドワークフロー。意図したシルエットを維持しつつ、AIで複雑なディテールを補完する。最終的にリメッシュで構造を最適化する手法。",
+  "techniques": [
+    "Image-to-3D",
+    "Rough Sketching",
+    "AI Guided Modeling",
+    "Remeshing"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Remesh (Voxel/Sharp)",
+      "Decimate",
+      "Weighted Normal"
+    ],
+    "shaders_nodes": [
+      "Principled BSDF",
+      "Texture Coordinate (Generated)",
+      "Bump Node"
+    ],
+    "simulation_or_rig": [
+      "None (Static Mesh focus)"
+    ],
+    "lighting_and_world": "Three-point lighting with high-contrast HDRI for detail emphasis.",
+    "camera_motion": "Turntable rotation (360 degrees)",
+    "animation": "Constant interpolation rotation on Z-axis"
+  },
+  "external_tools_detected": [
+    "Nanobana (AI Image Gen)",
+    "Varco 3D (Image-to-3D)"
+  ],
+  "local_adapters_needed": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev"
+  ],
+  "original_subject_plan": "架空の産業用ドローンパーツ、またはスチームパンク風の機械心臓。既存の版権メカを避け、独自のパイプ配置とボルト穴を持つ抽象的なハードサーフェスモデル。",
+  "ip_safety_note": "特定の作品（ガンダム、スターウォーズ等）のパーツ形状を模倣せず、汎用的な工業部品の集合体として設計。AI生成プロセスをBlender内のコンポジターとプロシージャルテクスチャで代替再現する。",
+  "color_palette": {
+    "background_bottom": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "background_top": [
+      0.15,
+      0.15,
+      0.15
+    ],
+    "accent": [
+      1.0,
+      0.4,
+      0.0
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "Blenderでプリミティブ結合によるラフなメカ形状を作成",
+    "local_compositor_lookdevでエッジ抽出と陰影を強調し画像出力",
+    "local_procedural_meshを用いて出力画像を深度マップとしてディテール投影",
+    "Remeshモディファイアでメッシュを統合し、ベイクして完成"
+  ],
+  "url": "https://www.youtube.com/shorts/rVRQ7tnpFYU",
+  "research_model": "gemini-3-flash-preview",
+  "research_timestamp_utc": "2026-12-21T16:26:04.220323+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}
