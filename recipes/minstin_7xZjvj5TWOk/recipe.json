@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "videoId": "7xZjvj5TWOk",
+  "url": "https://www.youtube.com/shorts/7xZjvj5TWOk",
+  "title": "Blender3Dで森の中のキノコの木の家を作って見ました。",
+  "category": "scene",
+  "technique_slug": "fungus_tree_house_procedural",
+  "techniques": [
+    "procedural_modeling",
+    "mesh_deform",
+    "cloth_simulation",
+    "arch_window_modeling"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_blender_cloth",
+    "local_compositor_lookdev"
+  ],
+  "original_subject_plan": "既存のゲームやアニメ作品の意匠を完全に排除し、完全オリジナルの『クリスタルの生えたジオード（晶洞）の家』を制作する。幾何学的な岩肌と鉱物の結晶ドームに、独自のアーチ窓や布の庇、流木風の階段を組み合わせることで、著作権をクリアしつつ同等のファンタジー建築・環境モデリング技術を再現する。",
+  "ip_safety_note": "特定タイトルのキノコキャラクターや固有のUI・世界観アセットは一切使用せず、自然物をモチーフにした建築デザインの構造とモデリング手法のみを抽出して再構築します。",
+  "preset_path": "scripts/blender_presets/fungus_tree_house_procedural.py",
+  "reproduce_script": "pipelines/minstin_repro/7xZjvj5TWOk/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/7xZjvj5TWOk/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 1,
+    "elapsed_seconds": 10.8
+  },
+  "promoted_at_utc": "2026-12-21T23:35:26.381396+00:00"
+}

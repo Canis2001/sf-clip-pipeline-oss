@@ -1,0 +1,59 @@
+{
+  "passed": true,
+  "verified_at_utc": "2026-12-21T23:35:26.378979+00:00",
+  "blender_exit_code": 0,
+  "has_traceback": false,
+  "probe": {
+    "ok": true,
+    "codec": "h264",
+    "width": 1080,
+    "height": 1920,
+    "duration": 2.0,
+    "nb_frames": 48,
+    "r_frame_rate": "24/1",
+    "bytes": 1252442
+  },
+  "frame_metrics": [
+    {
+      "frame": "repro_01.jpg",
+      "mean_luma": 155.19,
+      "std_luma": 44.51,
+      "ok": true
+    },
+    {
+      "frame": "repro_02.jpg",
+      "mean_luma": 151.78,
+      "std_luma": 46.35,
+      "ok": true
+    },
+    {
+      "frame": "repro_03.jpg",
+      "mean_luma": 156.69,
+      "std_luma": 53.16,
+      "ok": true
+    },
+    {
+      "frame": "repro_04.jpg",
+      "mean_luma": 165.14,
+      "std_luma": 57.94,
+      "ok": true
+    }
+  ],
+  "checks": {
+    "blender_exit_zero": true,
+    "no_python_traceback": true,
+    "mp4_exists": true,
+    "ffprobe_ok": true,
+    "resolution_1080x1920": true,
+    "duration_positive": true,
+    "no_black_or_flat_frames": true,
+    "contact_sheet_ok": true
+  },
+  "mp4_path": "C:\\Users\\Z4-U9\\Shared\\minstin_shorts_campaign\\renders\\7xZjvj5TWOk\\repro_9x16.mp4",
+  "contact_sheet_path": "C:\\Users\\Z4-U9\\Shared\\minstin_shorts_campaign\\repo\\pipelines\\minstin_repro\\7xZjvj5TWOk\\02_reproduction\\contact_sheet.png",
+  "error_excerpt": "",
+  "attempt": 1,
+  "elapsed_seconds": 10.8,
+  "code_model": "gemini-2.5-flash",
+  "technique_slug": "fungus_tree_house_procedural"
+}
