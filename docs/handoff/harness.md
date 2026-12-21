@@ -28,7 +28,7 @@
    - アップロードに時間切れを付けました。
    - WSL はログインシェル(`bash -l`)で動かします。
    - セッション一覧の読み取りは CLI 0.8 の行形式(`[name] host | Hardware: ...`)に対応しました。
-5. AI 拡大を PC の GPU で動かせるようにしました。設定は `upscale_python`(環境変数 `SFCP_UPSCALE_PYTHON`)で、`C:\Users\Public\cgi_recon\.venv_up`(torch 2.11 cu128 + spandrel)を使います。Real-ESRGAN x2 の6本で226秒です。
+5. AI 拡大を PC の GPU で動かせるようにしました。設定は `upscale_python`(環境変数 `SFCP_UPSCALE_PYTHON`)で、`%PUBLIC%\cgi_recon\.venv_up`(torch 2.11 cu128 + spandrel)を使います。Real-ESRGAN x2 の6本で226秒です。
 6. Windows の ffmpeg で文字焼き込みが落ちる件を直しました(`harness/video.py` でフォントを明示)。
 
 ## 作りかけ(未完)

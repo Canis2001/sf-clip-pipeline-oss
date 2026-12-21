@@ -28,6 +28,7 @@ V2_TOOL_NAMES = {
     "style_bible_read", "style_bible_append", "critic_review_record",
     "slots_status", "job_submit_async", "job_poll",
     "openclaw_next_task", "openclaw_heartbeat", "openclaw_deliver", "openclaw_report_blocker",
+    "director_brief_start",
 }
 
 
@@ -438,6 +439,74 @@ class AsyncJobsSafeModeAndNullClaw(unittest.TestCase):
         self.assertEqual(merged["models"]["providers"]["x"]["api_key"], "keep-me")
         self.assertEqual(merged["mcp_servers"]["sfcp"]["env"]["SFCP_SAFE_MODE"], "1")
         self.assertTrue(os.path.exists(cfg_path + ".bak"))
+
+    def test_director_brief_start_with_runs_dir_and_safe_mode(self):
+        runs_root = tempfile.mkdtemp(prefix="sfcp_runs_")
+        prev_runs = os.environ.get("SFCP_RUNS_DIR")
+        prev_sm = os.environ.get("SFCP_SAFE_MODE")
+        prev_rt = os.environ.get("SFCP_ALLOWED_ROOTS")
+        os.environ["SFCP_RUNS_DIR"] = runs_root
+        os.environ["SFCP_SAFE_MODE"] = "1"
+        os.environ["SFCP_ALLOWED_ROOTS"] = runs_root
+        try:
+            err, res = _call_tool("director_brief_start", {
+                "run": "demo_brief_01",
+                "prompt": "惑星上空で2隻の宇宙艦がすれ違う15秒のアニメ調クリップ",
+                "title": "Orbit Pass",
+                "style": "anime",
+                "fps": 24,
+                "res": "1280x544",
+                "duration_s": 15,
+            })
+            self.assertFalse(err, res)
+            run_dir = os.path.join(runs_root, "demo_brief_01")
+            self.assertEqual(os.path.realpath(res["run"]), os.path.realpath(run_dir))
+            self.assertTrue(os.path.exists(res["brief_path"]))
+            self.assertTrue(os.path.exists(res["style_bible_path"]))
+            self.assertTrue(os.path.exists(res["orchestrator_state_path"]))
+            self.assertEqual(res["stage"], "G0_idea")
+            with open(res["brief_path"], encoding="utf-8") as f:
+                brief_txt = f.read()
+            self.assertIn("Orbit Pass", brief_txt)
+            self.assertIn("1280x544", brief_txt)
+            self.assertIn("duration_s: 15", brief_txt)
+            self.assertGreaterEqual(len(res["next_steps"]), 3)
+            # Traversal outside SFCP_RUNS_DIR must be blocked by SAFE_MODE
+            err2, msg2 = _call_tool("director_brief_start", {"run": "../escape_attempt", "prompt": "nope"})
+            self.assertTrue(err2)
+            self.assertIn("SAFE_MODE", msg2)
+        finally:
+            for k, v in (("SFCP_RUNS_DIR", prev_runs), ("SFCP_SAFE_MODE", prev_sm), ("SFCP_ALLOWED_ROOTS", prev_rt)):
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+
+    def test_openclaw_setup_builders_zero_secrets(self):
+        from harness import openclaw_setup
+        argv = openclaw_setup.build_mcp_add_argv(
+            name="sfcp",
+            python_exe=sys.executable,
+            repo="D:\\work\\sfcp",
+            runs_dir="D:\\work\\runs",
+            home_dir="D:\\work\\home",
+            safe_mode=True,
+            openclaw_exe="openclaw",
+        )
+        self.assertEqual(argv[:4], ["openclaw", "mcp", "add", "sfcp"])
+        self.assertIn("SFCP_SAFE_MODE=1", argv)
+        self.assertIn("SFCP_RUNS_DIR=D:\\work\\runs", argv)
+        self.assertIn("SFCP_HOME=D:\\work\\home", argv)
+        joined = " ".join(argv).lower()
+        self.assertNotIn("api_key", joined)
+        self.assertNotIn("token=", joined)
+
+        sargv = openclaw_setup.build_skill_install_argv(repo="D:\\work\\sfcp", openclaw_exe="openclaw")
+        self.assertEqual(sargv[:3], ["openclaw", "skills", "install"])
+        self.assertIn("sf-clip-director", sargv)
+        dry = openclaw_setup.run_openclaw_setup(write=False, python_exe=sys.executable, runs_dir="D:\\work\\runs")
+        self.assertEqual(dry["mode"], "dry_run")
+        self.assertEqual(len(dry["commands"]), 2)
 
 
 if __name__ == "__main__":

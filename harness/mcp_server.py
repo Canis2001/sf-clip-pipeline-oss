@@ -166,6 +166,10 @@ TOOLS = [
      {"run": {"type": "string"}, "task_id": {"type": "string"}, "worker_id": {"type": "string"},
       "reason": {"type": "string"}, "error": {"type": "string"}, "max_same_error": {"type": "integer"},
       "evidence": {"type": "array", "items": {"type": "string"}}, "escalate": {"type": "boolean"}}),
+    ("director_brief_start", "Start a new clip run from a user production brief (Japanese or English): writes brief.yaml, style_bible.md, orchestrator_state.json at G0_idea, and initial explore candidates.",
+     {"run": {"type": "string"}, "prompt": {"type": "string"}, "title": {"type": "string"},
+      "style": {"type": "string"}, "fps": {"type": "integer"}, "res": {"type": "string"},
+      "duration_s": {"type": "number"}, "answers": {"type": "object"}}),
 ]
 
 VIEWER_URI = "ui://sfcp/viewer.html"
@@ -207,6 +211,7 @@ REQUIRED = {
     "openclaw_heartbeat": ["run", "task_id", "worker_id"],
     "openclaw_deliver": ["run", "task_id", "worker_id", "summary"],
     "openclaw_report_blocker": ["run", "task_id", "worker_id", "reason"],
+    "director_brief_start": ["run", "prompt"],
     # production board & compare (feat/fleet)
     "compare": ["run"],
     "plan_show": ["run"], "task_claim": ["run", "agent"], "task_heartbeat": ["run", "task", "agent"],
@@ -243,11 +248,26 @@ def _safe_mode_enabled():
     return False
 
 
+def _resolve_run_dir(run):
+    """Resolve relative run names against SFCP_RUNS_DIR when configured."""
+    if not isinstance(run, str) or not run.strip():
+        return run
+    if os.path.isabs(run):
+        return run
+    base = os.environ.get("SFCP_RUNS_DIR", "").strip()
+    if base:
+        return os.path.join(base, run)
+    return run
+
+
 def _allowed_roots():
     env_roots = os.environ.get("SFCP_ALLOWED_ROOTS", "").strip()
     if env_roots:
         return [os.path.realpath(r) for r in env_roots.split(os.pathsep) if r.strip()]
     roots = [REPO, os.getcwd()]
+    runs_base = os.environ.get("SFCP_RUNS_DIR", "").strip()
+    if runs_base:
+        roots.append(runs_base)
     try:
         from . import grants
         roots.append(grants.home())
@@ -277,9 +297,11 @@ def _validate_args(name, args):
     if not isinstance(args, dict):
         raise ValueError("arguments must be an object")
     req = REQUIRED.get(name, [])
-    missing = [k for k in req if args.get(k) is None or (isinstance(args.get(k), str) and not args[k].strip() and k in ("run", "job_id", "task_id", "worker_id", "gate", "caller_type", "locked_by"))]
+    missing = [k for k in req if args.get(k) is None or (isinstance(args.get(k), str) and not args[k].strip() and k in ("run", "prompt", "job_id", "task_id", "worker_id", "gate", "caller_type", "locked_by"))]
     if missing:
         raise ValueError(f"missing required arguments for {name}: {', '.join(missing)}")
+    if isinstance(args.get("run"), str) and args["run"].strip():
+        args["run"] = _resolve_run_dir(args["run"])
     for k in _PATH_ARG_KEYS:
         if k in args and args[k]:
             _check_safe_path(args[k], label=k)
@@ -949,6 +971,101 @@ def _openclaw_report_blocker(a, tools, h):
     }
 
 
+def _yaml_quote(value):
+    s = str(value).replace("\\", "\\\\").replace('"', '\\"').replace("\r", " ").replace("\n", "\\n")
+    return f'"{s}"'
+
+
+def _director_brief_start(a, tools, h):
+    run_dir = _resolve_run_dir(a["run"])
+    _check_safe_path(run_dir, label="run")
+    os.makedirs(run_dir, exist_ok=True)
+    prompt = _sanitize_text(a["prompt"]).strip()
+    title = _sanitize_text(a.get("title") or os.path.basename(os.path.abspath(run_dir)) or "untitled_clip").strip()
+    style = _sanitize_text(a.get("style") or "anime").strip()
+    fps = int(a.get("fps") or 24)
+    res = _sanitize_text(a.get("res") or "1280x544").strip()
+    duration_s = float(a.get("duration_s") if a.get("duration_s") is not None else 15.0)
+    created_at = _now_iso()
+
+    brief_path = os.path.join(run_dir, "brief.yaml")
+    brief_lines = [
+        f"title: {_yaml_quote(title)}",
+        f"prompt: {_yaml_quote(prompt)}",
+        f"style: {_yaml_quote(style)}",
+        f"fps: {fps}",
+        f"res: {_yaml_quote(res)}",
+        f"duration_s: {duration_s:g}",
+        f"created_at: {_yaml_quote(created_at)}",
+    ]
+    tmp_brief = brief_path + ".tmp"
+    with open(tmp_brief, "w", encoding="utf-8") as f:
+        f.write("\n".join(brief_lines) + "\n")
+    os.replace(tmp_brief, brief_path)
+
+    from . import explore, feedback
+    taste_summary = ""
+    try:
+        taste_summary = feedback.director_brief() or ""
+    except Exception:
+        taste_summary = ""
+
+    style_bible_path = _style_bible_path(run_dir)
+    if not os.path.exists(style_bible_path):
+        sb_lines = [
+            f"# Style Bible: {title}",
+            "",
+            "## Production Brief",
+            f"- Created: {created_at}",
+            f"- Style: {style}",
+            f"- Format: {res} @ {fps} fps ({duration_s:g}s)",
+            f"- Prompt: {prompt}",
+            "",
+            "## Mandatory Rules",
+            "- Coordinate convention: right-handed meters, `+Z` up, `+Y` bow.",
+            "- Original designs only: no existing franchise names, logos, or copied ship silhouettes.",
+            "- Human-only approval gates: `G0_idea`, `G1_motion`, `G2_look`, `G3_plan`, `G4_delivery`.",
+            "- Never store API keys, tokens, or personal information in run artifacts.",
+        ]
+        if taste_summary.strip():
+            sb_lines.extend(["", "## Taste Brief", _sanitize_text(taste_summary.strip())])
+        sb_lines.extend(["", "## Decisions Log", ""])
+        tmp_sb = style_bible_path + ".tmp"
+        with open(tmp_sb, "w", encoding="utf-8") as f:
+            f.write("\n".join(sb_lines))
+        os.replace(tmp_sb, style_bible_path)
+
+    orch, sp, state = _load_orch_state(run_dir, init_if_missing=True)
+    if state.get("stage") is None:
+        state["stage"] = "G0_idea"
+        orch.save_state(sp, state)
+
+    explore_out = None
+    explore_warning = None
+    try:
+        explore_out = explore.start(run_dir, prompt, a.get("answers") or {})
+    except Exception as e:
+        explore_warning = f"{type(e).__name__}: {_sanitize_text(e)}"
+
+    return {
+        "run": run_dir,
+        "brief_path": brief_path,
+        "style_bible_path": style_bible_path,
+        "orchestrator_state_path": sp,
+        "stage": state.get("stage", "G0_idea"),
+        "gates": {k: v["status"] for k, v in (state.get("gates") or {}).items()},
+        "taste": _sanitize_text(taste_summary),
+        "explore": explore_out,
+        "explore_warning": explore_warning,
+        "next_steps": [
+            "Show initial explore candidates or storyboard (`storyboard`) to the human user.",
+            "Wait for human GO on G0_idea before locking via orchestrator_gate_lock(caller_type='human-via-assistant', quote=<user words>).",
+            "Append human preferences via style_bible_append, then build/validate shots_v2 (`scene_table_validate`, `camera_trajectory`, `prerender_check`).",
+            "Check `slots_status`, submit heavy renders via `job_submit_async` + `job_poll`, and finish tasks with `openclaw_deliver` / `openclaw_report_blocker`.",
+        ],
+    }
+
+
 LOOP = {
     # v1
     "video_study": _video_study, "video_frames": _video_frames, "video_track": _video_track,
@@ -972,6 +1089,7 @@ LOOP = {
     "openclaw_heartbeat": _openclaw_heartbeat,
     "openclaw_deliver": _openclaw_deliver,
     "openclaw_report_blocker": _openclaw_report_blocker,
+    "director_brief_start": _director_brief_start,
 }
 IMAGE_LIMIT = 4 * 1024 * 1024
 
@@ -989,6 +1107,7 @@ def content(out):
 
 
 def call(name, a, cfg_path=None):
+    a = dict(a or {})
     _validate_args(name, a)
     tools, h = load_config(cfg_path)
     from . import explore, feedback, workspace

@@ -64,4 +64,10 @@ SF クリップ制作（艦隊戦完コピ・ベンチ & ハーネス v2）の A
 2. **実録 Foley 効果音への差し替え**: 現在の `audio.py` は合成低周波ミックス。制作規約どおり実録の爆発・金属軋み・エンジン音素材へ置き換える。
 3. **本番解像度 `1920x816` レンダー**: 現状は `1280x544` プレビュー。Colab GPU 確保後に `1920x816` で最終書き出しを行う。
 4. **非公開リポジトリ側の PR 統合**: 元リポジトリ側の未マージ PR（PR15 等）の整理・マージ。
-5. **個別カットの微調整（必要時）**: 上記 `c7` 暗赤リング（P2）、`c12` 寄りすぎ / `c8` ハイライト（P3）、および `copy_8JKikIU1wto` の mp4 結合・`cut05_explosion` v3 描画など既存バックログ（`docs/HANDOFF_ANTIGRAVITY.md` 参照）。
+5. **個別カットの微調整（必要時）**: 上記 `c7` 暗赤リング（P2）、`c12` 寄りすぎ / `c8` ハイライト（P3）、および `cut05_explosion` v3 描画など既存バックログ（`docs/HANDOFF_ANTIGRAVITY.md` 参照）。`copy_8JKikIU1wto` のローカル `copy_full.mp4` 結合は 2026-12-21 に実施済み（参考関連のため非公開・ローカル専用）。
+
+## 4. 2026-12-21 Antigravity 追補（OpenClaw 作品指示・CI 修正・個人情報監査）
+- **OpenClaw 作品指示対応**: `harness/mcp_server.py` に `director_brief_start` ツール（全 50 ツール）と `SFCP_RUNS_DIR` 解決を追加。`harness/openclaw_setup.py` + `python -m harness openclaw` CLI を新設し、Windows では別 OS アカウントから起動できる Blender 同梱 Python を自動選択。`plugin/skills/sf-clip-director/SKILL.md`・`README.md`・`README.ja.md`・`docs/OPENCLAW_AUTONOMY.ja.md`・`docs/MCP_DESIGN.ja.md` を更新。
+- **CI 修正**: `tests/test_harness_v2.py` の `pytest` 依存・個人名ダミー文字列・固定 `D:\ai_tmp` パスを除去し `unittest.TestCase` + リポジトリ相対パスへ移行。
+- **パス・個人情報除去**: ドキュメント 4 件の固定 Public パス表記を `%PUBLIC%\cgi_recon` へ置換し、`wip/turret_closeup/turret.blend` と `wip/turret_closeup/asset/turret_yellow_asset.blend` の埋め込み絶対ユーザーパスを Blender 5.3 ヘッドレス保存で除去（`git grep` 0 件）。
+- **ローカル設定・版**: `pyproject.toml` を `0.2.0` に更新。

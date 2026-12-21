@@ -18,7 +18,7 @@
 新設モジュールが一時的に未配置またはインポート不可な環境でも、MCP サーバー全体の起動や既存 25 ツールの呼び出しは壊れず、該当 v2 ツール呼び出し時のみ構造化されたエラーメッセージ（`Unavailable` / `ImportError`）を返す。
 
 ### 1.2 MCP タイムアウト防止（非同期 `job_id` モデル）
-`C:\Users\Public\cgi_recon\openclaw_hero_reply.txt` では Cycles レンダリング完了を同期的に待ち続けて応答が途切れる問題が発生した。これを防ぐため、v2 では以下の二層構造を徹底する。
+`%PUBLIC%\cgi_recon\openclaw_hero_reply.txt` では Cycles レンダリング完了を同期的に待ち続けて応答が途切れる問題が発生した。これを防ぐため、v2 では以下の二層構造を徹底する。
 
 1. **短時間同期ツール**（目安 < 数秒）: スキーマ検証、軌道生成、状態取得、`style_bible` 読み書き、タスククレーム/ハートビート/納品/ブロッカー登録、批評結果保存。
 2. **長時間非同期ジョブ**（Blender レンダー、Mantaflow ベイク、Colab 実行、アップスケール）:
@@ -102,6 +102,7 @@ AI エージェント（`openclaw`, `director`, `critic`, `worker`, `agent` 等�
 | `openclaw_heartbeat` | `run`, `task_id`, `worker_id` | 実行中タスクのリースを延長し、任意メモを記録。任意引数: `lease_s`, `note` | `harness.orchestrator.heartbeat_task` |
 | `openclaw_deliver` | `run`, `task_id`, `worker_id`, `summary` | 渡された `artifacts` およびタスクが宣言した `outputs`（`run` 相対解決）の存在を確認して納品完了を記録（`slot_release_fn` でスロット解放）し、構造化 `<run>/deliveries/<task_id>/REPORT.md` を書き出す。任意引数: `artifacts`, `backup_blend`, `checks_result`, `actual_seconds`, `note` | `harness.orchestrator.complete_task` + `REPORT.md` 生成 |
 | `openclaw_report_blocker` | `run`, `task_id`, `worker_id`, `reason` | エラー失敗（`error` 指定時は `fail_task` で同一正規化署名 2 回目にサーキットブレーカ作動 → `needs_person` + `HALTED`）または直接ブロッカー（`escalate=true` または `error` 省略時は `report_blocker`）を記録し、`<run>/BLOCKERS.md` へ構造化追記。任意引数: `error`, `max_same_error`, `evidence`, `escalate` | `harness.orchestrator.fail_task` / `report_blocker` + `BLOCKERS.md` 追記 |
+| `director_brief_start` | `run`, `prompt` | ユーザーの作品指示（日本語/英語）から新規ランを開始し、`brief.yaml`・`style_bible.md`・`orchestrator_state.json`（`G0_idea`）・初期モック候補（`explore.start`）を生成する。相対 `run` 名は `SFCP_RUNS_DIR` 環境変数で解決。任意引数: `title`, `style`, `fps`, `res`, `duration_s`, `answers` | `harness.orchestrator` + `harness.explore` + `harness.feedback` |
 
 ### 3.6 グループ F: `.sfclip` / `.sfshot` UI ビューア & 既存互換 25 ツール（完全維持）
 

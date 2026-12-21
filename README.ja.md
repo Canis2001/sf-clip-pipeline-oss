@@ -9,7 +9,7 @@ AI監督（シェルを使えるエージェント。例：[OpenClaw](https://op
 クラウドGPU（[Google Colab](https://github.com/googlecolab/google-colab-cli)）が本番レンダリングとAI拡大を行う。
 AI生成は「静止画の背景を一度だけ」と「人物・見せ場の数秒」に絞る。
 
-> 状態：動く試作（2隻の追撃シーン14秒を最後まで通した段階）。仕様は今後変わります。
+> 状態：動作する v0.2.0 プロトタイプ（Harness v2・Orchestrator・人間専用ゲート・レンダー前数値検査・P1〜P3批評ループ・PC GPUスロット調停・Colab pull/Drive転送・MCP v2 50ツール・OpenClaw登録CLI・艦隊戦v09デモ・v3.2 Geometry Nodes艦アセット同梱）。仕様は今後変わります。
 
 ## 原則
 
@@ -51,6 +51,26 @@ AI生成は「静止画の背景を一度だけ」と「人物・見せ場の数
 | 4 | エフェクト（損傷・煙・火花・ビーム・火球・手ぶれ・Glare）と絵柄（セル陰影＋輪郭線） | `step4_fx/effects.py`、`step4_fx/anime_look.py` | PC（EEVEE）か Colab GPU |
 | 5 | AIアップスケール | `step5_upscale/upscale.py` | Colab GPU |
 | 6 | 編集・色・AI動画の差し込み・書き出し | 無料の編集ソフト（例：[FilmCraft](https://github.com/storytold/filmcraft)） | PC |
+
+## OpenClaw 経由で作品指示する
+
+1コマンドで SFCP MCP v2 サーバー（`sfcp`、`director_brief_start` を含む全50ツール）と `sf-clip-director` スキルを OpenClaw に登録できます。API キーや個人情報は書き込まず、Windows では別OSユーザーで動く OpenClaw からも実行できるよう Blender 同梱 Python を自動選択します。
+
+```powershell
+# 実行内容の確認（dry run）
+python -m harness openclaw --runs-dir "<共有runsディレクトリ>" --home-dir "<共有.sfcpディレクトリ>"
+
+# 登録実行（OpenClaw Gateway 稼働中は --no-probe を付与）
+python -m harness openclaw --write --no-probe --runs-dir "<共有runsディレクトリ>" --home-dir "<共有.sfcpディレクトリ>"
+openclaw mcp reload
+openclaw mcp doctor
+```
+
+登録後、Discord やチャットから OpenClaw に日本語／英語で作品指示を送るだけです。
+
+> 「惑星上空で2隻の宇宙艦がすれ違う15秒のアニメ調クリップを作って。1280x544、24fps。」
+
+OpenClaw は `director_brief_start` を呼んで `brief.yaml`・`style_bible.md`・`orchestrator_state.json`（`G0_idea`）・初期モック候補を作成し、絵コンテを提示した上で人間専用ゲート（`G0_idea` → `G1_motion` → `G2_look` → `G3_plan` → `G4_delivery`）の GO を待って進めます。
 
 ## はじめかた
 

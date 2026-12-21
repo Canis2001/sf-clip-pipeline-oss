@@ -1,8 +1,10 @@
 # 公開内容の一覧 (2026-12-21 更新)
 
 ## 含めたもの
-- ハーネスと各工程のコード: `main` に `feat/fleet`(654dea1)、PR15(cc0e8db)、さらに検証済み **Harness v2 / Orchestrator / Colab Infra / OpenClaw 自律 / MCP v2**（`sfcp_pr15` からの 3 方向マージ）を統合。**pytest 204 件通過**。
-  - 追加・更新ドキュメント: `docs/{COLAB_INFRA,HARNESS_V2_DESIGN,ORCHESTRATOR_SPEC,MCP_DESIGN,OPENCLAW_AUTONOMY}.ja.md`、`docs/HANDOFF_CLAUDE.md`。
+- ハーネスと各工程のコード: `main` に `feat/fleet`(654dea1)、PR15(cc0e8db)、さらに検証済み **Harness v2 / Orchestrator / Colab Infra / OpenClaw 自律・作品指示 / MCP v2** を統合。
+  - 追加・更新ドキュメント: `README.md`, `README.ja.md`, `docs/{COLAB_INFRA,HARNESS_V2_DESIGN,ORCHESTRATOR_SPEC,MCP_DESIGN,OPENCLAW_AUTONOMY}.ja.md`、`docs/HANDOFF_CLAUDE.md`。
+  - 追加・更新ツール: `director_brief_start` MCP ツール（`SFCP_RUNS_DIR` 対応、全 50 ツール）、`harness/openclaw_setup.py` + `python -m harness openclaw` CLI（クロスユーザー Blender Python 自動選択・秘密情報書き込みなし）、`plugin/skills/sf-clip-director/SKILL.md`（作品指示セクション追記）。
+  - CI 修正: `tests/test_harness_v2.py` の `pytest` 依存と固定 `D:\ai_tmp` パスを除去し `unittest.TestCase` + リポジトリ相対パスへ移行。ドキュメントの固定 Public パス表記を `%PUBLIC%\...` へ置換し、`.blend` 2 件（`turret.blend`, `turret_yellow_asset.blend`）に埋め込まれていた絶対ユーザーパスを Blender 5.3 ヘッドレス保存で除去。
   - 追加スキーマ: `schemas/{shots_v2,review_p1_p3,orchestrator_state}.schema.json`。
   - 追加・更新ツール: `tools/{colab_cgi.sh,colab_pull_job.sh,colab_pull_test.py}`（LF 改行）。
   - プラグイン更新: `plugin/plugin.json`、`plugin/.claude-plugin/plugin.json`、`plugin/skills/sf-clip-director/SKILL.md`（v0.2.0）。

@@ -9,7 +9,7 @@ An AI *director* (any shell-capable agent, e.g. [OpenClaw](https://openclaw.ai/)
 Cloud GPUs ([Google Colab](https://github.com/googlecolab/google-colab-cli)) render and AI-upscale it.
 AI image/video generation is spent only where nothing else works: still backgrounds once, and people or a few hero seconds.
 
-> Status: early, working prototype (one 14-second two-ship chase scene made end to end). Interfaces will change.
+> Status: working v0.2.0 prototype — Harness v2 (Orchestrator, human-only gates, pre-render numeric checks, P1–P3 critic loop, PC GPU slots, Colab pull/Drive transfer), MCP v2 server (50 tools including `director_brief_start`), OpenClaw setup CLI, v09 fleet demo, and procedural v3.2 Geometry Nodes ship assets. Interfaces may still evolve.
 
 ## Core principles
 
@@ -87,6 +87,26 @@ On Linux/macOS run the stages directly, e.g. `blender -b -P stage1_motion/scene_
 Nothing is tied to one machine. Each setting is resolved as **environment variable → `sfcp.config.json` → auto-detect**:
 `SFCP_BLENDER`, `SFCP_PYTHON`, `SFCP_PYLIB`, `COLAB_CLI`, `COLAB_SESSION`, `COLAB_GPU`, `AISTUDIO_DRIVE_DIR`.
 See [`sfcp.config.example.json`](sfcp.config.example.json). `sfcp.config.json` is git-ignored; never commit keys or tokens.
+
+### Directing Clips via OpenClaw (作品指示)
+
+Register the Harness v2 MCP server (`sfcp`, 50 tools including `director_brief_start`) and the `sf-clip-director` skill into OpenClaw with one command (no secrets written; on Windows, automatically selects Blender's bundled Python so isolated companion OS accounts can run it):
+
+```powershell
+# Preview exact commands (dry run)
+python -m harness openclaw --runs-dir "C:\path\to\shared\runs" --home-dir "C:\path\to\shared\.sfcp"
+
+# Register MCP server and skill (add --no-probe if the OpenClaw Gateway is currently running)
+python -m harness openclaw --write --no-probe --runs-dir "C:\path\to\shared\runs" --home-dir "C:\path\to\shared\.sfcp"
+openclaw mcp reload
+openclaw mcp doctor
+```
+
+Then send a clip brief directly to OpenClaw in Japanese or English (for example via Discord or CLI):
+
+> 「惑星上空で2隻の宇宙艦がすれ違う15秒のアニメ調クリップを作って。1280x544、24fps。」
+
+OpenClaw calls `director_brief_start` to create `brief.yaml`, `style_bible.md`, `orchestrator_state.json` (at `G0_idea`), and initial `explore` mock candidates, shows the storyboard, and waits for your explicit GO at each human-only gate (`G0_idea` → `G1_motion` → `G2_look` → `G3_plan` → `G4_delivery`).
 
 ### Directing with an agent
 

@@ -52,6 +52,17 @@ def main(argv=None):
     ak.add_argument("text")
     nc = sub.add_parser("nullclaw", help="mount the harness into NullClaw (the agent runtime): print or --write the MCP entry")
     nc.add_argument("--write", action="store_true", help="merge into ~/.nullclaw/config.json (a .bak copy is kept)")
+    oc = sub.add_parser("openclaw", help="register the SFCP MCP v2 server and sf-clip-director skill into OpenClaw")
+    oc.add_argument("--write", action="store_true", help="execute openclaw mcp add and openclaw skills install")
+    oc.add_argument("--mcp-only", action="store_true", help="only register the MCP server")
+    oc.add_argument("--skill-only", action="store_true", help="only install the sf-clip-director skill")
+    oc.add_argument("--name", default="sfcp", help="MCP server name in OpenClaw config")
+    oc.add_argument("--python", dest="python_exe", default=None, help="explicit Python executable for MCP stdio server")
+    oc.add_argument("--runs-dir", default=None, help="shared writable runs directory (SFCP_RUNS_DIR)")
+    oc.add_argument("--home-dir", default=None, help="shared writable SFCP home directory (SFCP_HOME)")
+    oc.add_argument("--no-safe-mode", action="store_true", help="disable SFCP_SAFE_MODE=1 restriction")
+    oc.add_argument("--no-probe", action="store_true", help="pass --no-probe to openclaw mcp add")
+    oc.add_argument("--acknowledge-install-policy-warning", action="store_true", help="pass policy warning flag to openclaw skills install")
     v = sub.add_parser("validate", help="check clip.json")
     v.add_argument("run")
     d = sub.add_parser("decompose", help="B: clip.json -> scene_plan / jobs / comp_recipe")
@@ -197,6 +208,22 @@ def main(argv=None):
         else:
             print(_j.dumps({"mcp_servers": {"sfcp": mcp_entry()}}, indent=2))
         return 0
+    if a.cmd == "openclaw":
+        from .openclaw_setup import format_result, run_openclaw_setup
+        res = run_openclaw_setup(
+            write=a.write,
+            mcp_only=a.mcp_only,
+            skill_only=a.skill_only,
+            name=a.name,
+            python_exe=a.python_exe,
+            runs_dir=a.runs_dir,
+            home_dir=a.home_dir,
+            safe_mode=not a.no_safe_mode,
+            no_probe=a.no_probe,
+            acknowledge_policy_warning=a.acknowledge_install_policy_warning,
+        )
+        print(format_result(res))
+        return 0 if (not a.write or res.get("ok")) else 1
     if a.cmd == "mcp":
         from .mcp_server import serve
         serve(a.config)

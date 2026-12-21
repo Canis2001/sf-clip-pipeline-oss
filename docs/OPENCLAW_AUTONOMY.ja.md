@@ -1,14 +1,14 @@
 # OpenClaw 自律実行設計書（v2）
 
 - 対象: OpenClaw / NullClaw ディレクター・ワーカー運用（`harness/mcp_server.py`, `harness/nullclaw.py`, `plugin/skills/sf-clip-director/SKILL.md`）
-- 参照実例: `C:\Users\Public\cgi_recon\` の既存タスク・返信ログ
+- 参照実例: `%PUBLIC%\cgi_recon\` の既存タスク・返信ログ
 - 目的: アドホックなテキスト指示ファイルのやり取りから脱却し、OpenClaw が MCP v2 ツール群でタスクを最初から最後まで自律駆動できる標準ループを定義する。
 
 ---
 
-## 1. 現行運用の課題分析（`C:\Users\Public\cgi_recon` の実測観察）
+## 1. 現行運用の課題分析（`%PUBLIC%\cgi_recon` の実測観察）
 
-`C:\Users\Public\cgi_recon\` に残っている実ログから、以下の 5 つの構造的フリクションが確認された。
+`%PUBLIC%\cgi_recon\` に残っている実ログから、以下の 5 つの構造的フリクションが確認された。
 
 | 課題 | 観測された証拠 | 起きている実害 |
 |---|---|---|
@@ -142,8 +142,17 @@ Loop:
 
 ---
 
-## 6. NullClaw / OpenClaw 接続設定
+## 6. OpenClaw / NullClaw 接続設定
 
+### OpenClaw（推奨・1コマンド登録）
+- 設定注入コマンド: `python -m harness openclaw --write [--no-probe] --runs-dir <shared_runs> --home-dir <shared_home>`（`harness/openclaw_setup.py`）
+- 実行内容:
+  1. `openclaw mcp add sfcp ...` で stdio MCP v2 サーバーを登録（`SFCP_SAFE_MODE=1`, `SFCP_ALLOWED_ROOTS`, `SFCP_RUNS_DIR`, `SFCP_HOME` を付与。API キー・トークン・個人ユーザー名は一切書かない）。
+  2. Windows では別 OS アカウントで動く OpenClaw からの `PermissionError` を避けるため、Blender 同梱 Python を既定選択する。
+  3. `openclaw skills install plugin/skills/sf-clip-director --as sf-clip-director --force` でスキルを配置。
+- 作品指示からの開始: ユーザー指示を受けたら最初に `director_brief_start(run, prompt, title, style, fps, res, duration_s)` を呼び、`brief.yaml` / `style_bible.md` / `orchestrator_state.json`（`G0_idea`）/ 初期モック候補を作成する。相対 `run` 名は `SFCP_RUNS_DIR` 配下に解決される。
+
+### NullClaw
 - 設定注入コマンド: `python -m harness nullclaw`（`harness/nullclaw.py`）
 - 書き込まれる設定: `~/.nullclaw/config.json` の `mcp_servers.sfcp`
   - 既存の `models` / `providers` / キー情報は一切破壊しない（事前に `.bak` 作成）。

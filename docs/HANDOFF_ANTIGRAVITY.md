@@ -109,7 +109,7 @@ python -m harness merge runs/demo
 | `D:\ai_tmp\sfcp_pr15` | ハーネスのアプリ化と実走修正 | `claude/harness-gpu-colab-fix`(PR15 と同じコミット) |
 | `D:\ai_tmp\sf-clip-pipeline` | 以前のハーネス実走 | `fix/harness-e2e-run` |
 | `D:\ai_tmp\sfcp-cam` | カメラ比較 | `feat/compare-pace` |
-| `C:\Users\Public\cgi_recon` | git の本体(上の4つはこの worktree)。OpenClaw が読めるのはここだけ | `merge/cgi-recon` |
+| `%PUBLIC%\cgi_recon` | git の本体(上の4つはこの worktree)。OpenClaw が読めるのはここだけ | `merge/cgi-recon` |
 | `D:\ai_tmp\fleet_fable` | 一気に完成させる別ルート。`scene_table.json` と `scripts\run.py` | git 管理外 → `wip/fleet_fable/` |
 | `D:\ai_tmp\turret_closeup` | 砲塔アップと艦アセット | git 管理外 → `wip/turret_closeup/` |
 | `D:\ai_tmp\cut05_explosion` | 5カット目の爆発レイヤー | git 管理外 → `wip/cut05_explosion/` |

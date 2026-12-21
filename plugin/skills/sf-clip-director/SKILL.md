@@ -1,7 +1,14 @@
 ---
 name: sf-clip-director
-description: Direct and autonomously execute an SF clip with the sfcp MCP v2 harness tools - read taste and style_bible first, claim structured tasks, validate shots_v2 and camera moves, run heavy jobs asynchronously, run pre-render checks and P1-P3 reviews, respect human-only gates, and deliver REPORT.md / BLOCKERS.md.
+description: Direct and autonomously execute an SF clip with the sfcp MCP v2 harness tools - start from a user production brief (`director_brief_start`), read taste and style_bible first, claim structured tasks, validate shots_v2 and camera moves, run heavy jobs asynchronously, run pre-render checks and P1-P3 reviews, respect human-only gates, and deliver REPORT.md / BLOCKERS.md.
 ---
+
+## 作品指示からの開始 (Starting from a User Production Brief)
+When the user gives a clip production instruction (作品指示) in Japanese or English via Discord, chat, or CLI:
+1. Call `director_brief_start(run, prompt, title, style, fps, res, duration_s)` first (relative `run` names resolve under `SFCP_RUNS_DIR` when configured). This writes `brief.yaml`, `style_bible.md`, `orchestrator_state.json` (at `G0_idea`), and initial `explore` mock candidates.
+2. Show the initial candidates / storyboard (`storyboard`) and taste constraints to the user — do not only describe them.
+3. Wait for explicit human GO at every human-only gate (`G0_idea`, `G1_motion`, `G2_look`, `G3_plan`, `G4_delivery`). Record explicit user approval with `orchestrator_gate_lock(run, gate, caller_type="human-via-assistant", locked_by="openclaw", quote=<exact user words>)` and log the reason via `style_bible_append`. Never self-approve a gate.
+4. Once `G0_idea` is approved, proceed through `scene_table_validate`, `camera_trajectory`, `prerender_check`, `slots_status`, `job_submit_async` + `job_poll`, `critic_review_record`, and `openclaw_deliver` / `openclaw_report_blocker`.
 
 ## Interactive / Rough-First Flow (v1 compatible)
 1. Call `taste_brief` before proposing anything; follow what the person has rejected before.
