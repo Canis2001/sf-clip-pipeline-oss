@@ -1,0 +1,71 @@
+{
+  "videoId": "s73bUXjtLOY",
+  "title": "Blender3Dラティスで曲げるコツ",
+  "technique_slug": "lattice_deformation_workflow",
+  "category": "technique",
+  "summary_ja": "Blenderのラティスモディファイアを使用してオブジェクトを自然に変形させる手法を解説したチュートリアル動画。オブジェクトの中心にピボットを配置してラティスを作成し、解像度や補間方法を調整することで滑らかな変形を実現している。さらにシンプルデフォームやシュリンクラップモディファイアを応用した複雑な変形・配置テクニックも紹介されている。",
+  "techniques": [
+    "Lattice Deformation",
+    "Simple Deform",
+    "Shrinkwrap Modifier",
+    "Pivot Point Alignment"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Lattice",
+      "Simple Deform",
+      "Shrinkwrap"
+    ],
+    "shaders_nodes": [
+      "Principled BSDF"
+    ],
+    "simulation_or_rig": [
+      "Lattice Object Rigging"
+    ],
+    "lighting_and_world": "3点スタジオライトによる標準的なセットアップ",
+    "camera_motion": "静止画または緩やかなオービット視点",
+    "animation": "モディファイアのパラメータ変化による変形アニメーション"
+  },
+  "external_tools_detected": [],
+  "local_adapters_needed": [
+    "local_procedural_mesh"
+  ],
+  "original_subject_plan": "著作権フリーのシンプルな幾何学メッシュ（例：円柱状のプロシージャルタワーまたは抽象的なパネル）をベースメッシュとして使用し、ラティス変形およびシュリンクラップによる曲面へのフィット演出を完全に独自のアセットで再現する。",
+  "ip_safety_note": "既存のゲームやアニメ作品の建築アセットやキャラクターUIは一切使用せず、純粋なBlenderのモディファイア機能とプリミティブ形状による技術解説の再現に限定する。",
+  "color_palette": {
+    "background_bottom": [
+      0.02,
+      0.03,
+      0.05
+    ],
+    "background_top": [
+      0.08,
+      0.14,
+      0.24
+    ],
+    "accent": [
+      0.25,
+      0.78,
+      1.0
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "原点にプロシージャルなベースオブジェクトを生成し、Shift+Sでカーソルをオブジェクトの中心に合わせる",
+    "オブジェクトを包み込むサイズでラティス（Lattice）オブジェクトを追加し、解像度U/V/Wを適切に設定する",
+    "ベースオブジェクトにラティスモディファイアを追加し、作成したラティスを指定して変形を確認する",
+    "シンプルデフォームやシュリンクラップモディファイアを組み合わせて、曲面への貼り付けやねじり変形を適用する"
+  ],
+  "url": "https://www.youtube.com/shorts/s73bUXjtLOY",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-21T23:29:39.997413+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}

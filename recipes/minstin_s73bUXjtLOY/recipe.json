@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "videoId": "s73bUXjtLOY",
+  "url": "https://www.youtube.com/shorts/s73bUXjtLOY",
+  "title": "Blender3Dラティスで曲げるコツ",
+  "category": "technique",
+  "technique_slug": "lattice_deformation_workflow",
+  "techniques": [
+    "Lattice Deformation",
+    "Simple Deform",
+    "Shrinkwrap Modifier",
+    "Pivot Point Alignment"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh"
+  ],
+  "original_subject_plan": "著作権フリーのシンプルな幾何学メッシュ（例：円柱状のプロシージャルタワーまたは抽象的なパネル）をベースメッシュとして使用し、ラティス変形およびシュリンクラップによる曲面へのフィット演出を完全に独自のアセットで再現する。",
+  "ip_safety_note": "既存のゲームやアニメ作品の建築アセットやキャラクターUIは一切使用せず、純粋なBlenderのモディファイア機能とプリミティブ形状による技術解説の再現に限定する。",
+  "preset_path": "scripts/blender_presets/lattice_deformation_workflow.py",
+  "reproduce_script": "pipelines/minstin_repro/s73bUXjtLOY/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/s73bUXjtLOY/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 1,
+    "elapsed_seconds": 9.1
+  },
+  "promoted_at_utc": "2026-12-21T23:29:59.425343+00:00"
+}

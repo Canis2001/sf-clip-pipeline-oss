@@ -2,21 +2,21 @@
 
 - **Campaign ID**: `minstin_shorts_repro_v2`
 - **Branch**: `feat/minstin-shorts-repro`
-- **最終更新 (UTC)**: `2026-12-21T23:15:42.273274+00:00`
-- **進捗**: 完了 **5** / ブロック **0** / 処理中 **0** / 残り **47**（全 **52** 本）
+- **最終更新 (UTC)**: `2026-12-21T23:29:59.427416+00:00`
+- **進捗**: 完了 **10** / ブロック **0** / 処理中 **0** / 残り **42**（全 **52** 本）
 
 | # | Video ID | カテゴリ | タイトル | 状態 | 試行 | プリセット / 備考 | Commit |
 |---:|---|---|---|---|---:|---|---|
 | 1 | `YDQCNDt8JKs` | AI×3D | AI生成3Dモデルを活用したBlender3Dワークフロー | **done** | 1 | ai_kitbash_procedural_behemoth | `581937d` |
 | 2 | `rVRQ7tnpFYU` | AI×3D | 生成AIで作る 3Dモデル制作のコツ | **done** | 1 | rough_to_refined_ai_workflow | `24b079c` |
-| 3 | `3jpUuXzVb1s` | AI×3D | 生成AI 3Dモデリング最適化ワークフロー | **done** | 1 | ai_mesh_optimization_bake | `` |
+| 3 | `3jpUuXzVb1s` | AI×3D | 生成AI 3Dモデリング最適化ワークフロー | **done** | 1 | ai_mesh_optimization_bake | `3bcbcaf` |
 | 4 | `SU6unEC7mSw` | AI×3D | BlenderとAIでアイデアを映像化する方法 (#tripo3D #comfyui) | **done** | 1 | ai_assisted_proxy_workflow | `ae4007b` |
 | 5 | `H4K56d2ZBc0` | 技術 | Blender3Dで実際の街のタイルを再現する方法 -1 | **done** | 2 | ortho_tiling_texture_extraction | `302144d` |
-| 6 | `gd-4RJtyUZE` | 技術 | Blender3Dでトリシート使ってディテールを高めるコツ | **pending** | 0 |  | `` |
-| 7 | `fcq6QKep_g4` | 技術 | Blender3D クロスシミュレーション活用 -2 | **pending** | 0 |  | `` |
-| 8 | `khG0mXiOUuE` | 技術 | Blender3Dのパーティクルシステムで表現する鳥の群れ | **pending** | 0 |  | `` |
-| 9 | `JoJH_Y2kHSw` | 技術 | Blender3D リギングテクニック：ドライバー活用 | **pending** | 0 |  | `` |
-| 10 | `s73bUXjtLOY` | 技術 | Blender3Dラティスで曲げるコツ | **pending** | 0 |  | `` |
+| 6 | `gd-4RJtyUZE` | 技術 | Blender3Dでトリシート使ってディテールを高めるコツ | **done** | 1 | trim_sheet_hard_surface_workflow | `88ced47` |
+| 7 | `fcq6QKep_g4` | 技術 | Blender3D クロスシミュレーション活用 -2 | **done** | 2 | cloth_sim_cable_physics | `976a25b` |
+| 8 | `khG0mXiOUuE` | 技術 | Blender3Dのパーティクルシステムで表現する鳥の群れ | **done** | 2 | flock_of_birds_boids_particles | `8a5ff30` |
+| 9 | `JoJH_Y2kHSw` | 技術 | Blender3D リギングテクニック：ドライバー活用 | **done** | 1 | mechanical_bone_drivers | `a6082a5` |
+| 10 | `s73bUXjtLOY` | 技術 | Blender3Dラティスで曲げるコツ | **done** | 1 | lattice_deformation_workflow | `` |
 | 11 | `PTb6kZVbrCs` | 技術 | Blender3dでスライム質感の表現〜ショトリアル-1 | **pending** | 0 |  | `` |
 | 12 | `p33yTzRjKU4` | シーン | Blender3dで札幌の「狸小路商店街」を作って見ました。 | **pending** | 0 |  | `` |
 | 13 | `oklJRV037Mg` | シーン | Blender 3Dでリアルなソウル鍾路をつくる | **pending** | 0 |  | `` |
