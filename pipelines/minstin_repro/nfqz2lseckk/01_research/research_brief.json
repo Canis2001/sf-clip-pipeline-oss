@@ -1,0 +1,77 @@
+{
+  "videoId": "nfqz2lseckk",
+  "title": "低い縁石に触れた車が、空まで跳ねる理由",
+  "technique_slug": "raycast_suspension_glitch_physics",
+  "category": "technique",
+  "summary_ja": "オープンワールドゲーム等で一般的な「レークキャスト・サスペンション（簡易車高計測）」の仕組みと、縁石の角に接触した際のレイが急短縮することで発生する急激な跳ね上がり現象をBlenderのノードとジオメトリカルな図解で解説する技術ショートの再現。車体中央から下方に伸ばしたレイ（計測線）が縁石のエッジを跨ぐ瞬間のバネの挙動を、ワイヤーフレームとエミッシブなラインで視覚化する。ローカルプロシージャル表現により著作権リスクを完全に回避して構築。",
+  "techniques": [
+    "raycast_suspension_simulation",
+    "wireframe_blueprint_overlay",
+    "emissive_laser_line_gizmo",
+    "procedural_curb_collision"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Geometry Nodes (Raycast Line & Spring Diagram)",
+      "Solidify",
+      "Bevel"
+    ],
+    "shaders_nodes": [
+      "Emission Shader",
+      "Transparent BSDF",
+      "Wireframe Node",
+      "Mix Shader"
+    ],
+    "simulation_or_rig": "Geometry Nodes Raycast Node & Driver-based Spring Compression Animation",
+    "lighting_and_world": "Three-point neutral studio setup combined with bright directional sunlight and deep blue sky background gradient.",
+    "camera_motion": "Locked low-angle tracking shot parallel to the vehicle body, transitioning to a stylized blueprint sectional view.",
+    "animation": "Keyframed vehicle forward motion, sudden upward vertical translation triggered by ray length reduction, spring compression scaling."
+  },
+  "external_tools_detected": [
+    "Game Engine Physics Debugger",
+    "Custom Raycast Suspension Visualizer"
+  ],
+  "local_adapters_needed": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "実在のゲームや車種の形状を一切使用せず、完全にオリジナルのローポリゴンなキュービックカー（青緑色の直方体ベースのボディ）と無機質なコンクリート製縁石ブロックを配置。内部のサスペンション構造はオリジナルデザインの幾何学的ワイヤーフレームと発光する黄色いバネ・レイのインジケーターで表現する。",
+  "ip_safety_note": "実在の自動車メーカー名、車種、特定のゲームタイトル（GTA等）のモデルやアセットは一切使用せず、完全に架空のローポリスタイルと技術解説用の汎用ダイアグラム表現に置き換えて著作権・商標権を完全に回避する。",
+  "color_palette": {
+    "background_bottom": [
+      0.02,
+      0.03,
+      0.05
+    ],
+    "background_top": [
+      0.08,
+      0.14,
+      0.24
+    ],
+    "accent": [
+      0.25,
+      0.78,
+      1.0
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "Blender 5.3のヘッドレスPython(bpy)環境で、ローポリゴンのオリジナルボックスカーと縁石付き道路メッシュを生成する。",
+    "Geometry Nodesを使用して、車体底面から下向きに伸びるレイキャスト（光線）と、接触位置の高さに応じたスプリングの伸縮アニメーションを構築する。",
+    "車体が縁石のエッジに差し掛かった瞬間にレイの長さが急激に短くなり、それに伴って車体が垂直方向に強く押し上げられる挙動をキーフレームまたはドライバーで設定する。",
+    "解説用の断面図ビュー（ワイヤーフレーム表示およびエミッシブなインジケーターライン）をコンポジットとマテリアル切り替えで合成し、ショート動画用の縦長構図でレンダリングする。"
+  ],
+  "url": "https://www.youtube.com/shorts/nfqz2lseckk",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-21T23:48:47.910870+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}

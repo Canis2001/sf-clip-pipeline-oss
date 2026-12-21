@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "videoId": "nfqz2lseckk",
+  "url": "https://www.youtube.com/shorts/nfqz2lseckk",
+  "title": "低い縁石に触れた車が、空まで跳ねる理由",
+  "category": "technique",
+  "technique_slug": "raycast_suspension_glitch_physics",
+  "techniques": [
+    "raycast_suspension_simulation",
+    "wireframe_blueprint_overlay",
+    "emissive_laser_line_gizmo",
+    "procedural_curb_collision"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "実在のゲームや車種の形状を一切使用せず、完全にオリジナルのローポリゴンなキュービックカー（青緑色の直方体ベースのボディ）と無機質なコンクリート製縁石ブロックを配置。内部のサスペンション構造はオリジナルデザインの幾何学的ワイヤーフレームと発光する黄色いバネ・レイのインジケーターで表現する。",
+  "ip_safety_note": "実在の自動車メーカー名、車種、特定のゲームタイトル（GTA等）のモデルやアセットは一切使用せず、完全に架空のローポリスタイルと技術解説用の汎用ダイアグラム表現に置き換えて著作権・商標権を完全に回避する。",
+  "preset_path": "scripts/blender_presets/raycast_suspension_glitch_physics.py",
+  "reproduce_script": "pipelines/minstin_repro/nfqz2lseckk/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/nfqz2lseckk/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 2,
+    "elapsed_seconds": 11.25
+  },
+  "promoted_at_utc": "2026-12-21T23:49:14.338626+00:00"
+}

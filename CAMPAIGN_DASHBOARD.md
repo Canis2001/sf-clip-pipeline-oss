@@ -2,8 +2,8 @@
 
 - **Campaign ID**: `minstin_shorts_repro_v2`
 - **Branch**: `feat/minstin-shorts-repro`
-- **最終更新 (UTC)**: `2026-12-21T23:42:12.250526+00:00`
-- **進捗**: 完了 **20** / ブロック **0** / 処理中 **0** / 残り **32**（全 **52** 本）
+- **最終更新 (UTC)**: `2026-12-21T23:49:14.340380+00:00`
+- **進捗**: 完了 **25** / ブロック **0** / 処理中 **0** / 残り **27**（全 **52** 本）
 
 | # | Video ID | カテゴリ | タイトル | 状態 | 試行 | プリセット / 備考 | Commit |
 |---:|---|---|---|---|---:|---|---|
@@ -26,12 +26,12 @@
 | 17 | `5jr4a3aeHYM` | シーン | Blender3dで90年代レトロフューチャーなテレタビーズを作って見ました。 | **done** | 1 | retro_futuristic_interior | `7bdf56a` |
 | 18 | `kbzof7tIRfU` | 追加発見 | 一人で東京・台東区を丸ごと3D化してみた -１ | **done** | 2 | procedural_city_atlas_mapping | `bd87450` |
 | 19 | `WkjqsfQtZIk` | 追加発見 | AIで子どもの頃の家を完成させました。-２ | **done** | 1 | procedural_interior_asset_workflow | `4d2598f` |
-| 20 | `hLcTVY39M_I` | 追加発見 | AIで子どもの頃の家を完成させました。-1 | **done** | 3 | procedural_nostalgic_room_reconstruction | `` |
-| 21 | `tT1kRZLVvFM` | 追加発見 | ゲームの壁破壊はどう実現してる？ | **pending** | 0 |  | `` |
-| 22 | `oq7_Dc-bEeY` | 追加発見 | FPSで頭しか見えない敵に撃たれる本当の理由 | **pending** | 0 |  | `` |
-| 23 | `HMm94cpklmA` | 追加発見 | 話題のMAGI-2をSeedance 2.5と比較してみた | **pending** | 0 |  | `` |
-| 24 | `76LMlmnKbVY` | 追加発見 | ぎこちないゲームの動きを、AIはどこまで実写っぽくできる？ | **pending** | 0 |  | `` |
-| 25 | `nfqz2lseckk` | 追加発見 | 低い縁石に触れた車が、空まで跳ねる理由 | **pending** | 0 |  | `` |
+| 20 | `hLcTVY39M_I` | 追加発見 | AIで子どもの頃の家を完成させました。-1 | **done** | 3 | procedural_nostalgic_room_reconstruction | `c21a328` |
+| 21 | `tT1kRZLVvFM` | 追加発見 | ゲームの壁破壊はどう実現してる？ | **done** | 2 | pre_fractured_mesh_swap_voronoi | `cd10970` |
+| 22 | `oq7_Dc-bEeY` | 追加発見 | FPSで頭しか見えない敵に撃たれる本当の理由 | **done** | 2 | fps_headshot_mechanics_breakdown | `649d663` |
+| 23 | `HMm94cpklmA` | 追加発見 | 話題のMAGI-2をSeedance 2.5と比較してみた | **done** | 1 | ai_video_generation_comparison | `974f452` |
+| 24 | `76LMlmnKbVY` | 追加発見 | ぎこちないゲームの動きを、AIはどこまで実写っぽくできる？ | **done** | 2 | ai_gameplay_to_liveaction_vignette | `0498dae` |
+| 25 | `nfqz2lseckk` | 追加発見 | 低い縁石に触れた車が、空まで跳ねる理由 | **done** | 2 | raycast_suspension_glitch_physics | `` |
 | 26 | `VFP_luQsYSk` | 追加発見 | 壁際で倒れた兵士が、空まで飛んでいく理由 | **pending** | 0 |  | `` |
 | 27 | `IqQW64imw1M` | 追加発見 | どうぶつの森の夜は、なぜ電源を切っても進むのか | **pending** | 0 |  | `` |
 | 28 | `slIbB9kTme0` | 追加発見 | どうぶつの森の地面は、なぜ丸いのか | **pending** | 0 |  | `` |
