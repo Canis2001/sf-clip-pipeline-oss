@@ -110,14 +110,14 @@ def setup_cycles_fast_gpu(scene, width, height, samples):
 
     scene.cycles.samples = samples
     scene.cycles.use_adaptive_sampling = True
-    scene.cycles.adaptive_threshold = 0.045
+    scene.cycles.adaptive_threshold = 0.05
     scene.cycles.max_bounces = 4
     scene.cycles.diffuse_bounces = 1
     scene.cycles.glossy_bounces = 2
     scene.cycles.transmission_bounces = 2
     scene.cycles.transparent_max_bounces = 6
-    scene.cycles.volume_step_rate = 2.5
-    scene.cycles.volume_max_steps = 36
+    scene.cycles.volume_step_rate = 5.0
+    scene.cycles.volume_max_steps = 18
     scene.render.use_persistent_data = True
     scene.render.use_motion_blur = False
 
