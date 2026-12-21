@@ -30,6 +30,13 @@ Do NOT rely on ad-hoc `*_task.txt` / `*_reply.txt` files.
 8. Never call `orchestrator_gate_lock` or bypass human-only gates (`G0_idea`, `G1_motion`, `G2_look`, `G3_plan`, `G4_delivery`). Append human GO/NO-GO reasons with `style_bible_append`.
 9. Deliver completed tasks via `openclaw_deliver` (writes structured `REPORT.md`), then loop back to step 1.
 
+## Colab-Unified Zero-Local-Compute & AI3D Workflow (`v0.3.0`)
+When `SFCP_NO_LOCAL_COMPUTE=1` is set (default for OpenClaw), do NOT invoke local Blender or heavy GPU compute:
+1. Check `colab_guard_status()` to verify `no_local_compute`, Colab CLI, Drive availability, and `mesh` provider mounts (`hunyuan3d_colab` default).
+2. Generate high-detail original 3D parts on Colab via `ai3d_colab_submit(run, job_id, prompt_detail, preset_name, provider='hunyuan3d_colab', texture_mode='preserve_pbr', dry_run=...)`.
+3. Dispatch Hollywood Cycles + PIL grading + low-end audio + dual MP4 delivery to Colab via `colab_hollywood_submit(run, shotlist=..., res=..., frames=..., dry_run=...)`.
+4. Never include API keys, tokens, or secrets inside manifests, specs, logs, or reports.
+
 ## Safety
 - Keys, tokens, and PII are never written to files, logs, or reports.
 - Designs remain original (no existing franchise ships, names, or logos; no reference frames in shared sheets).

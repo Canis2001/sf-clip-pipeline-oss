@@ -10,7 +10,13 @@ import os
 
 SERVICE = "sfcp"
 # name -> env var. A provider asks for a name; the person may set either the env var or the keychain entry.
-KEYS = {"gemini": "GEMINI_API_KEY", "openclaw": "OPENCLAW_GATEWAY_TOKEN", "civitai": "CIVITAI_API_KEY"}
+KEYS = {
+    "gemini": "GEMINI_API_KEY",
+    "openclaw": "OPENCLAW_GATEWAY_TOKEN",
+    "civitai": "CIVITAI_API_KEY",
+    "tripo": "TRIPO_API_KEY",
+    "varco": "VARCO_API_KEY",
+}
 
 
 def _keyring():

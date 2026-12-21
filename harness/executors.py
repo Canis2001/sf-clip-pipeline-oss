@@ -29,6 +29,30 @@ from . import commands
 from .core import REPO, extract_json, slug
 
 DIRECT_UPLOAD_MAX_BYTES = 1_048_576  # 1 MB: 5.8 MB direct `colab upload` hung >9 min (2026-12-20)
+HEAVY_LOCAL_KINDS = {
+    "render.beauty", "render.beauty.realistic", "render.layer", "render.hollywood",
+    "upscale", "fluid.bake",
+    "ai3d.blockout", "ai3d.mesh", "ai3d.clean", "ai3d.pipeline",
+}
+_SECRET_KEY_RE = re.compile(r"(api[_-]?key|token|secret|password|credential)", re.I)
+
+
+def no_local_compute_enabled(cfg=None):
+    """Return True when heavy jobs must NEVER execute on the local PC."""
+    env_val = os.environ.get("SFCP_NO_LOCAL_COMPUTE", "").strip().lower()
+    if env_val in ("1", "true", "yes", "on"):
+        return True
+    if env_val in ("0", "false", "no", "off"):
+        return False
+    return bool((cfg or {}).get("no_local_compute", False))
+
+
+def _strip_secrets(obj):
+    if isinstance(obj, dict):
+        return {k: _strip_secrets(v) for k, v in obj.items() if not _SECRET_KEY_RE.search(str(k))}
+    if isinstance(obj, list):
+        return [_strip_secrets(x) for x in obj]
+    return obj
 
 
 def _ok(job, run, status="done", note="", log=""):
@@ -70,6 +94,8 @@ def resolve_transfer_mode(job, cfg=None, src_path=None):
     kind = job.get("kind", "") if isinstance(job, dict) else ""
     droot = resolve_drive_root(cfg)
     drive_ok = bool(droot and os.path.isdir(droot))
+    if kind == "render.hollywood" or kind.startswith("ai3d."):
+        return "pull"
     if kind == "render.beauty":
         if cfg.get("pull_repo_url") or os.environ.get("SFCP_PULL_REPO_URL"):
             return "pull"
@@ -184,9 +210,17 @@ def build_pull_manifest(run, job, ctx, cfg=None, src_sha256=None, drive_in=None,
         "drive_in": str(drive_in or ""),
         "drive_out": str(drive_out or ""),
         "src_sha256": str(src_sha256 or ""),
+        "ai3d_spec": str(args.get("ai3d_spec") or ""),
+        "mesh_provider": str(args.get("mesh_provider") or ""),
+        "texture_mode": str(args.get("texture_mode") or ""),
+        "render_device": str(args.get("render_device") or ""),
+        "hollywood_script": str(args.get("hollywood_script") or ""),
+        "fps": int(args.get("fps") or 24),
+        "grade_enabled": bool(args.get("grade_enabled", True)),
+        "audio_enabled": bool(args.get("audio_enabled", True)),
         "created_at": _dt.datetime.now().isoformat(timespec="seconds"),
     }
-    return manifest
+    return _strip_secrets(manifest)
 
 
 def write_pull_manifest(path, manifest):
@@ -233,6 +267,12 @@ class DryExecutor(Executor):
     name = "dry"
 
     def execute(self, job):
+        if no_local_compute_enabled(self.cfg) and job["kind"] in HEAVY_LOCAL_KINDS:
+            return _ok(
+                job, self.run, "failed",
+                note=(f"local compute disabled (SFCP_NO_LOCAL_COMPUTE=1): refusing to run '{job['kind']}' locally; "
+                      "route to executor='colab'."),
+            )
         if job["kind"] in commands.BUILTIN:
             return _ok(job, self.run, "dry", note=f"builtin {job['kind']}")
         argv, missing = commands.build(self.run, job, self.tools, self.cfg.get("commands"))
@@ -244,6 +284,12 @@ class LocalExecutor(Executor):
     name = "local"
 
     def execute(self, job):
+        if no_local_compute_enabled(self.cfg) and job["kind"] in HEAVY_LOCAL_KINDS:
+            return _ok(
+                job, self.run, "failed",
+                note=(f"local compute disabled (SFCP_NO_LOCAL_COMPUTE=1): refusing to run '{job['kind']}' locally; "
+                      "route to executor='colab'."),
+            )
         if job["kind"] in commands.BUILTIN:
             from . import merge, styles
             fn = {"comp.scene": merge.comp_scene, "edit.timeline": merge.edit_timeline,
@@ -298,7 +344,10 @@ class LocalExecutor(Executor):
 class ColabExecutor(Executor):
     """One Colab GPU at a time (Colab refuses a second GPU session), so the scheduler limit is 1."""
     name = "colab"
-    KINDS = {"upscale", "render.beauty"}
+    KINDS = {
+        "upscale", "render.beauty", "render.hollywood",
+        "ai3d.blockout", "ai3d.mesh", "ai3d.clean", "ai3d.pipeline",
+    }
 
     def __init__(self, *a, **k):
         super().__init__(*a, **k)
@@ -478,6 +527,24 @@ class ColabExecutor(Executor):
                 subprocess.run([self.tools["ffmpeg"], "-y", "-loglevel", "error", "-i", mp4, os.path.join(fr, "%04d.png")],
                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             return outputs_exist(self.run, job), out[-400:]
+        if job["kind"] == "render.hollywood" or job["kind"].startswith("ai3d."):
+            out_dir_local = os.path.dirname(os.path.join(self.run, job["outputs"][0])) if job.get("outputs") else wd
+            os.makedirs(out_dir_local, exist_ok=True)
+            if drive_out_pc and os.path.isdir(drive_out_pc):
+                copied = []
+                for n in sorted(os.listdir(drive_out_pc)):
+                    if n.endswith(".sha256"):
+                        continue
+                    col = collect_from_drive(drive_out_pc, n, os.path.join(out_dir_local, n))
+                    if col["ok"]:
+                        copied.append(n)
+                if copied:
+                    return outputs_exist(self.run, job), f"pull+drive: {len(copied)} artifacts"
+            for o in job.get("outputs", []):
+                fname = os.path.basename(o)
+                dst_f = os.path.join(self.run, o)
+                self.log(self.sh("get", f"out/{fname}", self._path(dst_f), timeout=1800))
+            return outputs_exist(self.run, job), out[-400:]
         dst = os.path.join(self.run, job["outputs"][0])
         if drive_out_pc:
             col = collect_from_drive(drive_out_pc, out_name, dst)
@@ -529,8 +596,8 @@ class ColabExecutor(Executor):
                                     timeout_s=self.c.get("timeout_s") or 180 + 2.0 * n)
             if ok:
                 self.log(self.sh("get", "vup/upscaled.mp4", self._path(os.path.join(self.run, job["outputs"][0])), timeout=1800))
-        else:  # render.beauty
-            if mode == "pull":
+        else:  # render.beauty | render.hollywood | ai3d.*
+            if mode == "pull" or job["kind"] != "render.beauty":
                 ok, out = self._run_pull(job, ctx, wd)
                 good = ok and outputs_exist(self.run, job)
                 return _ok(job, self.run, "done" if good else "failed", note=out[-800:])

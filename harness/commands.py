@@ -32,6 +32,13 @@ TEMPLATES = {
     # what the edit-layer sprites hide (harness/occlusion.py) -> work/<S>/occlusion.json
     "scene.occlusion": ["{python}", "{repo}/harness/occlusion.py", "{run}", "{scene_id}"],
     "upscale": ["{python}", "{repo}/step5_upscale/upscale.py", "{src_frames}", "{work}", "--scale", "{scale}"],
+    # Colab-unified AI3D & Hollywood finishing stages
+    "ai3d.blockout": ["{python}", "-m", "step1_ai3d.runner", "--spec", "{spec}", "--stage", "blockout", "--out-root", "{work}"],
+    "ai3d.detail": ["{python}", "-m", "step1_ai3d.runner", "--spec", "{spec}", "--stage", "detail", "--out-root", "{work}"],
+    "ai3d.mesh": ["{python}", "-m", "step1_ai3d.runner", "--spec", "{spec}", "--stage", "mesh", "--out-root", "{work}"],
+    "ai3d.clean": ["{python}", "-m", "step1_ai3d.runner", "--spec", "{spec}", "--stage", "clean", "--out-root", "{work}"],
+    "ai3d.pipeline": ["{python}", "-m", "step1_ai3d.runner", "--spec", "{spec}", "--stage", "all", "--out-root", "{work}"],
+    "render.hollywood": ["{python}", "-m", "step4_fx.hollywood_deliver", "--raw-dir", "{src_frames}", "--out-dir", "{work}", "--fps", "{fps}"],
 }
 BUILTIN = {"comp.scene", "edit.timeline", "rough.trajectory", "frames.join"}  # done in-process (harness.merge / harness.styles)
 

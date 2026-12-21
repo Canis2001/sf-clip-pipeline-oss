@@ -409,11 +409,43 @@ class Colab(Provider):
         return "ready (CLI found; sign-in is checked by the app's 接続テスト)"
 
 
+class Hunyuan3DColabMesh(Provider):
+    """Primary zero-API-fee Image-to-3D mesh generator running directly on Colab GPU."""
+    kind, caps, grant = "hunyuan3d_colab", ("mesh",), "colab"
+
+    def status(self):
+        from .runtimes import colab_argv
+        if colab_argv() is None:
+            return "colab CLI not found (install google-colab-cli in WSL for Colab GPU mesh generation)"
+        if not grants.allowed("colab"):
+            return "not allowed yet (`python -m harness grant colab on`)"
+        return "ready (runs Hunyuan3D-2 on Colab GPU with HF cache reuse)"
+
+
+class TripoMesh(Provider):
+    kind, caps, key = "tripo_mesh", ("mesh",), "tripo"
+
+
+class VarcoMesh(Provider):
+    kind, caps, key = "varco_mesh", ("mesh",), "varco"
+
+    def status(self):
+        s = super().status()
+        if s != "ready":
+            return s
+        return "ready" if os.environ.get("VARCO_API_BASE_URL", "").strip() else "needs env VARCO_API_BASE_URL"
+
+
+class MockMesh(Provider):
+    kind, caps = "mock_mesh", ("mesh",)
+
+
 BUILTIN = {c.kind: c for c in (ManualText, GeminiAPI, NanoBananaAPI, NanoBananaWeb, GeminiVideo, FlowWeb, OpenClaw, OpenAICompat, CLIAgent, WebViaAgent,
-                                Refs, Local, Colab)}
+                                Refs, Local, Colab, Hunyuan3DColabMesh, TripoMesh, VarcoMesh, MockMesh)}
 DEFAULT_MOUNTS = [{"name": "gemini-web", "provider": "gemini_web"}, {"name": "nano-banana-web", "provider": "nano_banana_web"},
                   {"name": "openclaw", "provider": "openclaw"}, {"name": "local", "provider": "local"},
-                  {"name": "colab", "provider": "colab"}, {"name": "refs", "provider": "refs"},
+                  {"name": "colab", "provider": "colab"}, {"name": "hunyuan3d-colab", "provider": "hunyuan3d_colab"},
+                  {"name": "refs", "provider": "refs"},
                   {"name": "flow-web", "provider": "flow_web"}, {"name": "video", "provider": "gemini_video"}]
 # Free routes come first: a capability without a chosen mount goes to the web app (AI Studio, Flow), not the paid API.
 

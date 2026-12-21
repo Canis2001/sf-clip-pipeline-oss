@@ -61,6 +61,7 @@ def main(argv=None):
     oc.add_argument("--runs-dir", default=None, help="shared writable runs directory (SFCP_RUNS_DIR)")
     oc.add_argument("--home-dir", default=None, help="shared writable SFCP home directory (SFCP_HOME)")
     oc.add_argument("--no-safe-mode", action="store_true", help="disable SFCP_SAFE_MODE=1 restriction")
+    oc.add_argument("--allow-local-compute", action="store_true", help="omit SFCP_NO_LOCAL_COMPUTE=1 (not recommended for thin controller)")
     oc.add_argument("--no-probe", action="store_true", help="pass --no-probe to openclaw mcp add")
     oc.add_argument("--acknowledge-install-policy-warning", action="store_true", help="pass policy warning flag to openclaw skills install")
     v = sub.add_parser("validate", help="check clip.json")
@@ -219,6 +220,7 @@ def main(argv=None):
             runs_dir=a.runs_dir,
             home_dir=a.home_dir,
             safe_mode=not a.no_safe_mode,
+            no_local_compute=not a.allow_local_compute,
             no_probe=a.no_probe,
             acknowledge_policy_warning=a.acknowledge_install_policy_warning,
         )

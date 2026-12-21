@@ -56,7 +56,7 @@ class McpV2DiscoveryAndCompat(unittest.TestCase):
     def test_initialize_tools_and_resources(self):
         init = _rpc("initialize", {"protocolVersion": "2025-06-18"})
         self.assertEqual(init["result"]["serverInfo"]["name"], "sfcp-harness")
-        self.assertEqual(init["result"]["serverInfo"]["version"], "0.2.0")
+        self.assertEqual(init["result"]["serverInfo"]["version"], "0.3.0")
 
         tl_resp = _rpc("tools/list")
         tools = {t["name"]: t for t in tl_resp["result"]["tools"]}

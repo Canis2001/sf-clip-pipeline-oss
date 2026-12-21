@@ -35,6 +35,14 @@ out("OUT_NAME", m.get("out_name"))
 out("DRIVE_IN", m.get("drive_in"))
 out("DRIVE_OUT", m.get("drive_out"))
 out("SRC_SHA256", m.get("src_sha256"))
+out("AI3D_SPEC", m.get("ai3d_spec"))
+out("MESH_PROVIDER", m.get("mesh_provider"))
+out("TEXTURE_MODE", m.get("texture_mode"))
+out("RENDER_DEVICE", m.get("render_device"))
+out("HOLLYWOOD_SCRIPT", m.get("hollywood_script"))
+out("FPS", m.get("fps"))
+out("GRADE_ENABLED", "1" if m.get("grade_enabled", True) else "0")
+out("AUDIO_ENABLED", "1" if m.get("audio_enabled", True) else "0")
 PY
   )"
 fi
@@ -71,15 +79,88 @@ if [ "${M_KIND:-render.beauty}" = "upscale" ]; then
   exit 0
 fi
 
+install_blender_linux() {
+  apt-get -qq update >/dev/null 2>&1; apt-get -qq install -y libxrender1 libxi6 libxkbcommon0 libsm6 libgl1 libxxf86vm1 libxfixes3 libegl1 >/dev/null 2>&1
+  if [ ! -x /content/w/blender/blender ]; then
+    V=$(wget -qO- https://download.blender.org/release/Blender5.3/ | grep -o 'blender-5\.3\.[0-9]*-linux-x64\.tar\.xz' | sort -V | tail -1)
+    wget -q "https://download.blender.org/release/Blender5.3/${V:-blender-5.3.1-linux-x64.tar.xz}" -O /content/w/b.txz || { echo "PULL_FAIL blender download"; exit 1; }
+    mkdir -p /content/w/blender && tar xf /content/w/b.txz --strip-components=1 -C /content/w/blender && rm /content/w/b.txz
+  fi
+  B=/content/w/blender/blender; "$B" --version | head -1; nvidia-smi --query-gpu=name --format=csv,noheader
+}
+
+case "${M_KIND:-render.beauty}" in
+  ai3d.*)
+    step ai3d
+    install_blender_linux
+    cd repo; O=/content/w/out; mkdir -p "$O"
+    SPEC_PATH=${AI3D_SPEC:-step1_ai3d/sample_starship_turret.json}
+    if [ ! -f "$SPEC_PATH" ] && [ -n "${DRIVE_IN:-}" ] && [ -f "$DRIVE_IN" ]; then
+      SPEC_PATH="$DRIVE_IN"
+    fi
+    PROV=${MESH_PROVIDER:-hunyuan3d_colab}
+    TMODE=${TEXTURE_MODE:-preserve_pbr}
+    if [ -d /content/drive/MyDrive ]; then
+      export SFCP_HF_CACHE=/content/drive/MyDrive/sfcp_colab/_cache/hf
+    else
+      export SFCP_HF_CACHE=/content/w/cache/hf
+    fi
+    mkdir -p "$SFCP_HF_CACHE"
+    export HF_HOME="$SFCP_HF_CACHE"
+    if [ "$PROV" = "hunyuan3d_colab" ]; then
+      step hy3d_deps
+      pip -q install trimesh pillow numpy jsonschema >/dev/null 2>&1 || true
+    fi
+    STAGE_NAME=${M_KIND#ai3d.}
+    [ "$STAGE_NAME" = "pipeline" ] && STAGE_NAME=all
+    python3 -m step1_ai3d.runner --spec "$SPEC_PATH" --provider "$PROV" --stage "$STAGE_NAME" --texture-mode "$TMODE" --out-root "$O/ai3d" --blender-bin "$B" || { echo "PULL_FAIL ai3d"; exit 1; }
+    step drive
+    if [ -n "${DRIVE_OUT:-}" ] && [ -d /content/drive/MyDrive ]; then
+      mkdir -p "$DRIVE_OUT"
+      for f in $(find "$O/ai3d" -maxdepth 2 -type f \( -name '*.glb' -o -name '*.blend' -o -name '*.png' -o -name '*.json' \)); do
+        base=$(basename "$f")
+        cp "$f" "$DRIVE_OUT/$base" && sha256sum "$DRIVE_OUT/$base" > "$DRIVE_OUT/$base.sha256"
+      done
+      echo "DRIVE_OK $DRIVE_OUT"
+    fi
+    echo "PULL_DONE $(date -u +%FT%TZ)"
+    exit 0
+    ;;
+  render.hollywood)
+    step hollywood
+    install_blender_linux
+    cd repo; O=/content/w/out; mkdir -p "$O/raw" "$O/deliver"
+    if [ -n "${HOLLYWOOD_SCRIPT:-}" ] && [ -f "$HOLLYWOOD_SCRIPT" ]; then
+      "$B" -b --factory-startup --python-exit-code 1 -P "$HOLLYWOOD_SCRIPT" -- --out "$O/raw" --res "${RES:-1280 536}" --frames "${FRAMES:-1 108}" --samples "${SAMPLES:-32}" || { echo "PULL_FAIL hollywood render"; exit 1; }
+    else
+      SL=${SHOTLIST:-examples/chase_demo/shotlist_v4.json}; RES=${RES:-"1280 536"}; FR=${FRAMES:-"1 48"}
+      "$B" -b --factory-startup -P step1_models/build_models.py -- "$O/models" --no-render --greebles 0.12
+      "$B" -b --factory-startup -P stage1_motion/scene_from_shotlist.py -- "$SL" "$O/motion" --no-render
+      "$B" -b "$O/motion/stage1_blocking.blend" -P step3_merge/merge.py -- "$O/models/models.blend" "$O/merge" --save-only --res $RES
+      "$B" -b "$O/merge/merged.blend" -P step4_fx/effects.py -- "$O/fx" --save-only
+      "$B" -b "$O/fx/fx.blend" -P step4_fx/anime_look.py -- "$O/raw" --res $RES --frames $FR
+    fi
+    GRADE_FLAG=""; [ "${GRADE_ENABLED:-1}" = "0" ] && GRADE_FLAG="--no-grade"
+    AUDIO_FLAG=""; [ "${AUDIO_ENABLED:-1}" = "0" ] && AUDIO_FLAG="--no-audio"
+    pip -q install pillow numpy >/dev/null 2>&1 || true
+    python3 -m step4_fx.hollywood_deliver --raw-dir "$O/raw" --out-dir "$O/deliver" --fps "${FPS:-24}" $GRADE_FLAG $AUDIO_FLAG || { echo "PULL_FAIL hollywood deliver"; exit 1; }
+    step drive
+    if [ -n "${DRIVE_OUT:-}" ] && [ -d /content/drive/MyDrive ]; then
+      mkdir -p "$DRIVE_OUT"
+      for f in "$O/deliver"/*.mp4 "$O/deliver"/*.jpg "$O/deliver"/*.wav "$O/deliver"/*.json; do
+        [ -f "$f" ] || continue
+        base=$(basename "$f")
+        cp "$f" "$DRIVE_OUT/$base" && sha256sum "$DRIVE_OUT/$base" > "$DRIVE_OUT/$base.sha256"
+      done
+      echo "DRIVE_OK $DRIVE_OUT"
+    fi
+    echo "PULL_DONE $(date -u +%FT%TZ)"
+    exit 0
+    ;;
+esac
+
 step apt
-apt-get -qq update >/dev/null 2>&1; apt-get -qq install -y libxrender1 libxi6 libxkbcommon0 libsm6 libgl1 libxxf86vm1 libxfixes3 libegl1 >/dev/null 2>&1
-step blender
-if [ ! -x blender/blender ]; then
-  V=$(wget -qO- https://download.blender.org/release/Blender5.3/ | grep -o 'blender-5\.3\.[0-9]*-linux-x64\.tar\.xz' | sort -V | tail -1)
-  wget -q "https://download.blender.org/release/Blender5.3/${V:-blender-5.3.1-linux-x64.tar.xz}" -O b.txz || { echo "PULL_FAIL blender download"; exit 1; }
-  mkdir -p blender && tar xf b.txz --strip-components=1 -C blender && rm b.txz
-fi
-B=/content/w/blender/blender; $B --version | head -1; nvidia-smi --query-gpu=name --format=csv,noheader
+install_blender_linux
 cd repo; O=/content/w/out; mkdir -p $O
 SL=${SHOTLIST:-examples/chase_demo/shotlist_v4.json}; RES=${RES:-"960 540"}; FR=${FRAMES:-"1 1"}
 step models; $B -b --factory-startup -P step1_models/build_models.py -- $O/models --no-render --greebles 0.12 2>&1 | grep -E "MODELS_SAVED|Error|Traceback"

@@ -43,6 +43,7 @@ def build_mcp_add_argv(
     runs_dir: str | None = None,
     home_dir: str | None = None,
     safe_mode: bool = True,
+    no_local_compute: bool = True,
     allowed_roots: list[str] | None = None,
     timeout_s: int = DEFAULT_TIMEOUT_S,
     openclaw_exe: str = "openclaw",
@@ -75,6 +76,8 @@ def build_mcp_add_argv(
     if safe_mode:
         argv += ["--env", "SFCP_SAFE_MODE=1"]
         argv += ["--env", f"SFCP_ALLOWED_ROOTS={os.pathsep.join(dedup_roots)}"]
+    if no_local_compute:
+        argv += ["--env", "SFCP_NO_LOCAL_COMPUTE=1"]
     if runs_dir:
         argv += ["--env", f"SFCP_RUNS_DIR={runs_dir}"]
     if home_dir:
@@ -112,6 +115,7 @@ def run_openclaw_setup(
     runs_dir: str | None = None,
     home_dir: str | None = None,
     safe_mode: bool = True,
+    no_local_compute: bool = True,
     timeout_s: int = DEFAULT_TIMEOUT_S,
     no_probe: bool = False,
     acknowledge_policy_warning: bool = False,
@@ -127,6 +131,7 @@ def run_openclaw_setup(
                 runs_dir=runs_dir,
                 home_dir=home_dir,
                 safe_mode=safe_mode,
+                no_local_compute=no_local_compute,
                 timeout_s=timeout_s,
                 openclaw_exe=openclaw_exe,
                 no_probe=no_probe,
@@ -148,6 +153,7 @@ def run_openclaw_setup(
         "runs_dir": runs_dir,
         "home_dir": home_dir,
         "safe_mode": safe_mode,
+        "no_local_compute": no_local_compute,
         "commands": [{"step": label, "argv": argv} for label, argv in commands],
     }
     if not write:

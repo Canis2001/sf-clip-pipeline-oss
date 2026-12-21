@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hybrid AI3D Pipeline Job Specification (Colab-Unified)",
+  "description": "Input schema for Blender Blockout -> Gemini Detail -> Image-to-3D -> Blender Clean/PBR pipeline.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "jobId",
+    "promptDetail",
+    "blockoutPreset",
+    "provider3d",
+    "remeshVoxelSize",
+    "cameraAngles"
+  ],
+  "properties": {
+    "jobId": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]+$"
+    },
+    "promptDetail": {
+      "type": "string",
+      "minLength": 1
+    },
+    "blockoutPreset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["presetName"],
+      "properties": {
+        "presetName": {
+          "type": "string",
+          "enum": [
+            "mecha_joint",
+            "arch_pillar",
+            "prop_crate",
+            "starship_bridge",
+            "starship_turret",
+            "starship_nacelle",
+            "custom_primitives"
+          ]
+        },
+        "inputBlendPath": { "type": ["string", "null"] },
+        "primitives": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type", "location", "scale"],
+            "properties": {
+              "name": { "type": "string" },
+              "type": {
+                "type": "string",
+                "enum": ["cube", "cylinder", "uv_sphere", "cone", "torus"]
+              },
+              "location": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+              "rotationDeg": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+              "scale": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+              "params": {
+                "type": "object",
+                "additionalProperties": { "type": ["number", "integer", "string", "boolean"] }
+              }
+            }
+          }
+        }
+      }
+    },
+    "provider3d": {
+      "type": "string",
+      "enum": ["hunyuan3d_colab", "tripo", "varco3d", "hunyuan3d_comfy", "mock"]
+    },
+    "remeshVoxelSize": {
+      "type": "number",
+      "minimum": 0.002,
+      "maximum": 0.5
+    },
+    "renderDevice": {
+      "type": "string",
+      "enum": ["AUTO", "OPTIX", "CUDA", "CPU"],
+      "default": "AUTO"
+    },
+    "cameraAngles": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "enum": ["three_quarter", "front_ortho", "side_ortho", "top_ortho"]
+      }
+    },
+    "resolution": {
+      "type": "array",
+      "items": { "type": "integer", "minimum": 256, "maximum": 4096 },
+      "minItems": 2,
+      "maxItems": 2,
+      "default": [1024, 1024]
+    },
+    "renderSamples": {
+      "type": "integer",
+      "minimum": 4,
+      "maximum": 256,
+      "default": 24
+    },
+    "gemini": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "model": { "type": "string" },
+        "candidates": { "type": "integer", "minimum": 1, "maximum": 4, "default": 1 },
+        "imageSize": { "type": "string", "enum": ["1K", "2K", "4K"], "default": "2K" },
+        "aspectRatio": { "type": "string", "default": "1:1" },
+        "thinkingLevel": { "type": "string", "enum": ["minimal", "medium", "high"], "default": "medium" },
+        "autoCrop": { "type": "boolean", "default": false },
+        "crops": {
+          "type": "array",
+          "items": { "type": "array", "items": { "type": "integer" }, "minItems": 4, "maxItems": 4 }
+        }
+      }
+    },
+    "mesh": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enableTexture": { "type": "boolean", "default": true },
+        "shapeModel": { "type": "string" },
+        "paintModel": { "type": "string" },
+        "seed": { "type": "integer" }
+      }
+    },
+    "remesh": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": { "type": "string", "enum": ["VOXEL", "QUAD"], "default": "VOXEL" },
+        "textureMode": {
+          "type": "string",
+          "enum": ["preserve_pbr", "remesh_bake", "clay_gunmetal"],
+          "default": "preserve_pbr"
+        },
+        "decimateRatio": { "type": "number", "minimum": 0.05, "maximum": 1.0, "default": 1.0 },
+        "bakeResolution": { "type": "integer", "minimum": 256, "maximum": 4096, "default": 1024 },
+        "adaptivity": { "type": "number", "minimum": 0.0, "maximum": 1.0, "default": 0.0 },
+        "targetSize": { "type": "number", "minimum": 0.1, "maximum": 100.0, "default": 2.0 },
+        "quadTargetFaces": { "type": "integer", "minimum": 500, "maximum": 200000, "default": 8000 },
+        "turntableFrames": { "type": "integer", "minimum": 0, "maximum": 72, "default": 0 }
+      }
+    },
+    "videoBridge": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": { "type": "string" },
+        "fps": { "type": "integer", "minimum": 12, "maximum": 60, "default": 24 },
+        "sceneDurationSec": { "type": "number", "minimum": 0.5, "maximum": 15.0, "default": 2.5 }
+      }
+    }
+  }
+}

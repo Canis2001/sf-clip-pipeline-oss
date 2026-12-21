@@ -22,7 +22,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from .core import REPO, load_config, load_json, save_json
 
-SERVER_VERSION = "0.2.0"
+SERVER_VERSION = "0.3.0"
 
 TOOLS = [
     # --- v1 tools (25; names, descriptions, schemas, and UI metadata preserved) ---
@@ -170,6 +170,17 @@ TOOLS = [
      {"run": {"type": "string"}, "prompt": {"type": "string"}, "title": {"type": "string"},
       "style": {"type": "string"}, "fps": {"type": "integer"}, "res": {"type": "string"},
       "duration_s": {"type": "number"}, "answers": {"type": "object"}}),
+    # --- v3: Colab-Unified Zero-Local-Compute & AI3D mesh tools ---
+    ("colab_guard_status", "Inspect SFCP_NO_LOCAL_COMPUTE enforcement, Colab executor kinds, Colab CLI/Drive readiness, and mounted mesh providers (zero local compute).", {}),
+    ("ai3d_colab_submit", "Write a secret-free AI3D spec + <4 KB Colab pull manifest for `step1_ai3d` (Hunyuan3D-2 on Colab / Tripo / VARCO / mock) and optionally dispatch via ColabExecutor (use dry_run=true to validate without GPU).",
+     {"run": {"type": "string"}, "job_id": {"type": "string"}, "prompt_detail": {"type": "string"},
+      "preset_name": {"type": "string"}, "provider": {"type": "string"}, "texture_mode": {"type": "string"},
+      "render_device": {"type": "string"}, "dry_run": {"type": "boolean"}}),
+    ("colab_hollywood_submit", "Build a secret-free <4 KB Colab pull manifest for `render.hollywood` (Cycles OPTIX/CUDA + PIL grade + low-end audio + dual MP4 mux) and optionally dispatch via ColabExecutor (use dry_run=true to validate without GPU).",
+     {"run": {"type": "string"}, "shotlist": {"type": "string"}, "hollywood_script": {"type": "string"},
+      "res": {"type": "array", "items": {"type": "integer"}}, "frames": {"type": "array", "items": {"type": "integer"}},
+      "samples": {"type": "integer"}, "fps": {"type": "integer"},
+      "grade_enabled": {"type": "boolean"}, "audio_enabled": {"type": "boolean"}, "dry_run": {"type": "boolean"}}),
 ]
 
 VIEWER_URI = "ui://sfcp/viewer.html"
@@ -212,6 +223,9 @@ REQUIRED = {
     "openclaw_deliver": ["run", "task_id", "worker_id", "summary"],
     "openclaw_report_blocker": ["run", "task_id", "worker_id", "reason"],
     "director_brief_start": ["run", "prompt"],
+    "colab_guard_status": [],
+    "ai3d_colab_submit": ["run", "job_id", "prompt_detail"],
+    "colab_hollywood_submit": ["run"],
     # production board & compare (feat/fleet)
     "compare": ["run"],
     "plan_show": ["run"], "task_claim": ["run", "agent"], "task_heartbeat": ["run", "task", "agent"],
@@ -1066,6 +1080,117 @@ def _director_brief_start(a, tools, h):
     }
 
 
+def _colab_guard_status(a, tools, h):
+    from . import executors, providers, runtimes
+    droot = executors.resolve_drive_root(h.get("colab", {}))
+    mesh_mounts = [m for m in providers.table(h) if "mesh" in m.get("can", [])]
+    return {
+        "no_local_compute": executors.no_local_compute_enabled(h),
+        "heavy_local_kinds": sorted(executors.HEAVY_LOCAL_KINDS),
+        "colab_kinds": sorted(executors.ColabExecutor.KINDS),
+        "colab_cli_found": runtimes.colab_argv() is not None,
+        "drive_root": droot,
+        "drive_root_available": bool(droot and os.path.isdir(droot)),
+        "mesh_providers": mesh_mounts,
+    }
+
+
+def _ai3d_colab_submit(a, tools, h):
+    from . import executors
+    run_dir = _resolve_run_dir(a["run"])
+    job_id = str(a["job_id"])
+    if not _SAFE_ID_RE.match(job_id):
+        raise ValueError(f"Invalid job_id '{job_id}'")
+    provider = str(a.get("provider") or "hunyuan3d_colab").strip().lower()
+    texture_mode = str(a.get("texture_mode") or "preserve_pbr").strip().lower()
+    preset_name = str(a.get("preset_name") or "starship_turret").strip()
+    render_device = str(a.get("render_device") or "AUTO").strip().upper()
+    dry = bool(a.get("dry_run", True))
+
+    ai3d_dir = os.path.join(run_dir, "ai3d", job_id)
+    os.makedirs(ai3d_dir, exist_ok=True)
+    spec = {
+        "jobId": job_id,
+        "promptDetail": str(a["prompt_detail"]),
+        "blockoutPreset": {"presetName": preset_name, "inputBlendPath": None},
+        "provider3d": provider,
+        "remeshVoxelSize": 0.035,
+        "renderDevice": render_device,
+        "cameraAngles": ["three_quarter", "front_ortho"],
+        "resolution": [1024, 1024],
+        "renderSamples": 24,
+        "mesh": {"enableTexture": True},
+        "remesh": {"mode": "VOXEL", "textureMode": texture_mode, "decimateRatio": 1.0, "bakeResolution": 1024, "targetSize": 2.0},
+    }
+    spec_path = os.path.join(ai3d_dir, "spec.json")
+    save_json(spec_path, spec)
+
+    job = {
+        "id": f"ai3d:{job_id}",
+        "kind": "ai3d.pipeline",
+        "scene": "",
+        "args": {
+            "ai3d_spec": spec_path,
+            "mesh_provider": provider,
+            "texture_mode": texture_mode,
+            "render_device": render_device,
+        },
+        "outputs": [f"ai3d/{job_id}/04_clean_model.glb", f"ai3d/{job_id}/ai3d_manifest.json"],
+    }
+    manifest = executors.build_pull_manifest(run_dir, job, {"rw": 1024, "rh": 1024, "fa": 1, "fb": 1}, h.get("colab", {}))
+    mf_path = os.path.join(ai3d_dir, "job_manifest.json")
+    executors.write_pull_manifest(mf_path, manifest)
+    if dry:
+        return {"mode": "dry_run", "executor": "colab", "spec_path": spec_path, "manifest_path": mf_path,
+                "manifest_bytes": os.path.getsize(mf_path), "manifest": manifest}
+    ex = executors.ColabExecutor(run_dir, tools, h, log=lambda *_: None)
+    try:
+        res = ex.execute(job)
+    finally:
+        ex.close()
+    return {"mode": "colab", "result": res, "manifest_path": mf_path}
+
+
+def _colab_hollywood_submit(a, tools, h):
+    from . import executors
+    run_dir = _resolve_run_dir(a["run"])
+    dry = bool(a.get("dry_run", True))
+    res_pair = a.get("res") or [1280, 536]
+    fr_pair = a.get("frames") or [1, 108]
+    fps = int(a.get("fps") or 24)
+    samples = int(a.get("samples") or 32)
+    job_id = f"hollywood_{uuid.uuid4().hex[:8]}"
+    work_dir = os.path.join(run_dir, "work", job_id)
+    os.makedirs(work_dir, exist_ok=True)
+    job = {
+        "id": job_id,
+        "kind": "render.hollywood",
+        "scene": "",
+        "args": {
+            "shotlist": str(a.get("shotlist") or ""),
+            "hollywood_script": str(a.get("hollywood_script") or ""),
+            "samples": samples,
+            "fps": fps,
+            "grade_enabled": bool(a.get("grade_enabled", True)),
+            "audio_enabled": bool(a.get("audio_enabled", True)),
+        },
+        "outputs": [f"work/{job_id}/hollywood.mp4", f"work/{job_id}/hollywood_muted.mp4", f"work/{job_id}/final_timeline_16.jpg"],
+    }
+    ctx = {"rw": int(res_pair[0]), "rh": int(res_pair[1]), "fa": int(fr_pair[0]), "fb": int(fr_pair[1])}
+    manifest = executors.build_pull_manifest(run_dir, job, ctx, h.get("colab", {}))
+    mf_path = os.path.join(work_dir, "job_manifest.json")
+    executors.write_pull_manifest(mf_path, manifest)
+    if dry:
+        return {"mode": "dry_run", "executor": "colab", "job_id": job_id, "manifest_path": mf_path,
+                "manifest_bytes": os.path.getsize(mf_path), "manifest": manifest}
+    ex = executors.ColabExecutor(run_dir, tools, h, log=lambda *_: None)
+    try:
+        res = ex.execute(job)
+    finally:
+        ex.close()
+    return {"mode": "colab", "job_id": job_id, "result": res, "manifest_path": mf_path}
+
+
 LOOP = {
     # v1
     "video_study": _video_study, "video_frames": _video_frames, "video_track": _video_track,
@@ -1090,6 +1215,10 @@ LOOP = {
     "openclaw_deliver": _openclaw_deliver,
     "openclaw_report_blocker": _openclaw_report_blocker,
     "director_brief_start": _director_brief_start,
+    # v3
+    "colab_guard_status": _colab_guard_status,
+    "ai3d_colab_submit": _ai3d_colab_submit,
+    "colab_hollywood_submit": _colab_hollywood_submit,
 }
 IMAGE_LIMIT = 4 * 1024 * 1024
 

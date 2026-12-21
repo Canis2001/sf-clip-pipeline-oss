@@ -1,0 +1,37 @@
+{
+  "jobId": "starship_turret_001",
+  "promptDetail": "Original hard-surface twin-barrel orbital defense turret, weathered titanium-charcoal armor plating, recessed cooling vents, beveled sensor housing, subtle amber maintenance stripes, neutral studio lighting, clean silhouette, no text or franchise logos.",
+  "blockoutPreset": {
+    "presetName": "starship_turret",
+    "inputBlendPath": null
+  },
+  "provider3d": "hunyuan3d_colab",
+  "remeshVoxelSize": 0.035,
+  "renderDevice": "AUTO",
+  "cameraAngles": ["three_quarter", "front_ortho"],
+  "resolution": [1024, 1024],
+  "renderSamples": 24,
+  "gemini": {
+    "candidates": 1,
+    "imageSize": "2K",
+    "aspectRatio": "1:1",
+    "thinkingLevel": "medium",
+    "autoCrop": true
+  },
+  "mesh": {
+    "enableTexture": true
+  },
+  "remesh": {
+    "mode": "VOXEL",
+    "textureMode": "preserve_pbr",
+    "decimateRatio": 1.0,
+    "bakeResolution": 1024,
+    "targetSize": 2.0,
+    "turntableFrames": 0
+  },
+  "videoBridge": {
+    "title": "Original Starship Turret — Colab AI3D Asset",
+    "fps": 24,
+    "sceneDurationSec": 2.5
+  }
+}

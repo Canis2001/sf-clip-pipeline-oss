@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sfcp-harness"
-version = "0.2.0"
+version = "0.3.0"
 description = "Prompt -> clip config -> jobs -> GPU/Colab/agent -> OSS edit, for reusable-asset SF clips"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -19,7 +19,7 @@ edit = ["opentimelineio"]
 sfcp-harness = "harness.cli:main"
 
 [tool.setuptools]
-packages = ["harness"]
+packages = ["harness", "step1_ai3d"]
 
 [tool.setuptools.package-data]
 harness = ["*.html"]
