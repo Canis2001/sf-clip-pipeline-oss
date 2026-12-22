@@ -1,0 +1,70 @@
+{
+  "videoId": "Xa7gLPx-00w",
+  "title": "Blender3Dのヘアパーティクルで植生を配置するコツ",
+  "technique_slug": "hair_particle_vegetation_scatter",
+  "category": "technique",
+  "summary_ja": "Blenderのヘアパーティクルとコレクションインスタンス機能を用いて、軽量かつ自然な植生を効率よく配置するテクニックを解説しています。円形のプレーンをエミッターとし、ウェイトペイントを活用して中心から周辺にかけてインスタンスのスケールを変化させることで、自然なグラデーションとリアリティを生み出します。さらに、ランダムな回転やサイズ調整を組み合わせることで、単調さを防ぎ有機的な群落を構築します。",
+  "techniques": [
+    "Hair Particles",
+    "Collection Instance Scattering",
+    "Vertex Groups & Weight Painting",
+    "Random Scale and Rotation"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "ParticleSystem"
+    ],
+    "shaders_nodes": [
+      "Principled BSDF",
+      "Alpha Transparency"
+    ],
+    "simulation_or_rig": [
+      "Particle Instance Settings"
+    ],
+    "lighting_and_world": "自然光を意識したHDRI環境光とリムライトの配置",
+    "camera_motion": "被写体を捉える緩やかなオービットアニメーション",
+    "animation": "パーティクル配置済みのメッシュに対するカメラワーク"
+  },
+  "external_tools_detected": [],
+  "local_adapters_needed": [
+    "local_procedural_mesh"
+  ],
+  "original_subject_plan": "特定の植物や実在の景観の模倣を避け、抽象的な円形ベース上に低彩度のオリジナル幾何学突起物（ローポリゴンの円柱や葉状プレート）をコレクションとして配置し、パーティクルによる散布アルゴリズムとウェイトペイントの減衰制御を技術検証する。",
+  "ip_safety_note": "実在の植物テクスチャや特定の景観フォトは一切使用せず、純粋なBlenderのパーティクルシステムとウェイトペイントによるプロシージャル配置の制御手法のみを再現します。",
+  "color_palette": {
+    "background_bottom": [
+      0.02,
+      0.03,
+      0.05
+    ],
+    "background_top": [
+      0.08,
+      0.14,
+      0.24
+    ],
+    "accent": [
+      0.25,
+      0.78,
+      1.0
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "基準となる円形メッシュ（エミッター）を作成し、頂点グループとウェイトペイントを設定して中心から周辺への減衰を定義する。",
+    "散布用のオリジナル植生モデルを複数作成し、単一のコレクションにまとめる。",
+    "エミッターにヘアパーティクルを追加し、レンダー設定でコレクションを指定、ランダムな回転とサイズ調整を適用する。",
+    "パーティクルの「Vertex Group」タブの「Density」または「Scale」に作成したウェイトグループを割り当て、外側に向かってインスタンスが小さくなるよう調整する。"
+  ],
+  "url": "https://www.youtube.com/shorts/Xa7gLPx-00w",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-22T00:14:28.223906+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}

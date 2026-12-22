@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "videoId": "Xa7gLPx-00w",
+  "url": "https://www.youtube.com/shorts/Xa7gLPx-00w",
+  "title": "Blender3Dのヘアパーティクルで植生を配置するコツ",
+  "category": "technique",
+  "technique_slug": "hair_particle_vegetation_scatter",
+  "techniques": [
+    "Hair Particles",
+    "Collection Instance Scattering",
+    "Vertex Groups & Weight Painting",
+    "Random Scale and Rotation"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh"
+  ],
+  "original_subject_plan": "特定の植物や実在の景観の模倣を避け、抽象的な円形ベース上に低彩度のオリジナル幾何学突起物（ローポリゴンの円柱や葉状プレート）をコレクションとして配置し、パーティクルによる散布アルゴリズムとウェイトペイントの減衰制御を技術検証する。",
+  "ip_safety_note": "実在の植物テクスチャや特定の景観フォトは一切使用せず、純粋なBlenderのパーティクルシステムとウェイトペイントによるプロシージャル配置の制御手法のみを再現します。",
+  "preset_path": "scripts/blender_presets/hair_particle_vegetation_scatter.py",
+  "reproduce_script": "pipelines/minstin_repro/Xa7gLPx-00w/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/Xa7gLPx-00w/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 3,
+    "elapsed_seconds": 9.19
+  },
+  "promoted_at_utc": "2026-12-22T00:15:08.087858+00:00"
+}
