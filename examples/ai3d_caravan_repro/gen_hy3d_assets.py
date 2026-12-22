@@ -87,7 +87,10 @@ def main() -> int:
         args.shape_model,
         subfolder="hunyuan3d-dit-v2-mini",
         torch_dtype=torch.float16,
-    ).to("cuda")
+    )
+    moved = pipe.to("cuda")
+    if moved is not None:
+        pipe = moved
 
     meta: dict = {
         "gpu": gpu_name,
