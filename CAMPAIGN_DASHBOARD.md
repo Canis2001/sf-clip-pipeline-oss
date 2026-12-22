@@ -2,8 +2,8 @@
 
 - **Campaign ID**: `minstin_shorts_repro_v2`
 - **Branch**: `feat/minstin-shorts-repro`
-- **最終更新 (UTC)**: `2026-12-22T00:13:58.817188+00:00`
-- **進捗**: 完了 **44** / ブロック **1** / 処理中 **0** / 残り **7**（全 **52** 本）
+- **最終更新 (UTC)**: `2026-12-22T00:18:44.088741+00:00`
+- **進捗**: 完了 **49** / ブロック **1** / 処理中 **0** / 残り **2**（全 **52** 本）
 
 | # | Video ID | カテゴリ | タイトル | 状態 | 試行 | プリセット / 備考 | Commit |
 |---:|---|---|---|---|---:|---|---|
@@ -51,12 +51,12 @@
 | 42 | `FXK-MRMYFIo` | 追加発見 | 韓国の有名な廃校をゲームにしています | **done** | 2 | abandoned_school_web_game_reproduction | `425aeb7` |
 | 43 | `8MpU5kq0wKY` | 追加発見 | Blender 3D クロスシミュレーション活用テクニック | **done** | 2 | rigged_cloth_simulation_cables | `0ab907d` |
 | 44 | `xERqYySul9w` | 追加発見 | Blender3Dで生成型3D AIを使って見ました。 | **done** | 1 | ai_generated_asset_processing | `ebce28c` |
-| 45 | `xnghRBriDfQ` | 追加発見 | AIでBlender3Dの作業のディテールを高めるコツ | **blocked** | 3 | Failed checks: ['mp4_exists', 'ffprobe_ok', 'resolution_1080x1920', 'duration_positive', 'no_black_or_flat_frames'] Prob | `` |
-| 46 | `Xa7gLPx-00w` | 追加発見 | Blender3Dのヘアパーティクルで植生を配置するコツ | **pending** | 0 |  | `` |
-| 47 | `-TrVmSHPZYg` | 追加発見 | Marvelous DesignerからBlender3Dへ 衣装シミュレーションチュートリアル | **pending** | 0 |  | `` |
-| 48 | `5EeqcQV2mLA` | 追加発見 | Blender3dで巨大な魔法図書館を作って見ました。🪄 | **pending** | 0 |  | `` |
-| 49 | `4MeV2wunIo4` | 追加発見 | Like Jennieのダンスを3Dで作って見ました。 | **pending** | 0 |  | `` |
-| 50 | `_I8wnqqmNLE` | 追加発見 | Blender3dでイタリアのアマルフィ海岸を作って見ました。🇮🇹 | **pending** | 0 |  | `` |
+| 45 | `xnghRBriDfQ` | 追加発見 | AIでBlender3Dの作業のディテールを高めるコツ | **blocked** | 3 | Failed checks: ['mp4_exists', 'ffprobe_ok', 'resolution_1080x1920', 'duration_positive', 'no_black_or_flat_frames'] Prob | `6280a56` |
+| 46 | `Xa7gLPx-00w` | 追加発見 | Blender3Dのヘアパーティクルで植生を配置するコツ | **done** | 3 | hair_particle_vegetation_scatter | `645ed88` |
+| 47 | `-TrVmSHPZYg` | 追加発見 | Marvelous DesignerからBlender3Dへ 衣装シミュレーションチュートリアル | **done** | 1 | marvelous_to_blender_cloth_workflow | `007f9f5` |
+| 48 | `5EeqcQV2mLA` | 追加発見 | Blender3dで巨大な魔法図書館を作って見ました。🪄 | **done** | 1 | giant_magical_treehouse | `19860cd` |
+| 49 | `4MeV2wunIo4` | 追加発見 | Like Jennieのダンスを3Dで作って見ました。 | **done** | 1 | ai_mocap_dance_pipeline | `646333b` |
+| 50 | `_I8wnqqmNLE` | 追加発見 | Blender3dでイタリアのアマルフィ海岸を作って見ました。🇮🇹 | **done** | 2 | procedural_coastal_cliff_reconstruction | `` |
 | 51 | `_nYjUQOCRWw` | 追加発見 | Blender3dで80年代シティポップ風の3Dシーンを作って見ました。 | **pending** | 0 |  | `` |
 | 52 | `0Sd-gb5YZeM` | 追加発見 | Newjeans ハニのダンスを3Dで作り | **pending** | 0 |  | `` |
 

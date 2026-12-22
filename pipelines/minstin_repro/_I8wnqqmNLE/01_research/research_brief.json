@@ -1,0 +1,78 @@
+{
+  "videoId": "_I8wnqqmNLE",
+  "title": "Blender3dでイタリアのアマルフィ海岸を作って見ました。🇮🇹",
+  "technique_slug": "procedural_coastal_cliff_reconstruction",
+  "category": "technique",
+  "summary_ja": "本動画は、実世界の地理・位置情報をベースにした海岸・崖地形の3Dモデル構築と、大気感あふれるロマンチックなルックデベロップメントのワークフローを解説している。Blenderのプロシージャルな地形生成とフォトグラメトリー風メッシュ配置を組み合わせ、海面への美しい反射表現をレンダリングする。外部のGIS（地理情報システム）データを模したプロシージャルアダプタを使い、完全に著作権をクリアしたオリジナルの架空海岸線を生成する。",
+  "techniques": [
+    "GIS Terrain Mesh Generation",
+    "Procedural Cliff Modifiers",
+    "Water Reflection Shader",
+    "Atmospheric World Lighting",
+    "Cinematic Camera Orbit"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Displace",
+      "Subdivision Surface",
+      "Decimate"
+    ],
+    "shaders_nodes": [
+      "Principled BSDF",
+      "Water Displacement Bump",
+      "Layer Weight Fresnel",
+      "Sky Texture"
+    ],
+    "simulation_or_rig": [
+      "None"
+    ],
+    "lighting_and_world": "Pre-configured Hosek-Wilkie Sky Texture with high altitude angle and subtle volumetric scattering.",
+    "camera_motion": "Smooth orbital tracking shot circling the coastal cliffs with a 45mm focal length.",
+    "animation": "Linear rotation of camera empty parent over 48 frames for looping preview."
+  },
+  "external_tools_detected": [
+    "BlenderGIS Add-on"
+  ],
+  "local_adapters_needed": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev"
+  ],
+  "original_subject_plan": "実在するイタリア・アマルフィ海岸の固有名詞や地形データは一切使用せず、数学的ノイズ（Musgrave/Noise Texture）によって自動生成された架空の「孤島と断崖絶壁の海岸線（Original Island Coastline）」を構築する。建物群の代わりに単純化されたプリミティブなプロシージャル・キューブ群をクリフサイドにランダム配置し、構造的な美しさとライティング・反射の技術のみを再現する。",
+  "ip_safety_note": "実在の地名、衛星写真テクスチャ、および既存の観光地名称を完全に排し、コード生成による純粋な架空地形オブジェクトと手続き型シェーダーのみでビジュアルを構築している。",
+  "color_palette": {
+    "background_bottom": [
+      0.02,
+      0.03,
+      0.05
+    ],
+    "background_top": [
+      0.08,
+      0.14,
+      0.24
+    ],
+    "accent": [
+      0.25,
+      0.78,
+      1.0
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "bpyを用いてグリッドメッシュを生成し、Displaceモディファイアとプロシージャルノイズで断崖絶壁の地形を構築する。",
+    "クリフの斜面に沿ってインスタンス化された小型の直方体群を配置し、地中海風の建築物が密集している雰囲気を模倣する。",
+    "水面用の平面メッシュを配置し、バンプマップとフレネル反射を組み合わせた透明感のある海面シェーダーを適用する。",
+    "Sky Textureを用いた大気ライティングを設定し、カメラの軌道アニメーションを構築してヘッドレス環境でレンダリングを実行する。"
+  ],
+  "url": "https://www.youtube.com/shorts/_I8wnqqmNLE",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-22T00:18:12.394000+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": false
+}

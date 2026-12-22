@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "videoId": "_I8wnqqmNLE",
+  "url": "https://www.youtube.com/shorts/_I8wnqqmNLE",
+  "title": "Blender3dでイタリアのアマルフィ海岸を作って見ました。🇮🇹",
+  "category": "technique",
+  "technique_slug": "procedural_coastal_cliff_reconstruction",
+  "techniques": [
+    "GIS Terrain Mesh Generation",
+    "Procedural Cliff Modifiers",
+    "Water Reflection Shader",
+    "Atmospheric World Lighting",
+    "Cinematic Camera Orbit"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev"
+  ],
+  "original_subject_plan": "実在するイタリア・アマルフィ海岸の固有名詞や地形データは一切使用せず、数学的ノイズ（Musgrave/Noise Texture）によって自動生成された架空の「孤島と断崖絶壁の海岸線（Original Island Coastline）」を構築する。建物群の代わりに単純化されたプリミティブなプロシージャル・キューブ群をクリフサイドにランダム配置し、構造的な美しさとライティング・反射の技術のみを再現する。",
+  "ip_safety_note": "実在の地名、衛星写真テクスチャ、および既存の観光地名称を完全に排し、コード生成による純粋な架空地形オブジェクトと手続き型シェーダーのみでビジュアルを構築している。",
+  "preset_path": "scripts/blender_presets/procedural_coastal_cliff_reconstruction.py",
+  "reproduce_script": "pipelines/minstin_repro/_I8wnqqmNLE/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/_I8wnqqmNLE/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 2,
+    "elapsed_seconds": 11.84
+  },
+  "promoted_at_utc": "2026-12-22T00:18:44.086638+00:00"
+}
