@@ -1,0 +1,83 @@
+{
+  "videoId": "4MeV2wunIo4",
+  "title": "Like Jennieのダンスを3Dで作って見ました。",
+  "technique_slug": "ai_mocap_dance_pipeline",
+  "category": "AIx3D",
+  "summary_ja": "外部ツールによる顔の3Dスキャン（FaceBuilder）と動画からのモーションキャプチャを組み合わせ、キャラクターアニメーションを構築するワークフローです。CC4や外部シミュレーションソフトを活用し、ダンスモーションと衣装のクロスシミュレーションを統合しています。Blender 5.3のヘッドレス環境では、ローカルアダプタを用いて一連のパイプラインおよびクロス・メッシュ処理を完走させます。",
+  "techniques": [
+    "FaceBuilder Workflow",
+    "Video Mocap Integration",
+    "Character Rigging",
+    "Cloth Simulation",
+    "Procedural Lookdev"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Cloth",
+      "Armature",
+      "Subdivision Surface"
+    ],
+    "shaders_nodes": [
+      "Principled BSDF",
+      "Image Texture",
+      "Roughness Map"
+    ],
+    "simulation_or_rig": [
+      "Rigify Armature",
+      "Cloth Physics Simulation"
+    ],
+    "lighting_and_world": "3点スタジオライティング（キーライト、フィルライト、バックライト）およびシンプルなHDR環境光",
+    "camera_motion": "被写体周囲をスムーズに回転するオービットカメラワーク",
+    "animation": "インポートされたダンスモーションデータ（FBX/BVH）によるキャラクターアニメーション"
+  },
+  "external_tools_detected": [
+    "FaceBuilder",
+    "Character Creator 4 (CC4)",
+    "Video Mocap Tool",
+    "Cascadeur"
+  ],
+  "local_adapters_needed": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_blender_cloth",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "実在のアーティストやキャラクターの意匠を一切排除し、完全にオリジナルのサイバーパンク風アバター（幾何学模様のヘルメット着用、汎用ユニフォーム）とモジュール式ロボットベースメッシュを使用してダンスとクロスシミュレーションのワークフローを再現する。",
+  "ip_safety_note": "固有の顔立ち、衣装デザイン、楽曲名、ブランドロゴ、商標などは一切使用せず、ポーズ構築、フェイシャルメッシュのトポロジー生成、およびクロスシミュレーション技術の仕組みのみを抽出して再構築します。",
+  "color_palette": {
+    "background_bottom": [
+      0.02,
+      0.03,
+      0.05
+    ],
+    "background_top": [
+      0.08,
+      0.14,
+      0.24
+    ],
+    "accent": [
+      0.25,
+      0.78,
+      1.0
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "local_procedural_meshアダプタを用いて、ベースとなるオリジナルキャラクターのメッシュとアーマチュアを生成する。",
+    "モーションデータ（BVH/FBX）をインポートし、Rigifyリグ構造にバインドしてダンスアニメーションを適用する。",
+    "Clothモディファイアとlocal_blender_clothアダプタを設定し、衣服部分の物理シミュレーションを計算・ベイクする。",
+    "local_compositor_lookdevおよびヘッドレスレンダリングパイプラインを実行し、指定のカメラワークとライティングでシーケンスを出力する。"
+  ],
+  "url": "https://www.youtube.com/shorts/4MeV2wunIo4",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-22T00:17:21.905820+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": false
+}

@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "videoId": "4MeV2wunIo4",
+  "url": "https://www.youtube.com/shorts/4MeV2wunIo4",
+  "title": "Like Jennieのダンスを3Dで作って見ました。",
+  "category": "AIx3D",
+  "technique_slug": "ai_mocap_dance_pipeline",
+  "techniques": [
+    "FaceBuilder Workflow",
+    "Video Mocap Integration",
+    "Character Rigging",
+    "Cloth Simulation",
+    "Procedural Lookdev"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_blender_cloth",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "実在のアーティストやキャラクターの意匠を一切排除し、完全にオリジナルのサイバーパンク風アバター（幾何学模様のヘルメット着用、汎用ユニフォーム）とモジュール式ロボットベースメッシュを使用してダンスとクロスシミュレーションのワークフローを再現する。",
+  "ip_safety_note": "固有の顔立ち、衣装デザイン、楽曲名、ブランドロゴ、商標などは一切使用せず、ポーズ構築、フェイシャルメッシュのトポロジー生成、およびクロスシミュレーション技術の仕組みのみを抽出して再構築します。",
+  "preset_path": "scripts/blender_presets/ai_mocap_dance_pipeline.py",
+  "reproduce_script": "pipelines/minstin_repro/4MeV2wunIo4/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/4MeV2wunIo4/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 1,
+    "elapsed_seconds": 10.41
+  },
+  "promoted_at_utc": "2026-12-22T00:17:42.684772+00:00"
+}
