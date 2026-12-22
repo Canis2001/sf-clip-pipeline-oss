@@ -1,0 +1,76 @@
+{
+  "videoId": "xERqYySul9w",
+  "title": "Blender3Dで生成型3D AIを使って見ました。",
+  "technique_slug": "ai_generated_asset_processing",
+  "category": "AIx3D",
+  "summary_ja": "AI生成された3DプロップモデルをBlenderに取り込み、効率的なシーン構築とブラッシュアップを行うワークフローを解説しています。実写スキャンや画像からの3D生成モデルを活用し、ディテールの豊かな環境アセットを素早く準備する手法に焦点を当てています。ブレンダーでの加工前提でクオリティを高める実践的なプロップ配置とクリーンアップの技術を再現します。",
+  "techniques": [
+    "AI 3D Asset Integration",
+    "Procedural Prop Placement",
+    "Mesh Cleanup and Decimation",
+    "PBR Texture Mapping"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Decimate",
+      "Weighted Normal",
+      "Remesh"
+    ],
+    "shaders_nodes": [
+      "Principled BSDF",
+      "Image Texture",
+      "Normal Map"
+    ],
+    "simulation_or_rig": [
+      "None"
+    ],
+    "lighting_and_world": "Studio 3-point lighting setup with neutral grey background for asset showcase",
+    "camera_motion": "Smooth 360-degree turntable orbit around the imported prop collection",
+    "animation": "Static turntable rotation using keyframed camera angles"
+  },
+  "external_tools_detected": [
+    "Generative 3D AI Model",
+    "Google Capture Tool"
+  ],
+  "local_adapters_needed": [
+    "local_procedural_mesh"
+  ],
+  "original_subject_plan": "実在の商用プロップやロゴを一切排除し、完全にオリジナルでデザインされた幾何学的アセット（抽象的なキューブ、円柱、サイロ型の工業用コンテナオブジェクト）を複数配置してアセットコレクションを構築する。",
+  "ip_safety_note": "実在のブランドロゴや市販の建造物データは一切使用せず、純粋な幾何学形状と手続き型マテリアルによるオリジナルプロップの配置・加工ワークフローのみを再現します。",
+  "color_palette": {
+    "background_bottom": [
+      0.02,
+      0.03,
+      0.05
+    ],
+    "background_top": [
+      0.08,
+      0.14,
+      0.24
+    ],
+    "accent": [
+      0.25,
+      0.78,
+      1.0
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "ローカルプロシージャルアダプタを用いて、複数種のオリジナル工業用プロップメッシュを生成する",
+    "生成されたメッシュに対してDecimateモディファイアを適用し、ポリゴン数を最適化する",
+    "Principled BSDFを用いたシンプルなPBRマテリアルを設定し、各アセットに質感を割り当てる",
+    "カメラのターンテーブルアニメーションを設定し、シーン全体のライトアップを行ってレンダリングを実行する"
+  ],
+  "url": "https://www.youtube.com/shorts/xERqYySul9w",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-22T00:12:42.635249+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}

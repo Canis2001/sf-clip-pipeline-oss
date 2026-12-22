@@ -1,0 +1,59 @@
+{
+  "passed": true,
+  "verified_at_utc": "2026-12-22T00:12:58.471661+00:00",
+  "blender_exit_code": 0,
+  "has_traceback": false,
+  "probe": {
+    "ok": true,
+    "codec": "h264",
+    "width": 1080,
+    "height": 1920,
+    "duration": 2.0,
+    "nb_frames": 48,
+    "r_frame_rate": "24/1",
+    "bytes": 843475
+  },
+  "frame_metrics": [
+    {
+      "frame": "repro_01.jpg",
+      "mean_luma": 81.69,
+      "std_luma": 57.09,
+      "ok": true
+    },
+    {
+      "frame": "repro_02.jpg",
+      "mean_luma": 84.86,
+      "std_luma": 57.0,
+      "ok": true
+    },
+    {
+      "frame": "repro_03.jpg",
+      "mean_luma": 82.37,
+      "std_luma": 56.7,
+      "ok": true
+    },
+    {
+      "frame": "repro_04.jpg",
+      "mean_luma": 83.57,
+      "std_luma": 59.07,
+      "ok": true
+    }
+  ],
+  "checks": {
+    "blender_exit_zero": true,
+    "no_python_traceback": true,
+    "mp4_exists": true,
+    "ffprobe_ok": true,
+    "resolution_1080x1920": true,
+    "duration_positive": true,
+    "no_black_or_flat_frames": true,
+    "contact_sheet_ok": true
+  },
+  "mp4_path": "C:\\Users\\Z4-U9\\Shared\\minstin_shorts_campaign\\renders\\xERqYySul9w\\repro_9x16.mp4",
+  "contact_sheet_path": "C:\\Users\\Z4-U9\\Shared\\minstin_shorts_campaign\\repo\\pipelines\\minstin_repro\\xERqYySul9w\\02_reproduction\\contact_sheet.png",
+  "error_excerpt": "",
+  "attempt": 1,
+  "elapsed_seconds": 9.53,
+  "code_model": "gemini-2.5-flash",
+  "technique_slug": "ai_generated_asset_processing"
+}
