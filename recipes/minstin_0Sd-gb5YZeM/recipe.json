@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "videoId": "0Sd-gb5YZeM",
+  "url": "https://www.youtube.com/shorts/0Sd-gb5YZeM",
+  "title": "Newjeans ハニのダンスを3Dで作り",
+  "category": "AIx3D",
+  "technique_slug": "dance_mocap_cloth_simulation",
+  "techniques": [
+    "motion_capture",
+    "foot_locking",
+    "cloth_simulation",
+    "texture_baking",
+    "look_development"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_blender_cloth",
+    "local_compositor_lookdev"
+  ],
+  "original_subject_plan": "特定のアイドルや実在人物の容姿・衣装デザインを一切使用せず、標準的なサイバーパンク風のマネキンキャラクターと手続き型のデニム風セットアップ衣装を用いてダンスモーションとクロスシミュレーションの技術を完全に再現する。",
+  "ip_safety_note": "特定のアーティスト名、楽曲、衣装の形状、および実在の商標ロゴや著作権物は完全に除外。モーションの構造、足裏の接地補正技術、およびクロスシミュレーションのワークフローのみを抽象化してオリジナルアセットで構築する。",
+  "preset_path": "scripts/blender_presets/dance_mocap_cloth_simulation.py",
+  "reproduce_script": "pipelines/minstin_repro/0Sd-gb5YZeM/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/0Sd-gb5YZeM/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 1,
+    "elapsed_seconds": 11.0
+  },
+  "promoted_at_utc": "2026-12-22T00:23:45.065432+00:00"
+}

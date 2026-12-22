@@ -2,8 +2,8 @@
 
 - **Campaign ID**: `minstin_shorts_repro_v2`
 - **Branch**: `feat/minstin-shorts-repro`
-- **最終更新 (UTC)**: `2026-12-22T00:18:44.088741+00:00`
-- **進捗**: 完了 **49** / ブロック **1** / 処理中 **0** / 残り **2**（全 **52** 本）
+- **最終更新 (UTC)**: `2026-12-22T00:23:45.067506+00:00`
+- **進捗**: 完了 **51** / ブロック **1** / 処理中 **0** / 残り **0**（全 **52** 本）
 
 | # | Video ID | カテゴリ | タイトル | 状態 | 試行 | プリセット / 備考 | Commit |
 |---:|---|---|---|---|---:|---|---|
@@ -56,7 +56,7 @@
 | 47 | `-TrVmSHPZYg` | 追加発見 | Marvelous DesignerからBlender3Dへ 衣装シミュレーションチュートリアル | **done** | 1 | marvelous_to_blender_cloth_workflow | `007f9f5` |
 | 48 | `5EeqcQV2mLA` | 追加発見 | Blender3dで巨大な魔法図書館を作って見ました。🪄 | **done** | 1 | giant_magical_treehouse | `19860cd` |
 | 49 | `4MeV2wunIo4` | 追加発見 | Like Jennieのダンスを3Dで作って見ました。 | **done** | 1 | ai_mocap_dance_pipeline | `646333b` |
-| 50 | `_I8wnqqmNLE` | 追加発見 | Blender3dでイタリアのアマルフィ海岸を作って見ました。🇮🇹 | **done** | 2 | procedural_coastal_cliff_reconstruction | `` |
-| 51 | `_nYjUQOCRWw` | 追加発見 | Blender3dで80年代シティポップ風の3Dシーンを作って見ました。 | **pending** | 0 |  | `` |
-| 52 | `0Sd-gb5YZeM` | 追加発見 | Newjeans ハニのダンスを3Dで作り | **pending** | 0 |  | `` |
+| 50 | `_I8wnqqmNLE` | 追加発見 | Blender3dでイタリアのアマルフィ海岸を作って見ました。🇮🇹 | **done** | 2 | procedural_coastal_cliff_reconstruction | `a8846c0` |
+| 51 | `_nYjUQOCRWw` | 追加発見 | Blender3dで80年代シティポップ風の3Dシーンを作って見ました。 | **done** | 1 | city_pop_curved_road_scene | `ff73673` |
+| 52 | `0Sd-gb5YZeM` | 追加発見 | Newjeans ハニのダンスを3Dで作り | **done** | 1 | dance_mocap_cloth_simulation | `` |
 

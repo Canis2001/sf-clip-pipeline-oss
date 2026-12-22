@@ -1,0 +1,85 @@
+{
+  "videoId": "0Sd-gb5YZeM",
+  "title": "Newjeans ハニのダンスを3Dで作り",
+  "technique_slug": "dance_mocap_cloth_simulation",
+  "category": "AIx3D",
+  "summary_ja": "AIモーションキャプチャで生成したダンスアニメーションを外部ツールと連携して足元のスライドや不自然さを修正し、クロスシミュレーションで衣装を作成するワークフロー。足裏の接地固定や補間処理を施し、布地の質感をテクスチャで詳細に表現している。最終的なルックデブとレンダリングはBlender環境を用いて統合する。",
+  "techniques": [
+    "motion_capture",
+    "foot_locking",
+    "cloth_simulation",
+    "texture_baking",
+    "look_development"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Cloth",
+      "Armature",
+      "Solidify",
+      "Subdivision Surface"
+    ],
+    "shaders_nodes": [
+      "Principled BSDF",
+      "Bump",
+      "Noise Texture",
+      "Color Ramp"
+    ],
+    "simulation_or_rig": [
+      "Cloth Simulation",
+      "Inverse Kinematics (IK)",
+      "Armature Deform"
+    ],
+    "lighting_and_world": "3点スタジオライティング（キーライト、フィルライト、リムライト）とニュートラルなダークグレーのワールド背景",
+    "camera_motion": "被写体を捉える安定したミディアムショットの固定カメラ",
+    "animation": "AI生成およびクリーンアップされた24fpsのダンスモーション"
+  },
+  "external_tools_detected": [
+    "Move AI",
+    "Cascadeur",
+    "Marvelous Designer",
+    "Substance Painter"
+  ],
+  "local_adapters_needed": [
+    "local_procedural_mesh",
+    "local_blender_cloth",
+    "local_compositor_lookdev"
+  ],
+  "original_subject_plan": "特定のアイドルや実在人物の容姿・衣装デザインを一切使用せず、標準的なサイバーパンク風のマネキンキャラクターと手続き型のデニム風セットアップ衣装を用いてダンスモーションとクロスシミュレーションの技術を完全に再現する。",
+  "ip_safety_note": "特定のアーティスト名、楽曲、衣装の形状、および実在の商標ロゴや著作権物は完全に除外。モーションの構造、足裏の接地補正技術、およびクロスシミュレーションのワークフローのみを抽象化してオリジナルアセットで構築する。",
+  "color_palette": {
+    "background_bottom": [
+      0.02,
+      0.03,
+      0.05
+    ],
+    "background_top": [
+      0.08,
+      0.14,
+      0.24
+    ],
+    "accent": [
+      0.25,
+      0.78,
+      1.0
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "1. ローカルプロシージャルメッシュまたは基本アバターを用意し、アーマチュアをセットアップする。",
+    "2. ダンスアニメーションを適用し、足裏の接地部分にコンストレイントやIKを設定して滑りを補正する。",
+    "3. local_blender_clothアダプタを使用して、アバターに追従する衣服のクロスシミュレーションを実行する。",
+    "4. プロシージャルなデニム風シェーダーとバンプマップを適用し、Blenderのコンポジターでルックデブを仕上げてレンダリングする。"
+  ],
+  "url": "https://www.youtube.com/shorts/0Sd-gb5YZeM",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-22T00:23:26.706250+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}
