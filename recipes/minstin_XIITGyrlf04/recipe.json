@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "videoId": "XIITGyrlf04",
+  "url": "https://www.youtube.com/shorts/XIITGyrlf04",
+  "title": "昔のゲームの鏡の正体",
+  "category": "technique",
+  "technique_slug": "retro_game_mirror_portal",
+  "techniques": [
+    "Portal Rendering Simulation",
+    "Room Mirroring Trick",
+    "Linked Duplication",
+    "Coordinate Inversion Animation",
+    "Retro Game Optimization Technique"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "実在の人物や商用ゲームのキャラクター（マリオ等）を一切使用せず、完全にオリジナルデザインの「ヴィンテージ調カフェルーム」と「クラシックな給仕スタッフ（ウェーター・ロボット）」をスクリプトでプロシージャル生成する。部屋の壁を一部開口させ、もう一つの反転ルームと連動するポータル構造を構築する。",
+  "ip_safety_note": "ゲームキャラクターや特定のIP資産の意匠は一切使用しない。一般的なレトロゲームの最適化手法（ポータル方式の鏡の偽装）という技術的コンセプトのみを抽出し、オリジナルモデルで完全に再構築する。",
+  "preset_path": "scripts/blender_presets/retro_game_mirror_portal.py",
+  "reproduce_script": "pipelines/minstin_repro/XIITGyrlf04/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/XIITGyrlf04/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 1,
+    "elapsed_seconds": 10.12
+  },
+  "promoted_at_utc": "2026-12-22T00:01:18.578849+00:00"
+}

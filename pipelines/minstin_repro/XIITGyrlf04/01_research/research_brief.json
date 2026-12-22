@@ -1,0 +1,77 @@
+{
+  "videoId": "XIITGyrlf04",
+  "title": "昔のゲームの鏡の正体",
+  "technique_slug": "retro_game_mirror_portal",
+  "category": "technique",
+  "summary_ja": "古い3Dゲームやオープンワールドにおける「鏡」の軽量な実装トリックを解説する動画。実際の鏡面反射計算ではなく、壁の向こうに左右反転した同一の部屋（ポータル構造）を配置し、同期したクローンキャラクターを動かすことでメモリ負荷を軽減する技術を再現する。Blenderのリンク複製とアニメーション反転制御によって、この古典的なトリックを現代のビューポートおよびヘッドレスレンダリングで可視化する。",
+  "techniques": [
+    "Portal Rendering Simulation",
+    "Room Mirroring Trick",
+    "Linked Duplication",
+    "Coordinate Inversion Animation",
+    "Retro Game Optimization Technique"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Mirror Modifier",
+      "Array Modifier"
+    ],
+    "shaders_nodes": [
+      "Principled BSDF",
+      "Transparent BSDF",
+      "Mix Shader"
+    ],
+    "simulation_or_rig": [
+      "Copy Location Constraint",
+      "Copy Rotation Constraint"
+    ],
+    "lighting_and_world": "Warm indoor chandelier point lights combined with cool exterior window light, creating a classic vintage cafe atmosphere.",
+    "camera_motion": "Dynamic dolly and top-down orthographic transition showcasing the double-room portal layout.",
+    "animation": "Synchronized character movement with mirrored X-axis translation and flipped face normals for retro illusion."
+  },
+  "external_tools_detected": [
+    "None"
+  ],
+  "local_adapters_needed": [
+    "local_procedural_mesh",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "実在の人物や商用ゲームのキャラクター（マリオ等）を一切使用せず、完全にオリジナルデザインの「ヴィンテージ調カフェルーム」と「クラシックな給仕スタッフ（ウェーター・ロボット）」をスクリプトでプロシージャル生成する。部屋の壁を一部開口させ、もう一つの反転ルームと連動するポータル構造を構築する。",
+  "ip_safety_note": "ゲームキャラクターや特定のIP資産の意匠は一切使用しない。一般的なレトロゲームの最適化手法（ポータル方式の鏡の偽装）という技術的コンセプトのみを抽出し、オリジナルモデルで完全に再構築する。",
+  "color_palette": {
+    "background_bottom": [
+      0.02,
+      0.03,
+      0.05
+    ],
+    "background_top": [
+      0.08,
+      0.14,
+      0.24
+    ],
+    "accent": [
+      0.85,
+      0.65,
+      0.2
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "Blender 5.3のヘッドレススクリプト(bpy)を実行し、基準となるカフェの部屋メッシュを構築する。",
+    "部屋のX軸反対側に同一のレイアウトを持つ『反転した部屋』を複製・配置し、ポータル（窓としての鏡枠）を設置する。",
+    "メインキャラクター（給仕スタッフ）のモーションデータを読み込み、反転ルーム側にX軸反転したクローンキャラクターを配置・同期させる。",
+    "カメラをメインルーム内部からトップダウンの俯瞰視点へ遷移させ、鏡の裏側の秘密（2つの部屋が存在する構造）を視覚的に明らかにするアニメーションをレンダリングする。"
+  ],
+  "url": "https://www.youtube.com/shorts/XIITGyrlf04",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-22T00:00:59.368035+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}
