@@ -1,0 +1,79 @@
+{
+  "videoId": "vkgHi-zRetg",
+  "title": "壁の中でも、なぜ銃は消えない？",
+  "technique_slug": "fps_weapon_layering_trick",
+  "category": "technique",
+  "summary_ja": "FPSゲーム等で壁に密着した際に銃が貫通して隠れてしまう問題を解決するため、背景レイヤーと手元の銃・腕レイヤーを別々に描画してコンポジットで重ね合わせる技術を解説・再現している。Blenderのレンダーレイヤー機能とビューレイヤーを駆使することで、物理的な衝突判定と視覚的な描画を独立させて自然な見せ方を構築するワークフローである。オリジナルモデルを用いたプロシージャルなステージとカメラアニメーションでこの演出手法を完全に再現する。",
+  "techniques": [
+    "View Layers",
+    "Compositor Overlapping",
+    "Toon Shading",
+    "Depth Separation",
+    "Procedural Mesh Generation"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Solidify",
+      "Bevel"
+    ],
+    "shaders_nodes": [
+      "Principled BSDF",
+      "Emission",
+      "Shader to RGB",
+      "Color Ramp"
+    ],
+    "simulation_or_rig": [
+      "Armature FK/IK"
+    ],
+    "lighting_and_world": "フラットなスタジオライティングとシンプルな環境光によるセルルック調のルックデヴ",
+    "camera_motion": "一人称視点（FPS）を模した固定から壁への接近、および俯瞰アングルの切り替え",
+    "animation": "腕と銃のモデルを別レイヤーで同期させた平行移動アニメーション"
+  },
+  "external_tools_detected": [
+    "Unity / Unreal Engine concepts",
+    "External Compositing Tools"
+  ],
+  "local_adapters_needed": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "特定のゲームタイトルやキャラクターを完全に排除し、完全にローカルプロシージャル生成されたサイバネティックな幾何学ブロック（青いグリッド壁）と、ローポリゴンの匿名マネキン腕および幾何学ツール（未来風ガジェット）を使用する。シーンは独立した2つのビューレイヤー（WorldLayer, WeaponLayer）に分離し、コンポジットノードでアルファ合成を行うことで著作権を完全に回避する。",
+  "ip_safety_note": "既存の特定のFPSゲーム（例：Apex Legends, Valorant等）のアセットや意匠は一切使用せず、純粋なテクニック（レイヤー分離による貫通回避）のみを汎用的なローポリ・セルシェーダーオブジェクトで再実装する。",
+  "color_palette": {
+    "background_bottom": [
+      0.02,
+      0.03,
+      0.05
+    ],
+    "background_top": [
+      0.08,
+      0.14,
+      0.24
+    ],
+    "accent": [
+      0.25,
+      0.78,
+      1.0
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "local_procedural_meshアダプタを呼び出し、グリッド状の壁面ステージとシンプルな幾何学ガジェット・マネキンの腕モデルをスクリプトで自動生成する。",
+    "シーン内に2つのビューレイヤー（'WorldLayer' と 'WeaponLayer'）を設定し、背景と手元のオブジェクトの所属レイヤーを分ける。",
+    "コンポジットノードエディタで Render Layers ノードを2つ配置し、Alpha Over ノードを用いて手元レイヤーを背景レイヤーの上に強制的に重ね合わせることで貫通を回避する構造を構築する。",
+    "local_silent_metaアダプタを適用し、指定されたフレーム数（48フレーム）とカメラワークでアニメーションをベイクし、出力設定を完了する。"
+  ],
+  "url": "https://www.youtube.com/shorts/vkgHi-zRetg",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-22T00:10:03.671724+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}

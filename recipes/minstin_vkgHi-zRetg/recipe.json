@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "videoId": "vkgHi-zRetg",
+  "url": "https://www.youtube.com/shorts/vkgHi-zRetg",
+  "title": "壁の中でも、なぜ銃は消えない？",
+  "category": "technique",
+  "technique_slug": "fps_weapon_layering_trick",
+  "techniques": [
+    "View Layers",
+    "Compositor Overlapping",
+    "Toon Shading",
+    "Depth Separation",
+    "Procedural Mesh Generation"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "特定のゲームタイトルやキャラクターを完全に排除し、完全にローカルプロシージャル生成されたサイバネティックな幾何学ブロック（青いグリッド壁）と、ローポリゴンの匿名マネキン腕および幾何学ツール（未来風ガジェット）を使用する。シーンは独立した2つのビューレイヤー（WorldLayer, WeaponLayer）に分離し、コンポジットノードでアルファ合成を行うことで著作権を完全に回避する。",
+  "ip_safety_note": "既存の特定のFPSゲーム（例：Apex Legends, Valorant等）のアセットや意匠は一切使用せず、純粋なテクニック（レイヤー分離による貫通回避）のみを汎用的なローポリ・セルシェーダーオブジェクトで再実装する。",
+  "preset_path": "scripts/blender_presets/fps_weapon_layering_trick.py",
+  "reproduce_script": "pipelines/minstin_repro/vkgHi-zRetg/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/vkgHi-zRetg/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 1,
+    "elapsed_seconds": 9.87
+  },
+  "promoted_at_utc": "2026-12-22T00:10:22.750387+00:00"
+}
