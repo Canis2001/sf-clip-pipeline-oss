@@ -1,0 +1,76 @@
+{
+  "videoId": "mRgLfTJDco8",
+  "title": "昔のゲームが昼でも怖かった理由",
+  "technique_slug": "liminal_pool_uncanny_architecture",
+  "category": "scene",
+  "summary_ja": "「不気味の谷」とリミナルスペース（人のいない昼間の公共施設・プール・廊下など）の不気味さを、レトロゲーム風のローポリ・タイル張り建築と青空・硬質な昼光ライティングで表現した3DCG解説ショート動画。タイル壁の反復や経年劣化（汚れ・水垢）、階段や扉の不自然な配置による「構造のずれ」を、プロシージャルな配列と汚れシェーダーで再現している。さらに、水面反射や蛍光灯の整列配置によって、明るいのにどこか不穏な空間演出を実現している。",
+  "techniques": [
+    "リミナルスペース空間設計",
+    "プロシージャルタイル・汚れシェーダー",
+    "配列(Array)による反復構造",
+    "硬質な昼光(Sun)と青空ワールド",
+    "レトロゲーム風ローポリ建築"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Array (ロッカー・階段・柱・タイル壁の反復)",
+      "Bevel (建築エッジのわずかな面取り)",
+      "Solidify (壁・プール縁の厚み)"
+    ],
+    "shaders_nodes": [
+      "Brick Texture (壁・床タイルの目地パターン)",
+      "Noise Texture + ColorRamp (水垢・カビ・経年汚れのマスク)",
+      "Principled BSDF (光沢のある床タイル・水面の低Roughness設定)",
+      "Emission (天井の蛍光灯パネル)"
+    ],
+    "simulation_or_rig": [
+      "なし（静的な建築とカメラワーク中心、水面はプロシージャル波紋バンプ）"
+    ],
+    "lighting_and_world": "高強度のSunライトによるはっきりした昼間の影と、Sky Texture（Nishitaまたは青空グラデーション）による明るい昼光。屋内廊下ではAreaライトまたはEmission蛍光灯を等間隔に配置。",
+    "camera_motion": "プールサイドや廊下・不自然な階段を見渡す、ゆっくりとしたオービットおよびドリー移動",
+    "animation": "水面の微細な波紋（Noise TextureのOffsetアニメーション）とカメラの緩やかな移動"
+  },
+  "external_tools_detected": [],
+  "local_adapters_needed": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev"
+  ],
+  "original_subject_plan": "特定のゲームや実在施設を模倣せず、完全オリジナルの「昼間の無人プールと歪んだ階段・扉がある中庭」をBlenderで構築する。クリーム色と青緑色のタイル張り壁、水垢のついたコンクリート、意味もなく高い位置にある扉と不自然な階段、そして青空を映す静かなプール水面を配置し、動画の核心である『明るいのに不気味な空間の谷』を再現する。",
+  "ip_safety_note": "実在のゲーム画面や既存作品のキャラクター・ロゴは一切使用せず、動画内で語られる「タイル壁」「ずらりと並ぶ扉」「階段や扉の構造のずれ」「昼間の無人プール」という建築的・心理的演出要素のみをオリジナル形状で再現する。",
+  "color_palette": {
+    "background_bottom": [
+      0.45,
+      0.55,
+      0.52
+    ],
+    "background_top": [
+      0.22,
+      0.48,
+      0.85
+    ],
+    "accent": [
+      0.08,
+      0.52,
+      0.48
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 35,
+    "orbit_radius": 7.5,
+    "orbit_height": 2.6
+  },
+  "reproduction_steps": [
+    "プロシージャルメッシュでプール槽、タイル壁、不自然な位置の階段と扉、並ぶ柱を配置する。",
+    "Brick TextureとNoise Textureを組み合わせたタイル＋水垢汚れシェーダーを壁・床に割り当てる。",
+    "水面用の高光沢・透過・微細バンプシェーダーを作成し、フレーム間で波紋をアニメーションさせる。",
+    "明るい青空のWorldと硬質なSunライトを設定し、カメラをゆっくり周回させて48フレームをレンダリングする。"
+  ],
+  "url": "https://www.youtube.com/shorts/mRgLfTJDco8",
+  "research_model": "gemini-4-hydrogen",
+  "research_timestamp_utc": "2026-12-21T23:59:52.210116+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}

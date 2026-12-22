@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "videoId": "mRgLfTJDco8",
+  "url": "https://www.youtube.com/shorts/mRgLfTJDco8",
+  "title": "昔のゲームが昼でも怖かった理由",
+  "category": "scene",
+  "technique_slug": "liminal_pool_uncanny_architecture",
+  "techniques": [
+    "リミナルスペース空間設計",
+    "プロシージャルタイル・汚れシェーダー",
+    "配列(Array)による反復構造",
+    "硬質な昼光(Sun)と青空ワールド",
+    "レトロゲーム風ローポリ建築"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev"
+  ],
+  "original_subject_plan": "特定のゲームや実在施設を模倣せず、完全オリジナルの「昼間の無人プールと歪んだ階段・扉がある中庭」をBlenderで構築する。クリーム色と青緑色のタイル張り壁、水垢のついたコンクリート、意味もなく高い位置にある扉と不自然な階段、そして青空を映す静かなプール水面を配置し、動画の核心である『明るいのに不気味な空間の谷』を再現する。",
+  "ip_safety_note": "実在のゲーム画面や既存作品のキャラクター・ロゴは一切使用せず、動画内で語られる「タイル壁」「ずらりと並ぶ扉」「階段や扉の構造のずれ」「昼間の無人プール」という建築的・心理的演出要素のみをオリジナル形状で再現する。",
+  "preset_path": "scripts/blender_presets/liminal_pool_uncanny_architecture.py",
+  "reproduce_script": "pipelines/minstin_repro/mRgLfTJDco8/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/mRgLfTJDco8/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 35,
+    "orbit_radius": 7.5,
+    "orbit_height": 2.6
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 2,
+    "elapsed_seconds": 10.71
+  },
+  "promoted_at_utc": "2026-12-22T00:00:20.844272+00:00"
+}
