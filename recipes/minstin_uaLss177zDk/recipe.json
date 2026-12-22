@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "videoId": "uaLss177zDk",
+  "url": "https://www.youtube.com/shorts/uaLss177zDk",
+  "title": "ゲームの雨が、世界じゅうに降って見える理由です。",
+  "category": "technique",
+  "technique_slug": "camera_relative_rain_volume",
+  "techniques": [
+    "Geometry Nodes Rain Volume",
+    "Camera-Relative Particle Box",
+    "Frustum Culling Simulation",
+    "Stylized Cel Shading"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "著作権フリーのロープロポリゴン製オリジナルプロトタイプくん（幾何学的ロボット）と、無機質なグリッド状の工業用プラットフォームを用いて技術デモを構築します。",
+  "ip_safety_note": "既存のゲームタイトル、キャラクター、特定メーカーのロゴや商標は一切使用せず、純粋なグラフィックスアルゴリズムとテクニカル解説のビジュアル構成のみをBlenderプロシージャル機能で再構築します。",
+  "preset_path": "scripts/blender_presets/camera_relative_rain_volume.py",
+  "reproduce_script": "pipelines/minstin_repro/uaLss177zDk/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/uaLss177zDk/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 1,
+    "elapsed_seconds": 10.8
+  },
+  "promoted_at_utc": "2026-12-22T00:07:26.507757+00:00"
+}
