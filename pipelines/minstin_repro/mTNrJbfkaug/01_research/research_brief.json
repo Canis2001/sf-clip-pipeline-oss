@@ -1,0 +1,77 @@
+{
+  "videoId": "mTNrJbfkaug",
+  "title": "部屋を作らず、窓に奥行きを出すゲームの技",
+  "technique_slug": "interior_mapping_procedural_windows",
+  "category": "technique",
+  "summary_ja": "インテリアマッピング技術を用いて、実際の3D部屋を高密度に構築せずとも窓の向こうに立体的な奥行きを演出する手法を解説。視線ベクトルと仮想キューブの交差計算により、ポリゴン数を抑えながら高層ビルなどの大量の窓表現を軽量に行う仕組みを再現する。BlenderのシェーダーノードとGeometry Nodesを組み合わせ、擬似的な奥行きとランダムなバリエーションを生み出す。",
+  "techniques": [
+    "Interior Mapping",
+    "Geometry Nodes Window Array",
+    "Ray-Box Intersection Shader",
+    "Procedural Texture Variation"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Geometry Nodes (Grid Window Distribution)"
+    ],
+    "shaders_nodes": [
+      "Texture Coordinate",
+      "Vector Math (Dot, Cross, Multiply)",
+      "Mapping",
+      "Principled BSDF",
+      "Emission Shader"
+    ],
+    "simulation_or_rig": [
+      "None"
+    ],
+    "lighting_and_world": "サンライトによるシャープなハードシャドウと、均一な環境光によるフラットなアニメ調のルックデヴ。",
+    "camera_motion": "ローアングルから高層ビルの頂上へ向けたダイナミックな垂直パンアップ、および窓枠に近づくドリーショット。",
+    "animation": "窓ごとのテクスチャインデックスおよびライティングON/OFFのランダムループアニメーション。"
+  },
+  "external_tools_detected": [
+    "None"
+  ],
+  "local_adapters_needed": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "著作権のあるビルやキャラクターを一切排除し、完全にオリジナルのミニマルな幾何学模様のビルファサードと抽象的な家具（立方体や球体で構成されたモダンアート風の室内）を配置する。窓枠は鮮やかな朱色、外壁はマットなオフホワイトとし、色彩のコントラストでインテリアマッピングの効果を視覚的にわかりやすく示す。",
+  "ip_safety_note": "実在のゲームタイトルやアニメ作品、市販の3Dモデル素材、既存のテクスチャは一切使用せず、純粋な数学的シェーダー演算とBlender標準プリミティブのみで演出を再構築する。",
+  "color_palette": {
+    "background_bottom": [
+      0.02,
+      0.03,
+      0.05
+    ],
+    "background_top": [
+      0.85,
+      0.88,
+      0.92
+    ],
+    "accent": [
+      0.9,
+      0.25,
+      0.2
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "1. Geometry Nodesを用いて単一の平らな壁面に大量の窓の開口部と窓枠を規則正しく配置する。",
+    "2. シェーダーエディター内で視線ベクトルと仮想ルームキューブの交差計算を行うインテリアマッピングノードグループを構築する。",
+    "3. 仮想ルーム内の壁・床・簡易家具（箱と球体）が描かれたアトラス画像またはプロシージャルテクスチャを視差に応じてマッピングする。",
+    "4. インスタンスIDや位置情報を利用して、窓ごとに部屋のパターンや明かりの有無をランダムに変化させるドライバおよびノードを設定する。"
+  ],
+  "url": "https://www.youtube.com/shorts/mTNrJbfkaug",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-22T00:05:21.400058+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}

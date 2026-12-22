@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "videoId": "mTNrJbfkaug",
+  "url": "https://www.youtube.com/shorts/mTNrJbfkaug",
+  "title": "部屋を作らず、窓に奥行きを出すゲームの技",
+  "category": "technique",
+  "technique_slug": "interior_mapping_procedural_windows",
+  "techniques": [
+    "Interior Mapping",
+    "Geometry Nodes Window Array",
+    "Ray-Box Intersection Shader",
+    "Procedural Texture Variation"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "著作権のあるビルやキャラクターを一切排除し、完全にオリジナルのミニマルな幾何学模様のビルファサードと抽象的な家具（立方体や球体で構成されたモダンアート風の室内）を配置する。窓枠は鮮やかな朱色、外壁はマットなオフホワイトとし、色彩のコントラストでインテリアマッピングの効果を視覚的にわかりやすく示す。",
+  "ip_safety_note": "実在のゲームタイトルやアニメ作品、市販の3Dモデル素材、既存のテクスチャは一切使用せず、純粋な数学的シェーダー演算とBlender標準プリミティブのみで演出を再構築する。",
+  "preset_path": "scripts/blender_presets/interior_mapping_procedural_windows.py",
+  "reproduce_script": "pipelines/minstin_repro/mTNrJbfkaug/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/mTNrJbfkaug/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 1,
+    "elapsed_seconds": 10.64
+  },
+  "promoted_at_utc": "2026-12-22T00:05:42.185477+00:00"
+}
