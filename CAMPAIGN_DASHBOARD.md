@@ -2,7 +2,7 @@
 
 - **Campaign ID**: `minstin_shorts_repro_v2`
 - **Branch**: `feat/minstin-shorts-repro`
-- **最終更新 (UTC)**: `2026-12-22T00:23:45.067506+00:00`
+- **最終更新 (UTC)**: `2026-12-22T00:23:54.433848+00:00`
 - **進捗**: 完了 **51** / ブロック **1** / 処理中 **0** / 残り **0**（全 **52** 本）
 
 | # | Video ID | カテゴリ | タイトル | 状態 | 試行 | プリセット / 備考 | Commit |
@@ -58,5 +58,5 @@
 | 49 | `4MeV2wunIo4` | 追加発見 | Like Jennieのダンスを3Dで作って見ました。 | **done** | 1 | ai_mocap_dance_pipeline | `646333b` |
 | 50 | `_I8wnqqmNLE` | 追加発見 | Blender3dでイタリアのアマルフィ海岸を作って見ました。🇮🇹 | **done** | 2 | procedural_coastal_cliff_reconstruction | `a8846c0` |
 | 51 | `_nYjUQOCRWw` | 追加発見 | Blender3dで80年代シティポップ風の3Dシーンを作って見ました。 | **done** | 1 | city_pop_curved_road_scene | `ff73673` |
-| 52 | `0Sd-gb5YZeM` | 追加発見 | Newjeans ハニのダンスを3Dで作り | **done** | 1 | dance_mocap_cloth_simulation | `` |
+| 52 | `0Sd-gb5YZeM` | 追加発見 | Newjeans ハニのダンスを3Dで作り | **done** | 1 | dance_mocap_cloth_simulation | `8ff08d4` |
 
