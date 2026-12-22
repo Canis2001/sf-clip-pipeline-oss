@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "videoId": "8MpU5kq0wKY",
+  "url": "https://www.youtube.com/shorts/8MpU5kq0wKY",
+  "title": "Blender 3D クロスシミュレーション活用テクニック",
+  "category": "technique",
+  "technique_slug": "rigged_cloth_simulation_cables",
+  "techniques": [
+    "Cloth Simulation",
+    "Vertex Weight Pinning",
+    "Bone Parenting",
+    "Procedural Mesh Generation",
+    "Rigged Physics Integration"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_blender_cloth",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "完全オリジナルの機械式アーム（サイバーパンク風メカニカルジョイント）と、それに接続された複数の多芯ケーブル・ワイヤー群をプロシージャルに生成する。実在のキャラクターや機械の形状は一切使用せず、純粋にメカの動きに追従するクロスシミュレーションの挙動のみを再現する。",
+  "ip_safety_note": "既存の特定の機械デザイン、版権キャラクター、商用ロゴは一切排除し、完全にスクラッチされたオリジナルメカアームとワイヤーの物理挙動・セットアップ手順のみを技術的対象として再現する。",
+  "preset_path": "scripts/blender_presets/rigged_cloth_simulation_cables.py",
+  "reproduce_script": "pipelines/minstin_repro/8MpU5kq0wKY/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/8MpU5kq0wKY/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 2,
+    "elapsed_seconds": 9.22
+  },
+  "promoted_at_utc": "2026-12-22T00:12:18.704769+00:00"
+}

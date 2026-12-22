@@ -1,0 +1,81 @@
+{
+  "videoId": "8MpU5kq0wKY",
+  "title": "Blender 3D クロスシミュレーション活用テクニック",
+  "technique_slug": "rigged_cloth_simulation_cables",
+  "category": "technique",
+  "summary_ja": "本動画では、機械アニメーションに追従するリアルなワイヤー・ケーブル表現の手法を解説しています。ペイントソフトでのラフ線画を起点とし、生成AIアシストを経由してクロスシミュレーション用モデルを構築します。さらに頂点ウェイトによるピン留めとマシーンボーンへの接続を行うことで、ダイナミックかつ自然な揺れを実現しています。",
+  "techniques": [
+    "Cloth Simulation",
+    "Vertex Weight Pinning",
+    "Bone Parenting",
+    "Procedural Mesh Generation",
+    "Rigged Physics Integration"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Cloth",
+      "Armature",
+      "Subdivision Surface"
+    ],
+    "shaders_nodes": [
+      "Principled BSDF",
+      "Noise Texture",
+      "Bump"
+    ],
+    "simulation_or_rig": [
+      "Cloth Physics Simulation",
+      "Armature Object Parenting",
+      "Vertex Groups for Pinning"
+    ],
+    "lighting_and_world": "3-point studio lighting with high contrast rim lights to accentuate metallic reflections and wire tension.",
+    "camera_motion": "Static close-up framing with subtle focal length adjustments to emphasize mechanical detail and dynamic cable sway.",
+    "animation": "Cyclic mechanical arm rotation driving the armature hierarchy and triggering secondary cloth physics on attached cables."
+  },
+  "external_tools_detected": [
+    "External Paint Software",
+    "AI Mesh Generation Tool"
+  ],
+  "local_adapters_needed": [
+    "local_procedural_mesh",
+    "local_blender_cloth",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "完全オリジナルの機械式アーム（サイバーパンク風メカニカルジョイント）と、それに接続された複数の多芯ケーブル・ワイヤー群をプロシージャルに生成する。実在のキャラクターや機械の形状は一切使用せず、純粋にメカの動きに追従するクロスシミュレーションの挙動のみを再現する。",
+  "ip_safety_note": "既存の特定の機械デザイン、版権キャラクター、商用ロゴは一切排除し、完全にスクラッチされたオリジナルメカアームとワイヤーの物理挙動・セットアップ手順のみを技術的対象として再現する。",
+  "color_palette": {
+    "background_bottom": [
+      0.02,
+      0.03,
+      0.05
+    ],
+    "background_top": [
+      0.08,
+      0.14,
+      0.24
+    ],
+    "accent": [
+      0.25,
+      0.78,
+      1.0
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "ペイントソフトやBlenderのカーブ機能を用いて、ワイヤーの基本形状となるベースラインを作成する",
+    "クロスシミュレーション用モディファイアを適用し、揺れの許容範囲とコリジョンを設定する",
+    "ウェイトペイントを活用して固定（ピン留め）する頂点グループを指定する",
+    "メカニカルアームのボーン構造にワイヤーを接続（ペアレント）し、アニメーションに合わせてクロスをベイクする"
+  ],
+  "url": "https://www.youtube.com/shorts/8MpU5kq0wKY",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-22T00:11:52.838367+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}
