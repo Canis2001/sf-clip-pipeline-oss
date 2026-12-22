@@ -2,8 +2,8 @@
 
 - **Campaign ID**: `minstin_shorts_repro_v2`
 - **Branch**: `feat/minstin-shorts-repro`
-- **最終更新 (UTC)**: `2026-12-21T23:54:33.928000+00:00`
-- **進捗**: 完了 **30** / ブロック **0** / 処理中 **0** / 残り **22**（全 **52** 本）
+- **最終更新 (UTC)**: `2026-12-22T00:04:36.566944+00:00`
+- **進捗**: 完了 **35** / ブロック **0** / 処理中 **0** / 残り **17**（全 **52** 本）
 
 | # | Video ID | カテゴリ | タイトル | 状態 | 試行 | プリセット / 備考 | Commit |
 |---:|---|---|---|---|---:|---|---|
@@ -36,12 +36,12 @@
 | 27 | `IqQW64imw1M` | 追加発見 | どうぶつの森の夜は、なぜ電源を切っても進むのか | **done** | 1 | retro_game_diorama_lookdev | `6c61852` |
 | 28 | `slIbB9kTme0` | 追加発見 | どうぶつの森の地面は、なぜ丸いのか | **done** | 3 | curved_horizon_procedural_world | `23c042d` |
 | 29 | `D4HXCtVoO18` | 追加発見 | GTAで振り返ると、前の車が消える理由 | **done** | 2 | procedural_lod_occlusion_culling | `9dfc2fb` |
-| 30 | `K3gzwm-rBPo` | 追加発見 | 昔のゲームの学校、明るい廊下がなぜか不安になる理由 #リミナルスペース #解説 | **done** | 1 | liminal_space_corridor_lookdev | `` |
-| 31 | `mRgLfTJDco8` | 追加発見 | 昔のゲームが昼でも怖かった理由 | **pending** | 0 |  | `` |
-| 32 | `XIITGyrlf04` | 追加発見 | 昔のゲームの鏡の正体 #ゲーム実況 #3danimation | **pending** | 0 |  | `` |
-| 33 | `AUgjIr5G6do` | 追加発見 | 昔のゲームの遠くが「霧」だった理由　#ゲーム実況 #3danimation #解説 | **pending** | 0 |  | `` |
-| 34 | `zMKyu6ZedhU` | 追加発見 | 昔のゲームの木が「板」だった理由　#3danimation #ビルボード | **pending** | 0 |  | `` |
-| 35 | `AyY6OwSjsfY` | 追加発見 | 昔のトンネルがオレンジ色だった理由 #3danimation #トンネル #ナトリウムランプ | **pending** | 0 |  | `` |
+| 30 | `K3gzwm-rBPo` | 追加発見 | 昔のゲームの学校、明るい廊下がなぜか不安になる理由 #リミナルスペース #解説 | **done** | 1 | liminal_space_corridor_lookdev | `52743d2` |
+| 31 | `mRgLfTJDco8` | 追加発見 | 昔のゲームが昼でも怖かった理由 | **done** | 2 | liminal_pool_uncanny_architecture | `13ec31b` |
+| 32 | `XIITGyrlf04` | 追加発見 | 昔のゲームの鏡の正体 #ゲーム実況 #3danimation | **done** | 1 | retro_game_mirror_portal | `610a038` |
+| 33 | `AUgjIr5G6do` | 追加発見 | 昔のゲームの遠くが「霧」だった理由　#ゲーム実況 #3danimation #解説 | **done** | 2 | retro_fog_distance_culling | `08d3ca8` |
+| 34 | `zMKyu6ZedhU` | 追加発見 | 昔のゲームの木が「板」だった理由　#3danimation #ビルボード | **done** | 2 | retro_game_billboard_tree | `d78cf12` |
+| 35 | `AyY6OwSjsfY` | 追加発見 | 昔のトンネルがオレンジ色だった理由 #3danimation #トンネル #ナトリウムランプ | **done** | 2 | sodium_lamp_tunnel_physics | `` |
 | 36 | `mTNrJbfkaug` | 追加発見 | 部屋を作らず、窓に奥行きを出すゲームの技 | **pending** | 0 |  | `` |
 | 37 | `FzxjY6NE9pI` | 追加発見 | 昔の日本映画が緑に見える理由 | **pending** | 0 |  | `` |
 | 38 | `uaLss177zDk` | 追加発見 | ゲームの雨が、世界じゅうに降って見える理由です。 | **pending** | 0 |  | `` |

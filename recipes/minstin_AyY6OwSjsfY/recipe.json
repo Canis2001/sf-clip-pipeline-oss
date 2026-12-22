@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "videoId": "AyY6OwSjsfY",
+  "url": "https://www.youtube.com/shorts/AyY6OwSjsfY",
+  "title": "昔のトンネルがオレンジ色だった理由",
+  "category": "breakdown",
+  "technique_slug": "sodium_lamp_tunnel_physics",
+  "techniques": [
+    "Monochromatic Lighting",
+    "RGB Channel Masking",
+    "Tunnel Array Procedural Modeling",
+    "Split Screen Comparison",
+    "Volumetric Dust Simulation"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "実在の特定の高速道路トンネルや車種の形状は一切使用せず、完全に架空のローポリゴン製「アーチ型地下通路（グリッドタイル壁面）」と、形状を抽象化した「オリジナルブロック車両」を採用する。ナトリウムランプの物理特性による色の消失と、白色光による復元の科学的解説にフォーカスした技術デモシーンとして構築する。",
+  "ip_safety_note": "実在の道路インフラ、特定のブランド車両、商標登録されたランプ器具の形状を完全に排除し、純粋な物理現象のシミュレーションと幾何学的形状による解説アニメーションとして設計。",
+  "preset_path": "scripts/blender_presets/sodium_lamp_tunnel_physics.py",
+  "reproduce_script": "pipelines/minstin_repro/AyY6OwSjsfY/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/AyY6OwSjsfY/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 1272,
+    "fps": 24,
+    "lens_mm": 50,
+    "orbit_radius": 6.0,
+    "orbit_height": 1.8
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 2,
+    "elapsed_seconds": 16.86
+  },
+  "promoted_at_utc": "2026-12-22T00:04:36.564264+00:00"
+}
