@@ -2,8 +2,8 @@
 
 - **Campaign ID**: `minstin_shorts_repro_v2`
 - **Branch**: `feat/minstin-shorts-repro`
-- **最終更新 (UTC)**: `2026-12-22T00:09:33.129279+00:00`
-- **進捗**: 完了 **40** / ブロック **0** / 処理中 **0** / 残り **12**（全 **52** 本）
+- **最終更新 (UTC)**: `2026-12-22T00:13:58.817188+00:00`
+- **進捗**: 完了 **44** / ブロック **1** / 処理中 **0** / 残り **7**（全 **52** 本）
 
 | # | Video ID | カテゴリ | タイトル | 状態 | 試行 | プリセット / 備考 | Commit |
 |---:|---|---|---|---|---:|---|---|
@@ -46,12 +46,12 @@
 | 37 | `FzxjY6NE9pI` | 追加発見 | 昔の日本映画が緑に見える理由 | **done** | 1 | fluorescent_green_film_look | `8cd5a1a` |
 | 38 | `uaLss177zDk` | 追加発見 | ゲームの雨が、世界じゅうに降って見える理由です。 | **done** | 1 | camera_relative_rain_volume | `0e85a4f` |
 | 39 | `WjR3_Ht1TWM` | 追加発見 | GTA3で道路を曲げた、意外な理由 | **done** | 3 | procedural_road_streaming_simulation | `9f7cf08` |
-| 40 | `kXKKIjKo68s` | 追加発見 | GTA3で、同じ車ばかり来る仕組み | **done** | 1 | vehicle_memory_pool_simulation | `` |
-| 41 | `vkgHi-zRetg` | 追加発見 | 壁の中でも、なぜ銃は消えない？ | **pending** | 0 |  | `` |
-| 42 | `FXK-MRMYFIo` | 追加発見 | 韓国の有名な廃校をゲームにしています | **pending** | 0 |  | `` |
-| 43 | `8MpU5kq0wKY` | 追加発見 | Blender 3D クロスシミュレーション活用テクニック | **pending** | 0 |  | `` |
-| 44 | `xERqYySul9w` | 追加発見 | Blender3Dで生成型3D AIを使って見ました。 | **pending** | 0 |  | `` |
-| 45 | `xnghRBriDfQ` | 追加発見 | AIでBlender3Dの作業のディテールを高めるコツ | **pending** | 0 |  | `` |
+| 40 | `kXKKIjKo68s` | 追加発見 | GTA3で、同じ車ばかり来る仕組み | **done** | 1 | vehicle_memory_pool_simulation | `f50b6bc` |
+| 41 | `vkgHi-zRetg` | 追加発見 | 壁の中でも、なぜ銃は消えない？ | **done** | 1 | fps_weapon_layering_trick | `45f6186` |
+| 42 | `FXK-MRMYFIo` | 追加発見 | 韓国の有名な廃校をゲームにしています | **done** | 2 | abandoned_school_web_game_reproduction | `425aeb7` |
+| 43 | `8MpU5kq0wKY` | 追加発見 | Blender 3D クロスシミュレーション活用テクニック | **done** | 2 | rigged_cloth_simulation_cables | `0ab907d` |
+| 44 | `xERqYySul9w` | 追加発見 | Blender3Dで生成型3D AIを使って見ました。 | **done** | 1 | ai_generated_asset_processing | `ebce28c` |
+| 45 | `xnghRBriDfQ` | 追加発見 | AIでBlender3Dの作業のディテールを高めるコツ | **blocked** | 3 | Failed checks: ['mp4_exists', 'ffprobe_ok', 'resolution_1080x1920', 'duration_positive', 'no_black_or_flat_frames'] Prob | `` |
 | 46 | `Xa7gLPx-00w` | 追加発見 | Blender3Dのヘアパーティクルで植生を配置するコツ | **pending** | 0 |  | `` |
 | 47 | `-TrVmSHPZYg` | 追加発見 | Marvelous DesignerからBlender3Dへ 衣装シミュレーションチュートリアル | **pending** | 0 |  | `` |
 | 48 | `5EeqcQV2mLA` | 追加発見 | Blender3dで巨大な魔法図書館を作って見ました。🪄 | **pending** | 0 |  | `` |

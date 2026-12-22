@@ -1,0 +1,81 @@
+{
+  "videoId": "xnghRBriDfQ",
+  "title": "AIでBlender3Dの作業のディテールを高めるコツ",
+  "technique_slug": "ai_enhanced_detail_workflow",
+  "category": "AIx3D",
+  "summary_ja": "外部のAI画像・3D生成ツールを組み合わせたBlenderでのディテール向上テクニックを解説。生成された高密度モデルとテクスチャをBlenderにインポートし、アーマチュアによる自動リギングとアニメーションを適用する。さらにプロシージャルなノイズアニメーションやボリュームスキャッターを用いて、シーン全体のムードとリッチなディテールを構築する。",
+  "techniques": [
+    "AI 3D Model Generation",
+    "Automatic Rigging",
+    "Procedural Noise Animation",
+    "Volume Scatter Lookdev"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Displace",
+      "Noise Deform",
+      "Volume Scatter"
+    ],
+    "shaders_nodes": [
+      "Principled BSDF",
+      "Noise Texture",
+      "Volume Info",
+      "Color Ramp"
+    ],
+    "simulation_or_rig": [
+      "Automatic Weights",
+      "Armature Constraint"
+    ],
+    "lighting_and_world": "HDRI Environment lighting combined with volumetric scattering for cinematic atmosphere",
+    "camera_motion": "Subtle orbital camera movement focusing on high-detail mesh assets",
+    "animation": "Procedural noise-driven vertex animation on backpack accessories and organic elements"
+  },
+  "external_tools_detected": [
+    "Meshy AI",
+    "ChatGPT",
+    "Tripo AI"
+  ],
+  "local_adapters_needed": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "著作権のある特定のキャラクターや実在の生物をそのまま使用せず、完全に架空のメカニカル・オーガニックなキメラ生命体（例：スチームパンク風の甲殻型メカドロイド）をプロシージャルおよびローカルモデリングで構築する。背景には古代遺跡ではなく、完全にオリジナルのジェネラティブな幾何学石柱群を配置し、技術的演出要素（自動リギング、ノイズアニメーション、ボリュームライト）のみを厳密に再現する。",
+  "ip_safety_note": "既存の商用AIサービス名や特定のキャラクター造形を直接コピーせず、Blenderの標準機能およびプロシージャル制御によって同等のディテールアップ効果・リギング・アニメーションワークフローを再現する。",
+  "color_palette": {
+    "background_bottom": [
+      0.02,
+      0.03,
+      0.05
+    ],
+    "background_top": [
+      0.08,
+      0.14,
+      0.24
+    ],
+    "accent": [
+      0.25,
+      0.78,
+      1.0
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "1. ローカルプロシージャル生成（local_procedural_mesh）を用いて高密度なベースメッシュおよび装飾パーツを配置する。",
+    "2. アーマチュアをインポート・自動ウェイト設定し、ハンドコントローラー等のコンストラクタで簡易リギングを構築する。",
+    "3. モディファイアとノイズテクスチャを組み合わせ、バックパックや付属オブジェクトに微細な揺れ・動きのアニメーションを付与する。",
+    "4. ボリュームスキャッターとコンポジター（local_compositor_lookdev）を適用して大気感とライティングのムードを完成させる。"
+  ],
+  "url": "https://www.youtube.com/shorts/xnghRBriDfQ",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-22T00:13:25.780851+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}
