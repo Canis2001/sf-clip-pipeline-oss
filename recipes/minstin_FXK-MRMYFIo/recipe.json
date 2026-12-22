@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "videoId": "FXK-MRMYFIo",
+  "url": "https://www.youtube.com/shorts/FXK-MRMYFIo",
+  "title": "韓国の有名な廃校をゲームにしています",
+  "category": "breakdown",
+  "technique_slug": "abandoned_school_web_game_reproduction",
+  "techniques": [
+    "AI mesh generation workflow",
+    "modular character splitting",
+    "debris scattering and placement",
+    "web-ready asset optimization",
+    "horror corridor environment design"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "実在の特定の廃校や場所の名前、実在の衣装を完全に排除し、架空の「オールド・サイエンス・スクール（旧理科棟）」を舞台にしたオリジナルキャラクターと破損プロップを構築する。キャラクターは汎用的な防護服または私服風のオリジナルデザインとし、瓦礫や壁面はプロシージャルなコンクリート・テクスチャとモディファイアで安全に再現する。",
+  "ip_safety_note": "実在の廃校名、心霊体験の特定の噂、特定の学校制服デザインは一切コピーせず、一般的な「廃校ホラーゲームの制作手法」という技術的アスペクトのみを抽出してオリジナルアセットで再構築する。",
+  "preset_path": "scripts/blender_presets/abandoned_school_web_game_reproduction.py",
+  "reproduce_script": "pipelines/minstin_repro/FXK-MRMYFIo/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/FXK-MRMYFIo/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 2,
+    "elapsed_seconds": 11.44
+  },
+  "promoted_at_utc": "2026-12-22T00:11:26.655584+00:00"
+}

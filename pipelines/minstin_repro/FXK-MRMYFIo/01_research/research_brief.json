@@ -1,0 +1,79 @@
+{
+  "videoId": "FXK-MRMYFIo",
+  "title": "韓国の有名な廃校をゲームにしています",
+  "technique_slug": "abandoned_school_web_game_reproduction",
+  "category": "breakdown",
+  "summary_ja": "実在の廃校資料をベースに、AIメッシュ生成ツールとBlenderを組み合わせてウェブゲーム用のアセットを制作するワークフローの解説動画。キャラクターの頭部と体パーツの分割モデリング、および廊下の瓦礫の散乱配置をBlenderの手動編集で自然に構築している点が特徴。ローカルプロシージャルアダプタを用いて、完全にオリジナルな廃校空間とキャラクターアセットとして安全に再構築する。",
+  "techniques": [
+    "AI mesh generation workflow",
+    "modular character splitting",
+    "debris scattering and placement",
+    "web-ready asset optimization",
+    "horror corridor environment design"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Decimate",
+      "Data Transfer",
+      "Weighted Normal"
+    ],
+    "shaders_nodes": [
+      "Principled BSDF",
+      "Image Texture",
+      "Bump Map",
+      "Roughness Mix"
+    ],
+    "simulation_or_rig": [
+      "Armature Rigging for Web Animation"
+    ],
+    "lighting_and_world": "薄暗い廊下を演出するための低照度ポイントライトと、かすかな環境光によるローキーライティング",
+    "camera_motion": "一人称視点風の不規則な揺れと、キャラクターを追従するサードパーソン・オービットカメラ",
+    "animation": "歩行ループアニメーションとシンプルなプロップの回転・配置アニメーション"
+  },
+  "external_tools_detected": [
+    "Tripo3D"
+  ],
+  "local_adapters_needed": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "実在の特定の廃校や場所の名前、実在の衣装を完全に排除し、架空の「オールド・サイエンス・スクール（旧理科棟）」を舞台にしたオリジナルキャラクターと破損プロップを構築する。キャラクターは汎用的な防護服または私服風のオリジナルデザインとし、瓦礫や壁面はプロシージャルなコンクリート・テクスチャとモディファイアで安全に再現する。",
+  "ip_safety_note": "実在の廃校名、心霊体験の特定の噂、特定の学校制服デザインは一切コピーせず、一般的な「廃校ホラーゲームの制作手法」という技術的アスペクトのみを抽出してオリジナルアセットで再構築する。",
+  "color_palette": {
+    "background_bottom": [
+      0.05,
+      0.05,
+      0.07
+    ],
+    "background_top": [
+      0.15,
+      0.18,
+      0.22
+    ],
+    "accent": [
+      0.8,
+      0.3,
+      0.2
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "1. `local_procedural_mesh`アダプタを使い、ベースとなる廊下モジュールと破損したコンクリート壁、散らばる瓦礫のプロシージャルモデルを生成する。",
+    "2. キャラクターの頭部と身体のパーツを別々に生成し、Blender上で結合・リギングを行い、ゲームエンジンやウェブ用にポリゴン数を最適化する。",
+    "3. `local_compositor_lookdev`を活用して、くすんだコンクリートの質感、汚れ、バンプマップ、およびホラーゲーム特有の薄暗いライティングとポストプロセスを設定する。",
+    "4. カメラのトラッキングとアニメーションを設定し、廊下を歩くキャラクターと崩れた瓦礫のレイアウトシーンをレンダリング出力する。"
+  ],
+  "url": "https://www.youtube.com/shorts/FXK-MRMYFIo",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-22T00:10:50.115540+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}
