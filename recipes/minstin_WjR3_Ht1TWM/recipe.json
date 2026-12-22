@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "videoId": "WjR3_Ht1TWM",
+  "url": "https://www.youtube.com/shorts/WjR3_Ht1TWM",
+  "title": "GTA3で道路を曲げた、意外な理由の再現",
+  "category": "technique",
+  "technique_slug": "procedural_road_streaming_simulation",
+  "techniques": [
+    "Geometry Nodes deformation",
+    "Dynamic LOD switching",
+    "Procedural road layout",
+    "Camera constraint tracking"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "特定のゲームIPや実在都市を一切排除し、完全にオリジナルの架空の港湾工業都市（インダストリアル・ベイエリア）を構築する。道路はシンプルなアスファルトと黄色のセンターライン、建物はグレーのプレースホルダーボックスから赤レンガ調のディテール付きビルへとプロキシメトリ（近接判定）で変化する仕組みをBlender 5.3のジオメトリノードで自社開発する。",
+  "ip_safety_note": "既存の特定のゲームタイトル（GTA3等）の名称、キャラクター、アセットデータは一切使用せず、ゲームエンジンの最適化テクニックとローディング遅延の演出構造のみを抽象化してオリジナルシーンで再現する。",
+  "preset_path": "scripts/blender_presets/procedural_road_streaming_simulation.py",
+  "reproduce_script": "pipelines/minstin_repro/WjR3_Ht1TWM/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/WjR3_Ht1TWM/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 3,
+    "elapsed_seconds": 10.64
+  },
+  "promoted_at_utc": "2026-12-22T00:08:44.918140+00:00"
+}

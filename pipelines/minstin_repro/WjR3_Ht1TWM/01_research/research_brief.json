@@ -1,0 +1,79 @@
+{
+  "videoId": "WjR3_Ht1TWM",
+  "title": "GTA3で道路を曲げた、意外な理由の再現",
+  "technique_slug": "procedural_road_streaming_simulation",
+  "category": "technique",
+  "summary_ja": "ゲーム開発におけるメモリ制限とローディング遅延を表現するため、車両の位置に応じてプロシージャルに道路形状や建物のLODを切り替える演出手法を解説する。Blenderのジオメトリノードを活用し、直線のストリートをカーブへ動的に変形させつつ、未読込エリアのシンプルボックスから高精度アセットへの切り替えアニメーションを構築する。カメラワークは上空からのアイソメトリックビューと車載視点を同期させ、ゲームエンジンの制限を視覚的に再現する。",
+  "techniques": [
+    "Geometry Nodes deformation",
+    "Dynamic LOD switching",
+    "Procedural road layout",
+    "Camera constraint tracking"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Geometry Nodes",
+      "Curve Deform",
+      "Array"
+    ],
+    "shaders_nodes": [
+      "Principled BSDF",
+      "Emission Shader",
+      "Mix Color"
+    ],
+    "simulation_or_rig": [
+      "Object Proximity Driver",
+      "Keyframe Animation"
+    ],
+    "lighting_and_world": "夕暮れのパープルからディープブルーへのグラデーションワールド背景、街灯のエミッション光源によるローキーライティング",
+    "camera_motion": "トップダウンのオービットビューから車内ドライバー視点へのスムーズなトランジション",
+    "animation": "車両の移動距離（Driver）に連動した道路のカーブ変形および建物のプロキシメトリ展開"
+  },
+  "external_tools_detected": [
+    "Game Engine Screen Recording",
+    "Video Editing Software"
+  ],
+  "local_adapters_needed": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "特定のゲームIPや実在都市を一切排除し、完全にオリジナルの架空の港湾工業都市（インダストリアル・ベイエリア）を構築する。道路はシンプルなアスファルトと黄色のセンターライン、建物はグレーのプレースホルダーボックスから赤レンガ調のディテール付きビルへとプロキシメトリ（近接判定）で変化する仕組みをBlender 5.3のジオメトリノードで自社開発する。",
+  "ip_safety_note": "既存の特定のゲームタイトル（GTA3等）の名称、キャラクター、アセットデータは一切使用せず、ゲームエンジンの最適化テクニックとローディング遅延の演出構造のみを抽象化してオリジナルシーンで再現する。",
+  "color_palette": {
+    "background_bottom": [
+      0.02,
+      0.03,
+      0.05
+    ],
+    "background_top": [
+      0.08,
+      0.14,
+      0.24
+    ],
+    "accent": [
+      0.25,
+      0.78,
+      1.0
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "ステップ1: Blender 5.3にてヘッドレススクリプトを実行し、ベースとなる直線道路と両サイドの低ポリゴンボックス建築群をプロシージャル生成する。",
+    "ステップ2: ジオメトリノードを使用して、車両オブジェクトの接近距離に応じたカーブ変形モディファイアと、未読込ボックスから詳細建物へのスイッチングロジックを構築する。",
+    "ステップ3: 夕暮れのサイバーパンク調ワールドライティング（サンセットグラデーションと街灯エミッション）を設定し、Eevee Nextによるリアルタイムレンダリング環境を整える。",
+    "ステップ4: 車両の加速・減速アニメーションと連動するトップダウンビュー、車載視点カメラの切り替えを設定し、最終的なアニメーションをレンダリングする。"
+  ],
+  "url": "https://www.youtube.com/shorts/WjR3_Ht1TWM",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-22T00:08:10.440494+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}
