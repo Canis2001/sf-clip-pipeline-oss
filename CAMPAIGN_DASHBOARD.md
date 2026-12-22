@@ -2,8 +2,8 @@
 
 - **Campaign ID**: `minstin_shorts_repro_v2`
 - **Branch**: `feat/minstin-shorts-repro`
-- **最終更新 (UTC)**: `2026-12-22T00:04:36.566944+00:00`
-- **進捗**: 完了 **35** / ブロック **0** / 処理中 **0** / 残り **17**（全 **52** 本）
+- **最終更新 (UTC)**: `2026-12-22T00:09:33.129279+00:00`
+- **進捗**: 完了 **40** / ブロック **0** / 処理中 **0** / 残り **12**（全 **52** 本）
 
 | # | Video ID | カテゴリ | タイトル | 状態 | 試行 | プリセット / 備考 | Commit |
 |---:|---|---|---|---|---:|---|---|
@@ -41,12 +41,12 @@
 | 32 | `XIITGyrlf04` | 追加発見 | 昔のゲームの鏡の正体 #ゲーム実況 #3danimation | **done** | 1 | retro_game_mirror_portal | `610a038` |
 | 33 | `AUgjIr5G6do` | 追加発見 | 昔のゲームの遠くが「霧」だった理由　#ゲーム実況 #3danimation #解説 | **done** | 2 | retro_fog_distance_culling | `08d3ca8` |
 | 34 | `zMKyu6ZedhU` | 追加発見 | 昔のゲームの木が「板」だった理由　#3danimation #ビルボード | **done** | 2 | retro_game_billboard_tree | `d78cf12` |
-| 35 | `AyY6OwSjsfY` | 追加発見 | 昔のトンネルがオレンジ色だった理由 #3danimation #トンネル #ナトリウムランプ | **done** | 2 | sodium_lamp_tunnel_physics | `` |
-| 36 | `mTNrJbfkaug` | 追加発見 | 部屋を作らず、窓に奥行きを出すゲームの技 | **pending** | 0 |  | `` |
-| 37 | `FzxjY6NE9pI` | 追加発見 | 昔の日本映画が緑に見える理由 | **pending** | 0 |  | `` |
-| 38 | `uaLss177zDk` | 追加発見 | ゲームの雨が、世界じゅうに降って見える理由です。 | **pending** | 0 |  | `` |
-| 39 | `WjR3_Ht1TWM` | 追加発見 | GTA3で道路を曲げた、意外な理由 | **pending** | 0 |  | `` |
-| 40 | `kXKKIjKo68s` | 追加発見 | GTA3で、同じ車ばかり来る仕組み | **pending** | 0 |  | `` |
+| 35 | `AyY6OwSjsfY` | 追加発見 | 昔のトンネルがオレンジ色だった理由 #3danimation #トンネル #ナトリウムランプ | **done** | 2 | sodium_lamp_tunnel_physics | `24d031d` |
+| 36 | `mTNrJbfkaug` | 追加発見 | 部屋を作らず、窓に奥行きを出すゲームの技 | **done** | 1 | interior_mapping_procedural_windows | `3481c1a` |
+| 37 | `FzxjY6NE9pI` | 追加発見 | 昔の日本映画が緑に見える理由 | **done** | 1 | fluorescent_green_film_look | `8cd5a1a` |
+| 38 | `uaLss177zDk` | 追加発見 | ゲームの雨が、世界じゅうに降って見える理由です。 | **done** | 1 | camera_relative_rain_volume | `0e85a4f` |
+| 39 | `WjR3_Ht1TWM` | 追加発見 | GTA3で道路を曲げた、意外な理由 | **done** | 3 | procedural_road_streaming_simulation | `9f7cf08` |
+| 40 | `kXKKIjKo68s` | 追加発見 | GTA3で、同じ車ばかり来る仕組み | **done** | 1 | vehicle_memory_pool_simulation | `` |
 | 41 | `vkgHi-zRetg` | 追加発見 | 壁の中でも、なぜ銃は消えない？ | **pending** | 0 |  | `` |
 | 42 | `FXK-MRMYFIo` | 追加発見 | 韓国の有名な廃校をゲームにしています | **pending** | 0 |  | `` |
 | 43 | `8MpU5kq0wKY` | 追加発見 | Blender 3D クロスシミュレーション活用テクニック | **pending** | 0 |  | `` |

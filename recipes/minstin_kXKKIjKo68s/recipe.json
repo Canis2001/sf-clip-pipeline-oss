@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "videoId": "kXKKIjKo68s",
+  "url": "https://www.youtube.com/shorts/kXKKIjKo68s",
+  "title": "オープンワールドゲームにおける車両メモリプールとスポーン制限の3DCG演出再現",
+  "category": "technique",
+  "technique_slug": "vehicle_memory_pool_simulation",
+  "techniques": [
+    "プロセジュアルグリッド配置",
+    "オブジェクト可視性アニメーション",
+    "ローポリゴンシェーディング",
+    "トップダウン・アイソメトリック構図",
+    "エミッションライティング"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "特定のゲームタイトルや実在の車種・ブランドを一切使用せず、完全に架空のジェネリックなローポリゴン・セダンおよびスクエア型のビル群、シンプルな交差点をジオメトリノードとPythonスクリプトで自動生成する。カラーパレットはダークトーンを基調とし、技術解説のダイアグラムとして機能するミニマルな世界観を構築する。",
+  "ip_safety_note": "実在の商標、固有名詞（GTA等）、特定車種の形状、既存ゲームのアセットやUIは一切模倣せず、メモリ管理・車両プーリングという「抽象的な技術・演出手法」のみをオリジナルデザインのローポリゴンオブジェクトで再現する。",
+  "preset_path": "scripts/blender_presets/vehicle_memory_pool_simulation.py",
+  "reproduce_script": "pipelines/minstin_repro/kXKKIjKo68s/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/kXKKIjKo68s/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 1,
+    "elapsed_seconds": 9.7
+  },
+  "promoted_at_utc": "2026-12-22T00:09:33.127158+00:00"
+}

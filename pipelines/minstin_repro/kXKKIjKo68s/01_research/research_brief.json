@@ -1,0 +1,78 @@
+{
+  "videoId": "kXKKIjKo68s",
+  "title": "オープンワールドゲームにおける車両メモリプールとスポーン制限の3DCG演出再現",
+  "technique_slug": "vehicle_memory_pool_simulation",
+  "category": "technique",
+  "summary_ja": "古いゲーム機におけるメモリ制限による同一車種の連続出現メカニズムを、Blenderのプロセジュアル配置とアニメーション制御で再現する手法。交差点における車両オブジェクトのクローン配置、およびガレージのシャッター開閉によるオブジェクトの動的表示・非表示制御を行う。レトロなローポリゴン美学と環境ライティングを組み合わせることで、ゲームエンジンの裏側を視覚的に解説するダイアグラムシーンを構築する。",
+  "techniques": [
+    "プロセジュアルグリッド配置",
+    "オブジェクト可視性アニメーション",
+    "ローポリゴンシェーディング",
+    "トップダウン・アイソメトリック構図",
+    "エミッションライティング"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Array",
+      "Mirror",
+      "Solidify"
+    ],
+    "shaders_nodes": [
+      "Principled BSDF (Roughness/Metallic control)",
+      "Emission Shader for Headlights/Taillights",
+      "Color Ramp for Fog/Atmosphere"
+    ],
+    "simulation_or_rig": [
+      "Keyframe-based visibility toggle (Viewport/Render hide)"
+    ],
+    "lighting_and_world": "World Background with dark blue-grey fog, Directional sun light, Point lights for street lamps and vehicle headlights/taillights.",
+    "camera_motion": "Fixed top-down orthographic or narrow-angle perspective view with slow vertical dolly.",
+    "animation": "Linear keyframing for vehicle movement along curves and shutter sliding motion."
+  },
+  "external_tools_detected": [
+    "None"
+  ],
+  "local_adapters_needed": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "特定のゲームタイトルや実在の車種・ブランドを一切使用せず、完全に架空のジェネリックなローポリゴン・セダンおよびスクエア型のビル群、シンプルな交差点をジオメトリノードとPythonスクリプトで自動生成する。カラーパレットはダークトーンを基調とし、技術解説のダイアグラムとして機能するミニマルな世界観を構築する。",
+  "ip_safety_note": "実在の商標、固有名詞（GTA等）、特定車種の形状、既存ゲームのアセットやUIは一切模倣せず、メモリ管理・車両プーリングという「抽象的な技術・演出手法」のみをオリジナルデザインのローポリゴンオブジェクトで再現する。",
+  "color_palette": {
+    "background_bottom": [
+      0.02,
+      0.03,
+      0.05
+    ],
+    "background_top": [
+      0.08,
+      0.14,
+      0.24
+    ],
+    "accent": [
+      0.25,
+      0.78,
+      1.0
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "1. bpyを用いて、交差点の道路メッシュとシンプルなローポリゴンビル群、およびジェネリックな車両モデルをプロセジュアルに生成する。",
+    "2. 車両の配列（Array）とマテリアル設定を行い、ヘッドライト・テールライトにEmissionシェーダーを適用する。",
+    "3. キーフレームアニメーションを設定し、交差点での車両の整列状態と、ガレージシャッターの開閉による車両オブジェクトの可視性（hide_render）を制御する。",
+    "4. コンポジターにてフォグエフェクトとブルームを追加し、ルックデヴを整えてレンダリングを実行する。"
+  ],
+  "url": "https://www.youtube.com/shorts/kXKKIjKo68s",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-22T00:09:17.194554+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}
