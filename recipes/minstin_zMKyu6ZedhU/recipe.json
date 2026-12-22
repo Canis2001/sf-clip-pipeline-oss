@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "videoId": "zMKyu6ZedhU",
+  "url": "https://www.youtube.com/shorts/zMKyu6ZedhU",
+  "title": "昔のゲームの木が「板」だった理由",
+  "category": "technique",
+  "technique_slug": "retro_game_billboard_tree",
+  "techniques": [
+    "ビルボード",
+    "スプライトシート",
+    "カメラコンストレイント",
+    "ローポリ最適化",
+    "プロシージャル配置"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "特定のゲーム作品やキャラクターの資産を一切使用せず、幾何学的な「オリジナル低ポリゴン樹木モデル」および「円柱・板ポリゴン構造体」をゼロからプロシージャルに生成する。木目のテクスチャはBlender内蔵のNoise/Musgraveテクスチャで代用し、舞台の書き割りを模した木製パネル風のオブジェクトを配置する。",
+  "ip_safety_note": "既存のゲームタイトル、キャラクター、商用アセット、実際の店舗ロゴ等の模倣を完全に排除し、純粋なコンピュータグラフィックスの歴史的・技術的演出手法（ビルボード技術）のみを独自のアセットで再現する。",
+  "preset_path": "scripts/blender_presets/retro_game_billboard_tree.py",
+  "reproduce_script": "pipelines/minstin_repro/zMKyu6ZedhU/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/zMKyu6ZedhU/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 120,
+    "fps": 24,
+    "lens_mm": 50,
+    "orbit_radius": 6.0,
+    "orbit_height": 2.5
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 2,
+    "elapsed_seconds": 9.83
+  },
+  "promoted_at_utc": "2026-12-22T00:03:30.953957+00:00"
+}

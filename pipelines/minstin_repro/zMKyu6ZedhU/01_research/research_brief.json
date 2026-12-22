@@ -1,0 +1,74 @@
+{
+  "videoId": "zMKyu6ZedhU",
+  "title": "昔のゲームの木が「板」だった理由",
+  "technique_slug": "retro_game_billboard_tree",
+  "category": "technique",
+  "summary_ja": "レトロゲームにおけるポリゴン数削減の工夫である「ビルボード（常にカメラを向く板ポリゴン）」の構造と原理をBlenderで解説・再現するアニメーション。クロスした板構造やカメラ追従型のスプライト挙動、多数の小さな板による葉の表現をプロシージャルに構築します。ローカル環境で安全に動作する軽量なセットアップにより、技術的な仕組みを視覚化します。",
+  "techniques": [
+    "ビルボード",
+    "スプライトシート",
+    "カメラコンストレイント",
+    "ローポリ最適化",
+    "プロシージャル配置"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Geometry Nodes (板状葉のランダム配置)",
+      "Decimate (ローポリ化)"
+    ],
+    "shaders_nodes": [
+      "Alpha Clip / Alpha Blend (透過処理)",
+      "Emission / Principled BSDF (フラットシェーディング)"
+    ],
+    "simulation_or_rig": [
+      "Copy Rotation (Track To / Locked Track - カメラ常時正面向き)"
+    ],
+    "lighting_and_world": "均一な環境光によるレトロゲーム風のフラットなライティングとフォグ効果",
+    "camera_motion": "被写体を斜め上から見下ろすアングルから、板の構造に寄るクローズアップ移動",
+    "animation": "カメラ追従による板の回転アニメーションとワイヤーフレーム表示の切り替え"
+  },
+  "external_tools_detected": [],
+  "local_adapters_needed": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "特定のゲーム作品やキャラクターの資産を一切使用せず、幾何学的な「オリジナル低ポリゴン樹木モデル」および「円柱・板ポリゴン構造体」をゼロからプロシージャルに生成する。木目のテクスチャはBlender内蔵のNoise/Musgraveテクスチャで代用し、舞台の書き割りを模した木製パネル風のオブジェクトを配置する。",
+  "ip_safety_note": "既存のゲームタイトル、キャラクター、商用アセット、実際の店舗ロゴ等の模倣を完全に排除し、純粋なコンピュータグラフィックスの歴史的・技術的演出手法（ビルボード技術）のみを独自のアセットで再現する。",
+  "color_palette": {
+    "background_bottom": [
+      0.08,
+      0.12,
+      0.08
+    ],
+    "background_top": [
+      0.2,
+      0.35,
+      0.25
+    ],
+    "accent": [
+      0.3,
+      0.8,
+      0.3
+    ]
+  },
+  "scene_parameters": {
+    "frames": 120,
+    "fps": 24,
+    "lens_mm": 50,
+    "orbit_radius": 6.0,
+    "orbit_height": 2.5
+  },
+  "reproduction_steps": [
+    "1. ローカルスクリプトで基本平面（Plane）を作成し、透過テクスチャを適用してビルボード用の板ポリゴンをセットアップする。",
+    "2. コピー回転コンストレイント（Track To）を設定し、カメラの動きに追従して常に正面を向く挙動を実装する。",
+    "3. 十字に組んだ板構造や、ジオメトリノードを用いた多数の小規模板ポリゴンの配置を行い、ポリゴン数削減の仕組みを視覚化する。",
+    "4. レトロゲーム風のフラットな色調と質感をコンポジターおよびシェーダーエディターで調整し、最終レンダリングを行う。"
+  ],
+  "url": "https://www.youtube.com/shorts/zMKyu6ZedhU",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-22T00:03:01.503752+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}
