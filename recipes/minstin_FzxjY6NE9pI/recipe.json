@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "videoId": "FzxjY6NE9pI",
+  "url": "https://www.youtube.com/shorts/FzxjY6NE9pI",
+  "title": "昔の日本映画が緑に見える理由",
+  "category": "technique",
+  "technique_slug": "fluorescent_green_film_look",
+  "techniques": [
+    "蛍光灯の緑色スペクトル再現",
+    "カラーコンポジットと色温度シフト",
+    "レトロインテリアのモデリングと配置",
+    "フィルムグレイン・露出エフェクト",
+    "マルチアングル・比較グリッド演出"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev",
+    "local_silent_meta"
+  ],
+  "original_subject_plan": "著作権フリーのオリジナルデザインによる「和風テイストのローポリ室内セット（丸形ローテーブル、座布団、天井照明、チェスト）」を構築し、照明の色温度切替による「緑かぶり現象」の技術的検証を行います。既存のキャラクターやIPは一切使用せず、純粋な物理・光学表現の解説シーンとして構成します。",
+  "ip_safety_note": "実在の映画作品、アニメ、店舗ロゴ等の意匠は一切使用しない。純粋に蛍光灯の水銀スペクトルによるカラーシフトという物理現象およびBlenderでのコンポジット手法のみを再現する。",
+  "preset_path": "scripts/blender_presets/fluorescent_green_film_look.py",
+  "reproduce_script": "pipelines/minstin_repro/FzxjY6NE9pI/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/FzxjY6NE9pI/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 1,
+    "elapsed_seconds": 13.78
+  },
+  "promoted_at_utc": "2026-12-22T00:06:36.350052+00:00"
+}
