@@ -1,0 +1,76 @@
+{
+  "videoId": "_nYjUQOCRWw",
+  "title": "Blender3dで80年代シティポップ風の3Dシーンを作って見ました。",
+  "technique_slug": "city_pop_curved_road_scene",
+  "category": "scene",
+  "summary_ja": "カーブに沿って湾曲する道路メッシュをSpinツール等で構築し、その周辺にヤシの木やトロピカルな植生、白壁に赤瓦屋根の異国風建築を配置する80年代シティポップ風3Dシーンの制作フローです。強い太陽光と青空（Nishita Sky等）によるコントラストのあるライティングと、散乱光（大気・ブルーム）を組み合わせることで、エモくノスタルジックな夏の空気感を演出しています。",
+  "techniques": [
+    "カーブ・スピンによる湾曲道路モデリング",
+    "トロピカル植生（ヤシの木・低木）の配置",
+    "白壁・赤瓦のスパニッシュ/リゾート風建築",
+    "高コントラストな太陽光と散乱光ライティング"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Array",
+      "Curve",
+      "Solidify",
+      "Bevel"
+    ],
+    "shaders_nodes": [
+      "Principled BSDF",
+      "Noise Texture",
+      "ColorRamp",
+      "Sky Texture (Nishita)"
+    ],
+    "simulation_or_rig": [
+      "なし（静的環境シーン＋カメラワーク）"
+    ],
+    "lighting_and_world": "強い直射日光（Sun Light）と澄んだ青空のSky Texture、およびわずかな散乱光・グレアによる80年代夏の空気感",
+    "camera_motion": "道路のカーブや建築を見上げる緩やかなオービット・パン",
+    "animation": "カメラの緩やかな移動およびヤシの葉の微細な揺れ"
+  },
+  "external_tools_detected": [],
+  "local_adapters_needed": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev"
+  ],
+  "original_subject_plan": "著作権や実在の特定施設に依存しないオリジナルのリゾート沿岸シーンとして、湾曲したアスファルト道路と歩道、白い漆喰壁とテラコッタ瓦の時計塔風パビリオン、プロシージャル生成したヤシの木と南国低木を配置し、80年代シティポップ風の鮮やかな青空と散乱光で仕上げる。",
+  "ip_safety_note": "実在の特定建築物・標識・車両ブランド等は一切コピーせず、湾曲道路・白壁赤瓦の建築様式・トロピカル植生・太陽光ライティングという構成技術のみをオリジナル形状で再現する。",
+  "color_palette": {
+    "background_bottom": [
+      0.18,
+      0.42,
+      0.72
+    ],
+    "background_top": [
+      0.06,
+      0.22,
+      0.55
+    ],
+    "accent": [
+      0.85,
+      0.32,
+      0.18
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 50,
+    "orbit_radius": 18.0,
+    "orbit_height": 3.5
+  },
+  "reproduction_steps": [
+    "カーブまたはSpinを用いて湾曲した道路と歩道メッシュを生成する",
+    "白壁と赤茶色のドーム・瓦屋根を持つオリジナルのリゾート風塔建築をモデリングする",
+    "プロシージャルにヤシの木と低木を生成し、道路沿いに配置する",
+    "Nishita Skyと強いSun Light、コンポジターのGlare(Fog Glow)で80年代シティポップ風の散乱光ルックを完成させる"
+  ],
+  "url": "https://www.youtube.com/shorts/_nYjUQOCRWw",
+  "research_model": "gemini-4-hydrogen",
+  "research_timestamp_utc": "2026-12-22T00:20:48.983092+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": false
+}

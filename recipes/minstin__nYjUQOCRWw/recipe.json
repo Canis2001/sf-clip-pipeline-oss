@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "videoId": "_nYjUQOCRWw",
+  "url": "https://www.youtube.com/shorts/_nYjUQOCRWw",
+  "title": "Blender3dで80年代シティポップ風の3Dシーンを作って見ました。",
+  "category": "scene",
+  "technique_slug": "city_pop_curved_road_scene",
+  "techniques": [
+    "カーブ・スピンによる湾曲道路モデリング",
+    "トロピカル植生（ヤシの木・低木）の配置",
+    "白壁・赤瓦のスパニッシュ/リゾート風建築",
+    "高コントラストな太陽光と散乱光ライティング"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev"
+  ],
+  "original_subject_plan": "著作権や実在の特定施設に依存しないオリジナルのリゾート沿岸シーンとして、湾曲したアスファルト道路と歩道、白い漆喰壁とテラコッタ瓦の時計塔風パビリオン、プロシージャル生成したヤシの木と南国低木を配置し、80年代シティポップ風の鮮やかな青空と散乱光で仕上げる。",
+  "ip_safety_note": "実在の特定建築物・標識・車両ブランド等は一切コピーせず、湾曲道路・白壁赤瓦の建築様式・トロピカル植生・太陽光ライティングという構成技術のみをオリジナル形状で再現する。",
+  "preset_path": "scripts/blender_presets/city_pop_curved_road_scene.py",
+  "reproduce_script": "pipelines/minstin_repro/_nYjUQOCRWw/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/_nYjUQOCRWw/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 50,
+    "orbit_radius": 18.0,
+    "orbit_height": 3.5
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 1,
+    "elapsed_seconds": 9.71
+  },
+  "promoted_at_utc": "2026-12-22T00:21:10.170361+00:00"
+}
