@@ -1,0 +1,76 @@
+{
+  "videoId": "5EeqcQV2mLA",
+  "title": "Blender3dで巨大な魔法図書館を作って見ました。🪄",
+  "technique_slug": "giant_magical_treehouse",
+  "category": "technique",
+  "summary_ja": "巨大な木の幹に融合した魔法建築のモデリング手法を解説した動画です。カーブを使用した蔓や枝の装飾、植物の揺れアニメーション、隙間から差し込む光の演出を組み合わせています。Blenderのプロシージャルなカーブとモディファイアを活用して効率的にファンタジー建築を構築しています。",
+  "techniques": [
+    "プロシージャルカーブモデリング",
+    "蔦・枝の自動配置",
+    "植物の揺れアニメーション",
+    "ボリュームライト表現"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Curve",
+      "Subdivision Surface",
+      "Displace",
+      "Array"
+    ],
+    "shaders_nodes": [
+      "Principled BSDF",
+      "Noise Texture",
+      "Color Ramp",
+      "Volume Scatter"
+    ],
+    "simulation_or_rig": [
+      "Wind Force Field",
+      "Simple Deform"
+    ],
+    "lighting_and_world": "木漏れ日を表現するための高強度のエリアライトとボリュームスキャッターによる大気散乱",
+    "camera_motion": "被写体を捉えてゆっくりと旋回するオービットカメラ",
+    "animation": "カーブとノイズモディファイアを組み合わせた植物の微小な揺らぎ"
+  },
+  "external_tools_detected": [],
+  "local_adapters_needed": [
+    "local_procedural_mesh"
+  ],
+  "original_subject_plan": "特定のIPやゲームの意匠を完全に排除し、一般的な巨大樹木と幾何学的な魔法建築（シリンダーベースの塔と回転階段）の組み合わせによるオリジナルファンタジー建築を構築する。",
+  "ip_safety_note": "原作ゲーム固有のキャラクター、UI、特有の形状、ロゴ、固有名詞は一切使用せず、純粋な「巨大樹木上の建築物モデリング技法」と「カーブを用いた蔦・装飾の配置手法」のみを技術的リファレンスとして再現する。",
+  "color_palette": {
+    "background_bottom": [
+      0.02,
+      0.03,
+      0.05
+    ],
+    "background_top": [
+      0.08,
+      0.14,
+      0.24
+    ],
+    "accent": [
+      0.25,
+      0.78,
+      1.0
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "巨大な円柱状のメッシュを生成し、ディスプレイスメントモディファイアで木の幹の質感を付与する。",
+    "ベジエカーブを用いて建築物の周囲に巻き付く蔓や枝のパスを作成し、ベベル深度を設定して立体化する。",
+    "建築物のベースとなる塔と屋根の形状をモデリングし、プロシージャルな木目と金属の質感をシェーダーで適用する。",
+    "ウィンドフォレストとノイズモディファイアを適用した植物パーツを配置し、微小な揺れアニメーションを設定してレンダリングを行う。"
+  ],
+  "url": "https://www.youtube.com/shorts/5EeqcQV2mLA",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-22T00:16:29.198361+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}

@@ -1,0 +1,59 @@
+{
+  "passed": true,
+  "verified_at_utc": "2026-12-22T00:16:48.030499+00:00",
+  "blender_exit_code": 0,
+  "has_traceback": false,
+  "probe": {
+    "ok": true,
+    "codec": "h264",
+    "width": 1080,
+    "height": 1920,
+    "duration": 2.0,
+    "nb_frames": 48,
+    "r_frame_rate": "24/1",
+    "bytes": 328495
+  },
+  "frame_metrics": [
+    {
+      "frame": "repro_01.jpg",
+      "mean_luma": 110.04,
+      "std_luma": 84.75,
+      "ok": true
+    },
+    {
+      "frame": "repro_02.jpg",
+      "mean_luma": 107.97,
+      "std_luma": 83.82,
+      "ok": true
+    },
+    {
+      "frame": "repro_03.jpg",
+      "mean_luma": 109.57,
+      "std_luma": 84.35,
+      "ok": true
+    },
+    {
+      "frame": "repro_04.jpg",
+      "mean_luma": 112.12,
+      "std_luma": 85.03,
+      "ok": true
+    }
+  ],
+  "checks": {
+    "blender_exit_zero": true,
+    "no_python_traceback": true,
+    "mp4_exists": true,
+    "ffprobe_ok": true,
+    "resolution_1080x1920": true,
+    "duration_positive": true,
+    "no_black_or_flat_frames": true,
+    "contact_sheet_ok": true
+  },
+  "mp4_path": "C:\\Users\\Z4-U9\\Shared\\minstin_shorts_campaign\\renders\\5EeqcQV2mLA\\repro_9x16.mp4",
+  "contact_sheet_path": "C:\\Users\\Z4-U9\\Shared\\minstin_shorts_campaign\\repo\\pipelines\\minstin_repro\\5EeqcQV2mLA\\02_reproduction\\contact_sheet.png",
+  "error_excerpt": "",
+  "attempt": 1,
+  "elapsed_seconds": 9.88,
+  "code_model": "gemini-2.5-flash",
+  "technique_slug": "giant_magical_treehouse"
+}

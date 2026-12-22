@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "videoId": "5EeqcQV2mLA",
+  "url": "https://www.youtube.com/shorts/5EeqcQV2mLA",
+  "title": "Blender3dで巨大な魔法図書館を作って見ました。🪄",
+  "category": "technique",
+  "technique_slug": "giant_magical_treehouse",
+  "techniques": [
+    "プロシージャルカーブモデリング",
+    "蔦・枝の自動配置",
+    "植物の揺れアニメーション",
+    "ボリュームライト表現"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh"
+  ],
+  "original_subject_plan": "特定のIPやゲームの意匠を完全に排除し、一般的な巨大樹木と幾何学的な魔法建築（シリンダーベースの塔と回転階段）の組み合わせによるオリジナルファンタジー建築を構築する。",
+  "ip_safety_note": "原作ゲーム固有のキャラクター、UI、特有の形状、ロゴ、固有名詞は一切使用せず、純粋な「巨大樹木上の建築物モデリング技法」と「カーブを用いた蔦・装飾の配置手法」のみを技術的リファレンスとして再現する。",
+  "preset_path": "scripts/blender_presets/giant_magical_treehouse.py",
+  "reproduce_script": "pipelines/minstin_repro/5EeqcQV2mLA/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/5EeqcQV2mLA/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 1,
+    "elapsed_seconds": 9.88
+  },
+  "promoted_at_utc": "2026-12-22T00:16:48.032912+00:00"
+}
