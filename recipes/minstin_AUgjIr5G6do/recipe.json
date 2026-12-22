@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "videoId": "AUgjIr5G6do",
+  "url": "https://www.youtube.com/shorts/AUgjIr5G6do",
+  "title": "昔のゲームの遠くが「霧」だった理由",
+  "category": "technique",
+  "technique_slug": "retro_fog_distance_culling",
+  "techniques": [
+    "Distance Fog / Atmospheric Perspective",
+    "Geometry Node Scatter",
+    "Compositor Depth Pass",
+    "Low-Poly Retro Styling"
+  ],
+  "local_adapters_used": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev"
+  ],
+  "original_subject_plan": "特定のIPや実在ゲームの資産を一切使用せず、独自生成したローポリゴンの起伏のある丘陵地帯、均一な四角形の木製フェンス、およびシンプルな円錐状の樹木を被写体とする。古いゲームエンジンの制限を模したフラットシェーディングと低解像度感を演出し、数学的な大気フォグの仕組みをクリーンな3DCGアニメーションで解説する。",
+  "ip_safety_note": "既存のゲームタイトル、キャラクター、マップデザインの完全な模倣を避け、一般的なレトロ3Dゲームの技術的特徴（ローポリ、頂点カラー風表現、距離フォグ）のみを抽出して抽象的なチュートリアルシーンとして構築する。",
+  "preset_path": "scripts/blender_presets/retro_fog_distance_culling.py",
+  "reproduce_script": "pipelines/minstin_repro/AUgjIr5G6do/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/AUgjIr5G6do/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 2,
+    "elapsed_seconds": 10.99
+  },
+  "promoted_at_utc": "2026-12-22T00:02:28.994681+00:00"
+}

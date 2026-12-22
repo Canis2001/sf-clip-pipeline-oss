@@ -1,0 +1,74 @@
+{
+  "videoId": "AUgjIr5G6do",
+  "title": "昔のゲームの遠くが「霧」だった理由",
+  "technique_slug": "retro_fog_distance_culling",
+  "category": "technique",
+  "summary_ja": "レトロゲームにおける描画負荷軽減のための「距離フォグ（大気遠近法）」の原理を、Blenderのノードとコンポジターで解説・再現する構成。カメラからの距離に応じて色を背景色に漸近させる数式を、プリンシプルBSDFとミックスシェーダーで視覚的に構築。オリジナル被写体としてローポリゴンの丘とフェンスを配置し、当時のハードウェア制限と表現手法をエレガントに再現する。",
+  "techniques": [
+    "Distance Fog / Atmospheric Perspective",
+    "Geometry Node Scatter",
+    "Compositor Depth Pass",
+    "Low-Poly Retro Styling"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Geometry Nodes (Terrain and Object Scattering)",
+      "Decimate (Retro low-poly look)"
+    ],
+    "shaders_nodes": [
+      "Layer Weight (Facing)",
+      "Vector Math (Distance)",
+      "Color Ramp (Exponential fog falloff)",
+      "Mix Shader"
+    ],
+    "simulation_or_rig": [
+      "None"
+    ],
+    "lighting_and_world": "World background color linked to fog base color to seamlessly blend distant geometry.",
+    "camera_motion": "Smooth forward tracking shot along a procedural path, simulating retro game movement.",
+    "animation": "Camera depth of field and fog density keyframing to contrast clear vs foggy states."
+  },
+  "external_tools_detected": [],
+  "local_adapters_needed": [
+    "local_procedural_mesh",
+    "local_compositor_lookdev"
+  ],
+  "original_subject_plan": "特定のIPや実在ゲームの資産を一切使用せず、独自生成したローポリゴンの起伏のある丘陵地帯、均一な四角形の木製フェンス、およびシンプルな円錐状の樹木を被写体とする。古いゲームエンジンの制限を模したフラットシェーディングと低解像度感を演出し、数学的な大気フォグの仕組みをクリーンな3DCGアニメーションで解説する。",
+  "ip_safety_note": "既存のゲームタイトル、キャラクター、マップデザインの完全な模倣を避け、一般的なレトロ3Dゲームの技術的特徴（ローポリ、頂点カラー風表現、距離フォグ）のみを抽出して抽象的なチュートリアルシーンとして構築する。",
+  "color_palette": {
+    "background_bottom": [
+      0.6,
+      0.7,
+      0.8
+    ],
+    "background_top": [
+      0.3,
+      0.5,
+      0.7
+    ],
+    "accent": [
+      0.9,
+      0.9,
+      0.95
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "DisplaceモディファイアとDecimateを用いたローポリゴンの地面およびフェンスモデルの自動生成",
+    "Cameraからの距離（Distance）をVector Mathノードで取得し、Color Rampで指数関数的なフォグの減衰カーブを構築",
+    "Mix Shaderを用いて、オブジェクトのマテリアルカラーと背景/霧のカラーを距離に応じてブレンド",
+    "コンポジターまたはビューポートレンダーにて、被写界深度と大気フォグを組み合わせたアニメーションの書き出し"
+  ],
+  "url": "https://www.youtube.com/shorts/AUgjIr5G6do",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-22T00:01:48.971738+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}
