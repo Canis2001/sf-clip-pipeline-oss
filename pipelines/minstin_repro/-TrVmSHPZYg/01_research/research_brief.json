@@ -1,0 +1,79 @@
+{
+  "videoId": "-TrVmSHPZYg",
+  "title": "Marvelous DesignerからBlender3Dへ 衣装シミュレーションチュートリアル",
+  "technique_slug": "marvelous_to_blender_cloth_workflow",
+  "category": "technique",
+  "summary_ja": "Marvelous Designerの3Dペンツールでアバター上に直感的に衣装パターンを作成し、対称複製やウィンドコントローラーでディテールを調整する手法を紹介している。作成したシミュレーションはアレンビック形式でBlenderへインポートされ、UV展開とマテリアル適用を経て最終的なシーンが構築される。一連のワークフローを通じて、3D作品の質感を大幅にランクアップさせることが可能となる。",
+  "techniques": [
+    "3D Pen Pattern Making",
+    "Symmetric Duplication",
+    "Wind Force Simulation",
+    "Alembic Cache Workflow",
+    "UV and Material Application"
+  ],
+  "blender_features": {
+    "modifiers": [
+      "Cloth",
+      "Solidify",
+      "Subdivision Surface"
+    ],
+    "shaders_nodes": [
+      "Principled BSDF",
+      "Image Texture",
+      "Normal Map"
+    ],
+    "simulation_or_rig": [
+      "Wind Force Field",
+      "Alembic Mesh Sequence Cache"
+    ],
+    "lighting_and_world": "HDRI Environment lighting with sun lamp for sharp shadows",
+    "camera_motion": "Smooth orbital tracking shot focusing on the animated character",
+    "animation": "Imported Alembic vertex animation combined with procedural wind forces"
+  },
+  "external_tools_detected": [
+    "Marvelous Designer",
+    "Cascader"
+  ],
+  "local_adapters_needed": [
+    "local_blender_cloth",
+    "local_procedural_mesh"
+  ],
+  "original_subject_plan": "特定のキャラクターやIPを完全に排除し、シンプルなオリジナルのロボットまたはマネキンアバターに対し、幾何学模様のポンチョ型クロスシミュレーションを適用する。背景にはローカルプロシージャル生成した抽象的な柱と草原のセットを配置し、風に揺れるクロスの動きを強調する。",
+  "ip_safety_note": "元動画の人物アバター、キャラクターの顔立ち、服装のデザイン、ブランドロゴは一切使用せず、純粋な衣服のモデリング手法とAlembicキャッシュ連携のワークフローのみをオリジナル要素で再現する。",
+  "color_palette": {
+    "background_bottom": [
+      0.02,
+      0.03,
+      0.05
+    ],
+    "background_top": [
+      0.08,
+      0.14,
+      0.24
+    ],
+    "accent": [
+      0.25,
+      0.78,
+      1.0
+    ]
+  },
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "reproduction_steps": [
+    "Blenderのヘッドレススクリプトにてベースとなるアバターメッシュを生成・配置する",
+    "クロス用のシンプルフラットメッシュを配置し、Clothモディファイアを設定する",
+    "Windフォースフィールドを追加して布が風になびくアニメーションをベイクする",
+    "Alembic形式のエクスポート・インポート処理をシミュレートし、PBRマテリアルを適用する"
+  ],
+  "url": "https://www.youtube.com/shorts/-TrVmSHPZYg",
+  "research_model": "gemini-2.5-flash",
+  "research_timestamp_utc": "2026-12-22T00:15:36.910441+00:00",
+  "reference_frame_count": 4,
+  "source_video_downloaded": true,
+  "has_subtitles": true
+}

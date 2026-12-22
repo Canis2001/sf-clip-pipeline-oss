@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "videoId": "-TrVmSHPZYg",
+  "url": "https://www.youtube.com/shorts/-TrVmSHPZYg",
+  "title": "Marvelous DesignerからBlender3Dへ 衣装シミュレーションチュートリアル",
+  "category": "technique",
+  "technique_slug": "marvelous_to_blender_cloth_workflow",
+  "techniques": [
+    "3D Pen Pattern Making",
+    "Symmetric Duplication",
+    "Wind Force Simulation",
+    "Alembic Cache Workflow",
+    "UV and Material Application"
+  ],
+  "local_adapters_used": [
+    "local_blender_cloth",
+    "local_procedural_mesh"
+  ],
+  "original_subject_plan": "特定のキャラクターやIPを完全に排除し、シンプルなオリジナルのロボットまたはマネキンアバターに対し、幾何学模様のポンチョ型クロスシミュレーションを適用する。背景にはローカルプロシージャル生成した抽象的な柱と草原のセットを配置し、風に揺れるクロスの動きを強調する。",
+  "ip_safety_note": "元動画の人物アバター、キャラクターの顔立ち、服装のデザイン、ブランドロゴは一切使用せず、純粋な衣服のモデリング手法とAlembicキャッシュ連携のワークフローのみをオリジナル要素で再現する。",
+  "preset_path": "scripts/blender_presets/marvelous_to_blender_cloth_workflow.py",
+  "reproduce_script": "pipelines/minstin_repro/-TrVmSHPZYg/02_reproduction/reproduce.py",
+  "run_command": "& \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\" --background --factory-startup --python \"pipelines/minstin_repro/-TrVmSHPZYg/02_reproduction/reproduce.py\"",
+  "scene_parameters": {
+    "frames": 48,
+    "fps": 24,
+    "lens_mm": 45,
+    "orbit_radius": 5.2,
+    "orbit_height": 2.0
+  },
+  "verification_summary": {
+    "passed": true,
+    "resolution": "1080x1920",
+    "duration": 2.0,
+    "attempts": 1,
+    "elapsed_seconds": 10.55
+  },
+  "promoted_at_utc": "2026-12-22T00:15:58.262998+00:00"
+}
