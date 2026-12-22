@@ -18,7 +18,7 @@ _REPO_ROOT = _SCRIPT_DIR.parents[0]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from step1_ai3d import stage1_blockout, stage2_detail, stage3_mesh, stage4_clean
+from step1_ai3d import stage1_blockout, stage2_detail, stage3_mesh, stage4_clean, stage5_rig_lookdev
 from step1_ai3d.common import (
     REPO_ROOT,
     find_blender_executable,
@@ -103,7 +103,7 @@ def run_pipeline(
     blender_ver = get_blender_version(blender_bin) if blender_bin else None
 
     t0 = time.perf_counter()
-    s1 = s2 = s3 = s4 = {}
+    s1 = s2 = s3 = s4 = s5 = {}
 
     if stage in ("all", "blockout"):
         s1 = stage1_blockout.run_stage1(spec_path, out_dir, blender_bin=blender_bin, dry_run=dry_run)
@@ -118,6 +118,15 @@ def run_pipeline(
     if stage in ("all", "clean"):
         in_glb = Path(s3["outputGlb"]) if s3 else (out_dir / "03_generated_raw.glb")
         s4 = stage4_clean.run_stage4(in_glb, spec_path, out_dir, blender_bin=blender_bin, texture_mode=tmode, turntable_frames=turntable_frames, dry_run=dry_run)
+    if stage == "rig_lookdev":
+        in_glb = Path(s4["cleanGlb"]) if s4.get("cleanGlb") else (out_dir / "04_clean_model.glb")
+        s5 = stage5_rig_lookdev.run_stage5(
+            out_dir=out_dir / "rig_lookdev",
+            in_glb=in_glb if in_glb.is_file() else None,
+            blender_bin=blender_bin,
+            procedural_demo=not in_glb.is_file(),
+            dry_run=dry_run,
+        )
 
     manifest = {
         "schemaVersion": "1.1.0",
@@ -152,7 +161,7 @@ def run_pipeline(
             "finalRenderImage": s4.get("finalRenderImage"),
             "croppedParts": s2.get("croppedParts", []),
         },
-        "stages": {"stage1": s1, "stage2": s2, "stage3": s3, "stage4": s4},
+        "stages": {"stage1": s1, "stage2": s2, "stage3": s3, "stage4": s4, "stage5": s5},
     }
     write_json(out_dir / "ai3d_manifest.json", manifest)
     if stage == "all":
@@ -164,7 +173,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Colab-ready AI3D Pipeline Runner")
     parser.add_argument("--spec", type=str, required=True)
     parser.add_argument("--provider", type=str, default=None)
-    parser.add_argument("--stage", type=str, default="all", choices=["all", "blockout", "detail", "mesh", "clean"])
+    parser.add_argument("--stage", type=str, default="all", choices=["all", "blockout", "detail", "mesh", "clean", "rig_lookdev"])
     parser.add_argument("--texture-mode", type=str, default=None, choices=["preserve_pbr", "remesh_bake", "clay_gunmetal"])
     parser.add_argument("--out-root", type=str, default=None)
     parser.add_argument("--blender-bin", type=str, default=None)

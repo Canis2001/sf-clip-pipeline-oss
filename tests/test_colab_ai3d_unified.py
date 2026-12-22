@@ -188,6 +188,34 @@ class TestAudioAndMCPv3(unittest.TestCase):
         self.assertIn("step1_ai3d.runner", src)
         self.assertIn("step4_fx.hollywood_deliver", src)
 
+    def test_stage5_rig_lookdev_dry_run(self):
+        from step1_ai3d import runner, stage5_rig_lookdev
+
+        with tempfile.TemporaryDirectory() as td:
+            mf = stage5_rig_lookdev.run_stage5(
+                out_dir=Path(td) / "s5",
+                width=1080,
+                height=1920,
+                frames=144,
+                procedural_demo=True,
+                dry_run=True,
+            )
+            self.assertTrue(mf["dryRun"])
+            self.assertEqual(mf["resolution"], [1080, 1920])
+            self.assertEqual(mf["sourceMode"], "procedural_carapace_droid")
+            self.assertTrue((Path(td) / "s5" / "rig_lookdev_manifest.json").is_file())
+
+            spec = REPO / "step1_ai3d" / "sample_starship_turret.json"
+            rmf = runner.run_pipeline(
+                spec_path=spec,
+                provider_override="mock",
+                stage="rig_lookdev",
+                out_root=Path(td),
+                dry_run=True,
+            )
+            self.assertEqual(rmf["stage"], "rig_lookdev")
+            self.assertTrue(rmf["stages"]["stage5"]["dryRun"])
+
 
 if __name__ == "__main__":
     unittest.main()
